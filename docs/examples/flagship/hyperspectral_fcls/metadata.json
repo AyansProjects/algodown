@@ -1,0 +1,28 @@
+{
+  "bands": 60,
+  "columns": 40,
+  "csv_sha256": {
+    "endmembers.csv": "e719c39ed815402aff5e62737aad1de061f9de49fee05e038a91a23483da5b5c",
+    "pixels.csv": "566df5f081d5e5459ea755da5bf6ecdbd11c2c6ce275bd8d7e9e0d3e1266354c",
+    "true_abundances.csv": "6991ba877b589ff2ce369052323edaa4a0ad8a6953526b4166696052be98f09d"
+  },
+  "dirichlet": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "endmembers": 4,
+  "header": false,
+  "license": "CC0-1.0",
+  "noise": "Gaussian draws, one global rescaling by realized energy",
+  "order": "row-major",
+  "origin": "synthetic",
+  "pixels": 2000,
+  "rows": 50,
+  "seed": 20261212,
+  "snr_db": 30,
+  "snr_definition": "10 log10(sum(clean^2) / sum(noise^2))",
+  "spectra": "Two synthetic Lorentzian peaks per material, zero-based bands",
+  "uniforms": "SHA256(seed:counter), big-endian 64-bit midpoints"
+}

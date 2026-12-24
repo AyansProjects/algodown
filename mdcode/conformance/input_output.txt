@@ -1,0 +1,12 @@
+1: [alpha] has 5 characters
+2: [beta with a carriage return] has 27 characters
+3: [] has 0 characters
+4: [  gamma é  ] has 11 characters
+5: [last, without a newline] has 23 characters
+after the end: None
+3 ['one', 'two words', 'ünïcode']
+35 ['first', 'second\r', 'no newline at the end']
+['replaced, ü 日本 😀', '']
+empty: 0
+True False True
+reading a missing file stops the program:

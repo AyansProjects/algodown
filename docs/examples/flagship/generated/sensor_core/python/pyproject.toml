@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mdcode-sensor-core"
+version = "0.1.0-alpha.1"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+
+[tool.setuptools]
+py-modules = ["sensor_core"]
+
+[tool.setuptools.data-files]
+"share/mdcode-sensor-core" = ["test_sensor.py", "test_vectors.csv", "manifest.json", "CHANGELOG.md", "README.md"]

@@ -1,0 +1,246 @@
+param([string]$Compiler = 'cl.exe')
+
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$work = Join-Path ([IO.Path]::GetTempPath()) "mdcode native $([Guid]::NewGuid())"
+$packDir = Join-Path $work 'packs'
+$noTools = Join-Path $work 'no tools'
+$originalPath = $env:PATH
+$originalPackDir = $env:MDCODE_PACK_DIR
+
+function Invoke-Checked {
+    param([string]$Tool, [string[]]$ToolArguments)
+    & $Tool @ToolArguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "$Tool failed with exit code $LASTEXITCODE"
+    }
+}
+
+New-Item -ItemType Directory -Path $work, $packDir, $noTools | Out-Null
+Push-Location $work
+try {
+    $flags = @('/nologo', '/std:c11', '/utf-8', '/W4', '/WX', '/MT', '/D_CRT_SECURE_NO_WARNINGS')
+    # A program the C backend wrote has its runtime, mdc.c, beside it. Like the pack's own build (-w), it is
+    # compiled without warnings; a program from the scalar generator is one file and keeps /W4 /WX.
+    function Get-CProgram([string]$Directory, [string]$Name) {
+        $runtime = Join-Path $Directory 'mdc.c'
+        if (Test-Path -LiteralPath $runtime) {
+            return ($flags | Where-Object { $_ -notin @('/W4', '/WX') }) + @('/w', (Join-Path $Directory "$Name.c"), $runtime)
+        }
+        return $flags + @((Join-Path $Directory "$Name.c"))
+    }
+    & "$root\mdcode\build.ps1" -Component compiler -Destination $work -Compiler $Compiler
+
+    $spec = Join-Path $work 'résumé.md'
+    Copy-Item -LiteralPath "$root\docs\examples\01_hello_world.md" -Destination $spec
+    $exe = Join-Path $work 'mdcode.exe'
+    $output = Join-Path $work 'generated output\résumé\c'
+
+    $env:PATH = $noTools
+    $env:MDCODE_PACK_DIR = ''
+    Invoke-Checked $exe @('check', $spec)
+    # Windows PowerShell 5.1 saves UTF-8 with a byte order mark.
+    $marked = Join-Path $work 'marked.md'
+    [IO.File]::WriteAllText($marked, [IO.File]::ReadAllText("$root\docs\examples\15_count_even.md"), [Text.UTF8Encoding]::new($true))
+    Invoke-Checked $exe @('check', $marked)
+    $env:PATH = $originalPath
+    & "$root\mdcode\build.ps1" -Component generators -Destination $packDir -Compiler $Compiler -Targets c
+    Remove-Item Env:MDCODE_PACK_DIR -ErrorAction SilentlyContinue
+    $env:PATH = $noTools
+    Invoke-Checked $exe @('build', $spec, '--target', 'c', '-o', $output)
+    Invoke-Checked $exe @('build', $spec, '--target', 'c', '-o', $output)
+    # C libraries print "%a" differently. Generated numbers must read the same as on Linux and macOS.
+    Invoke-Checked $exe @('build', "$root\mdcode\tests\gpu.md", '--target', 'c', '-o', (Join-Path $work 'numbers'))
+    if (-not (Select-String -LiteralPath (Join-Path $work 'numbers\gpu.c') -SimpleMatch '0x1.4p+1' -Quiet)) {
+        throw 'A number in the generated C is not written as on other systems'
+    }
+    # A linked native file is copied into the build, so a link must not bring in a file from outside the spec's folder.
+    # A junction needs no administrator rights, unlike a symbolic link. interface.sh covers links to files.
+    $native = Join-Path $work 'café native'
+    $outside = Join-Path $work 'café native outside' # the folder's name is the start of this one's
+    New-Item -ItemType Directory -Path "$native\lib", $outside | Out-Null
+    [IO.File]::WriteAllText("$native\lib\real.c", "static int64_t twice(int64_t x) { return x * 2; }`n")
+    [IO.File]::WriteAllText("$outside\real.c", "/* PRIVATE */`n")
+    New-Item -ItemType Junction -Path "$native\folder" -Target $outside | Out-Null
+    New-Item -ItemType Junction -Path "$native\inside" -Target "$native\lib" | Out-Null
+    New-Item -ItemType Junction -Path "$work\linked folder" -Target $native | Out-Null
+    foreach ($case in @(@('lib', 0), @('inside', 0), @('folder', 1))) {
+        $lines = @('---', 'project: linked', 'language: c', '---', '', '## Native: twice', '', '```mdcode',
+            'def twice(x: int) -> int: ...', '```', '', "- c: ``$($case[0])/real.c``", '', '## Main', '', '1. Print `twice(21)`.')
+        [IO.File]::WriteAllText("$native\spec.md", ($lines -join "`n") + "`n")
+        foreach ($folder in @($native, "$work\linked folder")) {
+            $built = Join-Path $work "native $($case[0]) $([IO.Path]::GetFileName($folder))"
+            & $exe build "$folder\spec.md" --target c -o $built
+            if ($LASTEXITCODE -ne $case[1]) { throw "Unexpected exit code $LASTEXITCODE for a native file in $($case[0])" }
+            if ((Test-Path -LiteralPath "$built\real.c") -ne ($case[1] -eq 0)) {
+                throw "A native file in $($case[0]) was not handled as expected"
+            }
+        }
+    }
+    # Windows PowerShell 5.1 follows a junction when it deletes a folder, so remove them here.
+    foreach ($junction in @("$native\folder", "$native\inside", "$work\linked folder")) { [IO.Directory]::Delete($junction) }
+    $env:PATH = $originalPath
+
+    Invoke-Checked $Compiler (@('/Fe:hello.exe') + (Get-CProgram $output 'hello_world'))
+    $actual = Invoke-Checked (Join-Path $work 'hello.exe') @()
+    if ($actual -cne 'Hello, world!') {
+        throw "Unexpected output from generated C: $actual"
+    }
+
+    $pythonSource = Join-Path $work 'source é.py'
+    [IO.File]::WriteAllText($pythonSource, "def double(x: int) -> int:`n    return x * 2`n`nprint(double(21))`n")
+    $imported = Join-Path $work 'python import\résultats'
+    $env:PATH = $noTools
+    Invoke-Checked $exe @('import', $pythonSource, '--from', 'python', '-o', $imported)
+    if ((Get-FileHash -LiteralPath $pythonSource).Hash -ne
+        (Get-FileHash -LiteralPath "$imported\original\source é.py").Hash) {
+        throw 'Python import did not preserve the source bytes.'
+    }
+    Invoke-Checked $exe @('build', "$imported\specs\source é.mdcode", '--target', 'c', '-o', "$imported\c")
+    $env:PATH = $originalPath
+    Invoke-Checked $Compiler (@('/Fe:imported.exe') + (Get-CProgram "$imported\c" 'py_source___'))
+    if ((Invoke-Checked (Join-Path $work 'imported.exe') @()) -cne '42') {
+        throw 'Unexpected output from imported Python.'
+    }
+
+    # The C backend's programs, built by `mdcode run` with cl.exe, against the outputs conformance.sh checks on
+    # POSIX: the conformance fixtures (with their arguments, input and expected error), the CPU fixtures and the
+    # semantics fixture. A line end the program writes as \r\n counts as \n, as in `mdcode test`.
+    $env:MDCODE_PACK_DIR = $packDir
+    function Invoke-Program([string]$File, [string[]]$Arguments, [string]$InputPath) {
+        $info = [Diagnostics.ProcessStartInfo]::new($File)
+        foreach ($argument in $Arguments) { $info.ArgumentList.Add($argument) }
+        $info.UseShellExecute = $false
+        $info.WorkingDirectory = $work # .NET does not follow Push-Location, and input_output writes files
+        $info.RedirectStandardInput = $true
+        $info.RedirectStandardOutput = $true
+        $info.RedirectStandardError = $true
+        $process = [Diagnostics.Process]::Start($info)
+        $stdout = [IO.MemoryStream]::new()
+        $copy = $process.StandardOutput.BaseStream.CopyToAsync($stdout)
+        $stderr = $process.StandardError.ReadToEndAsync()
+        if ($InputPath) {
+            $bytes = [IO.File]::ReadAllBytes($InputPath)
+            $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+        }
+        $process.StandardInput.Close()
+        $process.WaitForExit()
+        $copy.Wait()
+        $text = [Text.Encoding]::UTF8.GetString($stdout.ToArray()).Replace("`r`n", "`n")
+        return @{ Code = $process.ExitCode; Out = $text; Err = $stderr.Result }
+    }
+    $fixtures = @(Get-ChildItem -LiteralPath "$root\mdcode\conformance" -Filter '*.md' | Sort-Object Name |
+        ForEach-Object FullName)
+    $fixtures += @('flow', 'constants', 'floats', 'gpu') | ForEach-Object { "$root\mdcode\tests\$_.md" }
+    foreach ($fixture in $fixtures) {
+        $stem = $fixture -replace '\.md$', ''
+        $runArguments = @('run', $fixture, '--profile', 'exact', '--target', 'c', '-o',
+            (Join-Path $work "run $([IO.Path]::GetFileName($stem))"))
+        if (Test-Path -LiteralPath "$stem.args") {
+            $runArguments += @('--') + @(Get-Content -LiteralPath "$stem.args" -Encoding utf8)
+        }
+        $inputPath = if (Test-Path -LiteralPath "$stem.in") { "$stem.in" } else { $null }
+        $result = Invoke-Program $exe $runArguments $inputPath
+        $expected = [IO.File]::ReadAllText("$stem.txt")
+        $expectedCode = if (Test-Path -LiteralPath "$stem.err") { 1 } else { 0 }
+        if ($result.Code -ne $expectedCode -or $result.Out -cne $expected) {
+            throw "Unexpected result from the C program for ${fixture} (exit $($result.Code)): $($result.Out)$($result.Err)"
+        }
+        if ($expectedCode -eq 1) {
+            $line = Get-Content -LiteralPath "$stem.err" -Encoding utf8 -TotalCount 1
+            if (($result.Err -split "`r?`n") -cnotcontains $line) { throw "Expected '$line' on stderr for $fixture" }
+        }
+    }
+    $semantics = Join-Path $work 'behavior.md'
+    $lines = Get-Content -LiteralPath "$root\docs\semantics.md" -Encoding utf8
+    $start = [Array]::IndexOf($lines, '````mdcode') + 1
+    $end = [Array]::IndexOf($lines, '````', $start)
+    [IO.File]::WriteAllText($semantics, (($lines[$start..($end - 1)]) -join "`n") + "`n")
+    Invoke-Checked $exe @('test', $semantics, '--target', 'c', '-o', (Join-Path $work 'semantics'))
+    Remove-Item Env:MDCODE_PACK_DIR -ErrorAction SilentlyContinue
+
+    # Every generator builds with MSVC's warnings as errors, loads as a DLL and emits a program.
+    $targets = Get-Content -LiteralPath "$root\mdcode\built-targets.txt"
+    & "$root\mdcode\build.ps1" -Component generators -Destination $packDir -Compiler $Compiler -Targets $targets
+    $env:MDCODE_PACK_DIR = $packDir
+    $dxc = Get-ChildItem -Path "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\$($env:PROCESSOR_ARCHITECTURE.ToLowerInvariant() -replace 'amd64', 'x64')\dxc.exe" -ErrorAction SilentlyContinue |
+        Sort-Object FullName | Select-Object -Last 1 -ExpandProperty FullName
+    if (-not $dxc) { throw 'dxc was not found in the Windows SDK.' }
+    $env:PATH = $noTools
+    foreach ($target in $targets) {
+        $emitted = Join-Path $work "emitted $target"
+        if ($target -eq 'asm') {
+            # The asm target writes assembly for the machine the generator was built for: armasm64's dialect on
+            # arm64 and MASM on x64. Both link against the C library alone.
+            Invoke-Checked $exe @('build', "$root\mdcode\tests\gpu.md", '--target', 'asm', '-o', $emitted)
+            $env:PATH = $originalPath
+            Push-Location -LiteralPath $emitted
+            if ((Get-Content -LiteralPath 'gpu.asm' -TotalCount 1) -match 'x86-64') {
+                Invoke-Checked 'ml64.exe' @('/nologo', '/c', 'gpu.asm')
+            } else {
+                Invoke-Checked 'armasm64.exe' @('-nologo', 'gpu.asm', 'gpu.obj')
+            }
+            Invoke-Checked 'link.exe' @('/nologo', 'gpu.obj', '/out:gpu.exe')
+            $actual = (Invoke-Checked '.\gpu.exe' @()) -join "`n"
+            Pop-Location
+            $expected = (Get-Content -LiteralPath "$root\mdcode\tests\gpu.txt") -join "`n"
+            if ($actual -cne $expected) { throw "Unexpected output from the asm program: $actual" }
+            $env:PATH = $noTools
+            continue
+        }
+        Invoke-Checked $exe @('build', "$root\mdcode\tests\gpu.md", '--target', $target, '-o', $emitted)
+        if (-not (Get-ChildItem -LiteralPath $emitted -File)) { throw "The $target generator wrote nothing." }
+        if ($target -eq 'hlsl' -and $dxc) {
+            # The Windows SDK's dxc: the check shader, then the library with every function exported, which
+            # generates and validates DXIL for each function.
+            Push-Location -LiteralPath $emitted
+            Invoke-Checked $dxc @('-nologo', '-T', 'cs_6_0', '-E', 'main', 'gpu.hlsl', '-Fo', 'gpu.dxil')
+            Invoke-Checked $dxc @('-nologo', '-T', 'lib_6_3', '-default-linkage', 'external', 'gpu.hlsli', '-Fo', 'gpu.lib.dxil')
+            Pop-Location
+        }
+    }
+    $env:PATH = $originalPath
+
+    # The C++ backend's programs for the same fixtures, compiled with cl.exe (`mdcode run --target cpp` looks for a
+    # GCC-style compiler): MSVC evaluates call arguments right to left, so these check the backend's ordering.
+    foreach ($fixture in $fixtures) {
+        $stem = $fixture -replace '\.md$', ''
+        $emitted = Join-Path $work "cpp $([IO.Path]::GetFileName($stem))"
+        Invoke-Checked $exe @('build', $fixture, '--profile', 'exact', '--target', 'cpp', '-o', $emitted)
+        Push-Location -LiteralPath $emitted
+        $sources = @(Get-ChildItem -LiteralPath $emitted -Filter '*.cpp' | ForEach-Object Name)
+        Invoke-Checked $Compiler (@('/nologo', '/std:c++20', '/EHsc', '/O1', '/fp:precise', '/utf-8', '/bigobj', '/w',
+            '/Fe:program.exe') + $sources)
+        Pop-Location
+        $programArguments = if (Test-Path -LiteralPath "$stem.args") { @(Get-Content -LiteralPath "$stem.args" -Encoding utf8) } else { @() }
+        $inputPath = if (Test-Path -LiteralPath "$stem.in") { "$stem.in" } else { $null }
+        $result = Invoke-Program (Join-Path $emitted 'program.exe') $programArguments $inputPath
+        $expected = [IO.File]::ReadAllText("$stem.txt")
+        $expectedCode = if (Test-Path -LiteralPath "$stem.err") { 1 } else { 0 }
+        if ($result.Code -ne $expectedCode -or $result.Out -cne $expected) {
+            throw "Unexpected result from the C++ program for ${fixture} (exit $($result.Code)): $($result.Out)$($result.Err)"
+        }
+        if ($expectedCode -eq 1) {
+            $line = Get-Content -LiteralPath "$stem.err" -Encoding utf8 -TotalCount 1
+            if (($result.Err -split "`r?`n") -cnotcontains $line) { throw "Expected '$line' on stderr for $fixture (C++)" }
+        }
+    }
+    Remove-Item Env:MDCODE_PACK_DIR -ErrorAction SilentlyContinue
+    Write-Output "Native Windows build, check, C and C++ fixtures and $($targets.Count) generators passed."
+}
+finally {
+    $env:PATH = $originalPath
+    $env:MDCODE_PACK_DIR = $originalPackDir
+    Pop-Location
+    # A program that has just exited can stay locked for a moment (an antivirus scan, or x64 emulation on arm64).
+    for ($attempt = 1; ; ++$attempt) {
+        try {
+            Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction Stop
+            break
+        }
+        catch {
+            if ($attempt -ge 10) { throw }
+            Start-Sleep -Milliseconds 500
+        }
+    }
+}

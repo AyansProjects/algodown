@@ -1,0 +1,153 @@
+{
+  "example": "hyperspectral_fcls",
+  "date": "2026-12-13",
+  "commit_sha": "68eadcae95539a6cf2273ab0b0fcdf50db06133a4e28f520120124c97710db5a",
+  "source_state": "working tree, HEAD alone does not identify these inputs",
+  "compiler_version": "0.1.0-alpha.1 candidate (release plan, untagged local build)",
+  "compiler_sha256": "a8b28d262cd44504f7ec0b9897d069721ddaa8844d0c77330475c529effa5322",
+  "pack_sha256": {
+    "mdcode-c.so": "6a5c0dc7dc07b9bdecf369f155b178efdd7996d3eeffda4ce47da3b727766186",
+    "mdcode-matlab.so": "cfb7d3dc620a9e5f4f6b5c70446a06a811e4deb3184470f297b3db2642cb0354",
+    "mdcode-python.so": "7bda8ae335b98eb7b310c24242316d622dcc27be75a18443edb7c080b55d9389"
+  },
+  "spec_sha256": "5f8277023a699f1b7790f55dc314ec5ce4b8e6108e36c5cd6726aaacc7b5361a",
+  "generated_sha256": {
+    "c/hyperspectral_fcls.c": "e4538f7365657221b243ae9c9d4c3d8c711e440adfe992c3bd3296a16d446243",
+    "c/mdc.c": "c3bed761595946c6e6d9052d4e2a0e86fa924f22f79cc2594968274384403429",
+    "c/mdc.h": "7e9c99ccba2d54da5101bc8dab27f9255a760fe0714de76116977cc830454cb5",
+    "matlab/Mdc.m": "5c2cf07ffd87094bd8f3832b76825e010196ee80be4ed2b322963ec0c07f58ec",
+    "matlab/MdcDict.m": "59f20ffb044f2137d40c65b0fd3b81034d0ffd5e01ecf7165f99fdb982234bdb",
+    "matlab/MdcEnum.m": "3474c06930debc761334e9b554950dbd14d1558fee7001c0259183fc8cb24cf8",
+    "matlab/MdcList.m": "17485cc629a8d197e896d865e49d0c676a25336a5caadf6c24d62849a4e698fc",
+    "matlab/MdcObject.m": "be3f2ebe0c7829c0393ce6faf66410b76e871768b09a6d04fde6e9a0ee2dcd29",
+    "matlab/MdcSet.m": "29c2825dbba9dfa07c0d7ea4a8cb8b90062cb98fb8a6ad4dc4c947bd046a1e3f",
+    "matlab/Program.m": "eee139ff4dbd53dc57b027042af456c81363c53006ad59f8c174cf765bceb726",
+    "matlab/main.m": "a143ca4d8eb90562d153b439ffb45a2eea9af43b8a23d793409eb9318641a981",
+    "python/hyperspectral_fcls.py": "eccaa90f78a4fa5bc25df05353d097957604e9d4bd7fb25df8c9479f68b2518d"
+  },
+  "scripts_sha256": {
+    "generate_data.py": "42598e8679a31fcd3e593558e3a3c48160c70ba45acfe3053b9b92a14f5ca94c",
+    "baseline_numpy.py": "e8ba95fb20c654b1c37a28a6bbdf71d8c61efc1fa35f43eb719dff8cdabbc2b8",
+    "hyperspectral_fcls.py": "f4e4912b4100f9dc74ea9f9ad5ed4a6829b994b8ff6a56bce4c6a5ae49ac1fea"
+  },
+  "os": "macOS-27.2.1-arm64-arm-64bit",
+  "architecture": "arm64",
+  "cpu_model": "Apple M4",
+  "toolchain_versions": {
+    "c": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "python": "3.11.18 (main, Oct 25 2026, 19:41:29) [Clang 21.0.0 (clang-2100.3.34.2)]",
+    "matlab": "GNU Octave (aarch64-apple-darwin27.0.0) version 11.3.0",
+    "numpy": "1.26.4"
+  },
+  "reproduction_command": "python3.11 -B mdcode/tests/hyperspectral_fcls.py",
+  "c_build_command": "cc -std=c11 -O1 -fwrapv -ffp-contract=off hyperspectral_fcls.c mdc.c -lm -o hyperspectral_fcls",
+  "dataset_sha256": {
+    "endmembers.csv": "e719c39ed815402aff5e62737aad1de061f9de49fee05e038a91a23483da5b5c",
+    "pixels.csv": "566df5f081d5e5459ea755da5bf6ecdbd11c2c6ce275bd8d7e9e0d3e1266354c",
+    "true_abundances.csv": "6991ba877b589ff2ce369052323edaa4a0ad8a6953526b4166696052be98f09d",
+    "metadata.json": "ae0ca8a0ba3b8b375d9409a390b708e2c792b82d9305206c04e77782c750109e"
+  },
+  "regeneration_byte_identical": true,
+  "dataset": {
+    "origin": "synthetic",
+    "license": "CC0-1.0",
+    "seed": 20261212,
+    "bands": 60,
+    "endmembers": 4,
+    "pixels": 2000,
+    "rows": 50,
+    "columns": 40,
+    "dirichlet": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "snr_db": 30,
+    "measured_snr_db": 30.0
+  },
+  "solver": {
+    "algorithm": "projected gradient descent",
+    "projection": "Euclidean unit simplex",
+    "iterations": 500,
+    "early_stopping": false,
+    "initial_abundance": [
+      0.25,
+      0.25,
+      0.25,
+      0.25
+    ],
+    "step_formula": "1 / ||E||_F^2",
+    "step_size": 0.03664424723061441
+  },
+  "timing": "One wall-clock run per process including startup, CSV input and stdout, excluding build and scoring",
+  "limits": {
+    "abundance_rmse": 0.05,
+    "mean_spectral_angle_rad": 0.05,
+    "max_abs_sum_error": 1e-06,
+    "minimum_abundance": -1e-09,
+    "max_abs_cross_target_difference": 1e-06
+  },
+  "targets": {
+    "python": {
+      "abundance_rmse": 0.006338222475312211,
+      "mean_spectral_angle_rad": 0.030471755978012615,
+      "sum_min": 0.9999999999999998,
+      "sum_max": 1.0000000000000002,
+      "max_abs_sum_error": 2.220446049250313e-16,
+      "minimum_abundance": 0.0,
+      "runtime_seconds": 0.42980195900008766,
+      "exit_code": 0,
+      "command": "python3.11 -B hyperspectral_fcls.py",
+      "stdout_sha256": "5ce9e1f067a01bfb8547191e8b4ba9ab4e421e58a7ce74502fb2100c18ece1c6"
+    },
+    "matlab": {
+      "abundance_rmse": 0.006338222475312211,
+      "mean_spectral_angle_rad": 0.030471755978012615,
+      "sum_min": 0.9999999999999998,
+      "sum_max": 1.0000000000000002,
+      "max_abs_sum_error": 2.220446049250313e-16,
+      "minimum_abundance": 0.0,
+      "runtime_seconds": 72.30662358399968,
+      "exit_code": 0,
+      "command": "octave-cli --no-init-file --no-history --quiet main.m",
+      "stdout_sha256": "5ce9e1f067a01bfb8547191e8b4ba9ab4e421e58a7ce74502fb2100c18ece1c6"
+    },
+    "c": {
+      "abundance_rmse": 0.006338222475312211,
+      "mean_spectral_angle_rad": 0.030471755978012615,
+      "sum_min": 0.9999999999999998,
+      "sum_max": 1.0000000000000002,
+      "max_abs_sum_error": 2.220446049250313e-16,
+      "minimum_abundance": 0.0,
+      "runtime_seconds": 0.2009520420001536,
+      "exit_code": 0,
+      "command": "./hyperspectral_fcls",
+      "stdout_sha256": "5ce9e1f067a01bfb8547191e8b4ba9ab4e421e58a7ce74502fb2100c18ece1c6"
+    }
+  },
+  "baseline_numpy": {
+    "abundance_rmse": 0.006338222475312208,
+    "mean_spectral_angle_rad": 0.0304717559780125,
+    "sum_min": 0.9999999999999998,
+    "sum_max": 1.0000000000000002,
+    "max_abs_sum_error": 2.220446049250313e-16,
+    "minimum_abundance": 0.0,
+    "runtime_seconds": 0.2229273750003813,
+    "exit_code": 0,
+    "command": "python3.11 -B baseline_numpy.py",
+    "stdout_sha256": "537a0c791e393f2590ddd974c0d575f6ba88d708ed99fe5e56a3cd989bdbb64c"
+  },
+  "max_abs_difference_vs_numpy": {
+    "python": 3.469446951953614e-15,
+    "matlab": 3.469446951953614e-15,
+    "c": 3.469446951953614e-15
+  },
+  "pairwise_max_abs_difference": {
+    "python-matlab": 0.0,
+    "python-c": 0.0,
+    "matlab-c": 0.0
+  },
+  "max_abs_cross_target_difference": 0.0,
+  "passed": true
+}

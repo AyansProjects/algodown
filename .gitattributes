@@ -1,0 +1,6 @@
+# Keep every file exactly as committed, on every system. Test fixtures and expected outputs are compared byte
+# for byte, and the shell scripts must keep their line endings on Windows.
+* -text
+
+# Inspection copies of generated programs
+docs/examples/flagship/generated/** linguist-generated=true

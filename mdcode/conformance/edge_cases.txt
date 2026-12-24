@@ -1,0 +1,18 @@
+[10, 20, 30] ['a', 'b'] 3
+11 Level.MID
+caught bad 3 2
+caught bad 3 3
+2 3 10
+1012
+1 None -1 nowhere at 1,-2
+hi ??! "q" \ tab	end 20 'hi ??! "q" \\ tab\tend'
+HÉLLO WÖRLD ÜNÏCODE 19 é e llo 6 ['héllo', 'wörld', 'ünïcode']
+[1e+16, 1000000000000000.0, 0.30000000000000004, -0.0, 1e-05, 0.0001, 123456789.125, 2.5e-300, 2.67, 0.0, 2.0]
+-4 2 3.0 0.5 1024 1.4142135623730951
+['rex says woof', 'bit says yip!!!'] Point(x=0, y=0) True False
+Level.LOW low
+Level.HIGH high
+2 ['x', 'y'] True True
+['the', 'quick', 'brown', 'fox'] the-quick-brown-fox pad| ['a', 'b', '', 'c'] aXYcaXYc 2
+{'j': [5]} [1, 2, 3] -42 350.0 3.0 True [None, 1]
+[[0, 0, 0], [0, 1, 2], [0, 2, 4]] [11, 12] ['C', 'a', 'b'] a 9 2.5

@@ -1,0 +1,65 @@
+{
+ "generated_by": "mdcode/tests/differential_report.py",
+ "examples": [
+  {
+   "example": "hyperspectral_fcls",
+   "targets": [
+    "c",
+    "matlab",
+    "python"
+   ],
+   "compared": "every pair of targets, 2,000 pixels",
+   "max_abs_difference": 0.0,
+   "tolerance": {
+    "absolute": 1e-06
+   },
+   "disagreements": 0,
+   "date": "2026-12-13",
+   "os": "macOS-27.2.1-arm64-arm-64bit",
+   "cpu_model": "Apple M4",
+   "source": "hyperspectral_fcls/results.json",
+   "reproduction_command": "python3.11 -B mdcode/tests/hyperspectral_fcls.py"
+  },
+  {
+   "example": "theta_tourism_monthly",
+   "targets": [
+    "go",
+    "javascript",
+    "python"
+   ],
+   "compared": "every pair of targets, 1,200 forecasts",
+   "max_abs_difference": 0.0,
+   "tolerance": {
+    "relative": 1e-06,
+    "absolute": 1e-09
+   },
+   "disagreements": 0,
+   "date": "2026-12-14",
+   "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+   "cpu_model": "Apple M4",
+   "source": "theta_tourism_monthly/results.json",
+   "reproduction_command": "python3 -B mdcode/tests/theta_tourism_monthly.py"
+  },
+  {
+   "example": "sensor_core",
+   "targets": [
+    "go",
+    "python",
+    "rust",
+    "typescript"
+   ],
+   "compared": "every pair of targets, 1,000 test vectors",
+   "max_abs_difference": 0.0,
+   "tolerance": {
+    "absolute": 1e-09,
+    "alerts": "exact"
+   },
+   "disagreements": 0,
+   "date": "2026-12-21",
+   "os": "Windows-10-10.0.26300-SP0",
+   "cpu_model": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+   "source": "sensor_core/differences.json",
+   "reproduction_command": "python3 mdcode/tests/sensor_differences.py --compiler mdcode/build/mdcode"
+  }
+ ]
+}

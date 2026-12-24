@@ -1,0 +1,45 @@
+/* `mdcode check`, `build` and `run` for the whole language (driver.c). */
+#ifndef MDCODE_DRIVER_H
+#define MDCODE_DRIVER_H
+
+#include "errors.h"
+
+#include <stdbool.h>
+#include <stddef.h>
+
+typedef enum { MD_COMMAND_CHECK, MD_COMMAND_BUILD, MD_COMMAND_RUN, MD_COMMAND_TEST, MD_COMMAND_FMT } MdCommand;
+
+const char *md_source_name(MdArena *arena, const char *path);
+
+/* md_driver() results besides an exit status. */
+#define MD_DRIVER_LEGACY (-100)       /* use the scalar frontend and generator */
+#define MD_DRIVER_NO_BACKEND (-101)   /* the pack has no backend and the scalar frontend can't read the spec */
+
+typedef struct {
+    MdCommand command;
+    const char *spec_path;
+    const char *target;               /* --target, or NULL */
+    const char *directory;            /* -o, or NULL (run: <spec folder>/build/<target>) */
+    /* The scalar frontend reads this spec (silently). */
+    bool (*legacy_accepts)(const char *spec_path);
+    /* The canonical target name for a name or alias, or NULL if unknown. */
+    const char *(*resolve_target)(const char *name);
+    /* The pack file for a target (malloc), or NULL with an error printed. */
+    char *(*pack_path)(const char *target);
+    /* run: the words after `--`, passed to the program. */
+    const char *const *program_args;
+    size_t program_arg_count;
+    unsigned json_version;            /* 0: human-readable, 1: --json, 2: --json=v2 */
+    bool check_format;
+    bool library;                     /* build only, emit an importable module without Main */
+    const char *deploy;               /* build only, comma-separated additional files */
+    const char *profile;              /* --profile overrides the document for this invocation */
+} MdDriverRequest;
+
+int md_driver(const MdDriverRequest *req);
+void md_json_result(const char *path, const MdError *error, unsigned version);
+
+/* Validate an unpublished full-language spec and capture its first error. */
+bool md_check_full_candidate(MdArena *arena, const char *text, MdError *error);
+
+#endif

@@ -1,0 +1,8 @@
+hé🙂! 4
+ababab
+[]
+-4 4 512 1
+False True True False
+called
+again
+True True word

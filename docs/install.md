@@ -1,0 +1,110 @@
+# Install a release
+
+You need neither a C compiler nor this repository. **The `0.1.0-alpha.1` archives are not published yet.** Until
+they are, [build from source](../README.md#build-from-source). The download commands below will work once the release exists.
+If you already have an archive and its `SHA256SUMS`, open a terminal in their folder and skip only the download.
+
+Each archive holds the compiler and every language pack. Unpack it where you like. To remove mdcode, delete the
+folder: nothing else on your system changes.
+
+## Windows
+
+Windows 10 or 11, x64. Paste this into PowerShell:
+
+```powershell
+$name = 'mdcode-v0.1.0-alpha.1-windows-x64-all.zip'
+```
+
+Download the archive:
+
+```powershell
+$from = 'https://github.com/AyansProjects/mdcode/releases/download/v0.1.0-alpha.1'
+Invoke-WebRequest "$from/$name" -OutFile $name
+Invoke-WebRequest "$from/SHA256SUMS" -OutFile SHA256SUMS
+```
+
+Check the archive and unpack it. This stops if the file is not the one that was released.
+
+```powershell
+$expected = ((Select-String $name SHA256SUMS -SimpleMatch).Line -split ' ')[0]
+if ((Get-FileHash $name).Hash -ne $expected) { throw 'The download is damaged. Delete it and try again.' }
+Expand-Archive $name -DestinationPath mdcode
+```
+
+Write a first spec and run it. Windows already has everything the `powershell` target needs.
+
+```powershell
+@'
+---
+project: first
+---
+
+## Main
+
+1. Let *total* be 0.
+2. For each *i* from 1 to 4:
+   1. Increase *total* by *i*.
+3. Print "Total:", *total*.
+'@ | Set-Content first.md -Encoding UTF8
+.\mdcode\mdcode.exe run first.md --target powershell
+```
+
+The last line is `Total: 10`.
+
+`mdcode.exe` is not signed, so Windows may warn before it starts it. Check the download as above before you
+allow it.
+
+## Linux
+
+x86_64 with glibc:
+
+```sh
+name=mdcode-v0.1.0-alpha.1-linux-x64-all.tar.gz
+```
+
+Download the archive:
+
+```sh
+from=https://github.com/AyansProjects/mdcode/releases/download/v0.1.0-alpha.1
+curl -fLO "$from/$name"
+curl -fLO "$from/SHA256SUMS"
+```
+
+Check the archive and unpack it:
+
+```sh
+grep "$name" SHA256SUMS | sha256sum -c - && mkdir mdcode && tar -xzf "$name" -C mdcode
+```
+
+Write a first spec and run it. The `bash` target needs only Bash 3.2 or later and `awk`.
+
+```sh
+cat > first.md <<'SPEC'
+---
+project: first
+---
+
+## Main
+
+1. Let *total* be 0.
+2. For each *i* from 1 to 4:
+   1. Increase *total* by *i*.
+3. Print "Total:", *total*.
+SPEC
+./mdcode/mdcode run first.md --target bash
+```
+
+The last line is `Total: 10`.
+
+## macOS
+
+Apple silicon. Follow the Linux steps with `name=mdcode-v0.1.0-alpha.1-darwin-arm64-all.tar.gz`, and check it with
+`shasum -a 256 -c -` in place of `sha256sum -c -`. The example runs on the Bash 3.2 that comes with macOS. These
+steps have not been run on macOS from a release archive.
+
+## Next
+
+- To run a spec in another language, install that language's own tools. See the [language
+  versions](targets.md#language-versions) and the [known issues](known-issues.md).
+- Read [what mdcode runs on your computer](security-model.md) before you run someone else's spec.
+- Go on with the [tutorial](tutorial.md#1-a-first-program).

@@ -1,0 +1,7 @@
+{
+  "name": "mdcode-sensor-core",
+  "version": "0.1.0-alpha.1",
+  "license": "MIT",
+  "target": "python",
+  "vectors": "CC0-1.0"
+}

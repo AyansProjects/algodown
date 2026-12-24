@@ -1,0 +1,9 @@
+200 big
+60 even half
+61 other
+4 even or three
+3 even or three
+5 other
+error: negative: -1
+even odd 1 2 3
+4

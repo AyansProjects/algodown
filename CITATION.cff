@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use mdcode in your work, please cite it as below."
+title: "mdcode: executable algorithm specifications"
+type: software
+authors:
+  - family-names: Chatterjee
+    given-names: Ayan
+version: 0.1.0-alpha.1
+license: MIT
+repository-code: "https://github.com/AyansProjects/mdcode"
+abstract: "mdcode turns one Markdown algorithm specification into tested code in multiple languages."

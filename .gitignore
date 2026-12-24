@@ -1,0 +1,151 @@
+# mdcode build output. build.sh, build.ps1, package.sh, package.ps1 and the test suites write here.
+/mdcode/build/
+/mdcode/dist/
+
+# Programs generated beside a spec
+/build/
+/docs/**/build/
+
+# Reports written by the worked examples and the conformance report
+/reports/
+/conformance.json
+
+# Inputs kept by a local fuzzing run. Those that find a bug go in mdcode/tests/parser/regressions/.
+/mdcode/tests/fuzz/corpus/
+
+# C and C++ compilers
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.exp
+*.ilk
+*.pdb
+*.idb
+*.gch
+*.pch
+*.dSYM/
+*.stackdump
+a.out
+
+# Coverage, profiling and sanitizers
+*.gcda
+*.gcno
+*.gcov
+*.profraw
+*.profdata
+asan.log*
+ubsan.log*
+perf.data
+perf.data.old
+
+# CMake, clangd and compile databases
+CMakeFiles/
+CMakeCache.txt
+CMakeUserPresets.json
+cmake-build-*/
+compile_commands.json
+.cache/
+.ccls-cache/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# JavaScript and TypeScript
+node_modules/
+*.tsbuildinfo
+npm-debug.log*
+
+# Rust. Cargo.lock is ignored only for the generated packages.
+target/
+/docs/examples/flagship/generated/**/Cargo.lock
+
+# Java, Kotlin and Scala
+*.class
+*.jar
+.gradle/
+.kotlin/
+.bsp/
+.metals/
+.bloop/
+.scala-build/
+hs_err_pid*.log
+
+# Other target toolchains
+.dart_tool/
+.build/
+.godot/
+.zig-cache/
+zig-cache/
+zig-out/
+*.asv
+*.mex*
+octave-workspace
+.Rhistory
+.RData
+.Rproj.user/
+
+# Editors and IDEs
+.idea/
+*.iml
+.vscode/
+.vs/
+*.vcxproj.user
+*.code-workspace
+*.sublime-workspace
+.history/
+.weft/
+.writeweft/
+*.swp
+*.swo
+*~
+\#*\#
+.\#*
+
+# Operating systems and file sync
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+.directory
+.fuse_hidden*
+.nfs*
+
+# Merge, patch and temporary files
+*.orig
+*.rej
+*.tmp
+*.bak
+*.log
+
+# Secrets and signing files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.snk
+
+# Local agent settings and working notes
+.claude/
+.cursor/
+.aider*
+/CLAUDE.md
+/CLAUDE.local.md
+/private/
