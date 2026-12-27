@@ -1,12 +1,12 @@
 #!/bin/sh
-# Local numerical qualification. Run with MDCODE_OPENMP=1 and OpenMP-capable
+# Local numerical qualification. Run with ALGODOWN_OPENMP=1 and OpenMP-capable
 # cc and c++ on PATH to exercise actual worker teams. No Python required.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 cd "$root"
-compiler=${MDCODE_COMPILER:-"$root/algodown/build/algodown"}
+compiler=${ALGODOWN_COMPILER:-"$root/algodown/build/algodown"}
 vectors=$root/algodown/tests/profiles
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-profiles.XXXXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-profiles.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 spec="$work/café measurements.md"
 out="$work/two profiles"
@@ -47,13 +47,13 @@ test ! -e "$out"
 mkdir "$work/old"
 cat > "$work/old/backend.c" <<'C'
 #include "generator.h"
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend obsolete = {.abi = 4, .target = "c"};
     return &obsolete;
 }
 C
 "${CC:-cc}" -std=c11 -fPIC -shared -I"$root/algodown/core" "$work/old/backend.c" -o "$work/old/algodown-c.so"
-(export MDCODE_PACK_DIR="$work/old"; reject 1 'incompatible backend' build "$spec" --profile fast -o "$out")
+(export ALGODOWN_PACK_DIR="$work/old"; reject 1 'incompatible backend' build "$spec" --profile fast -o "$out")
 test ! -e "$out"
 
 cat > "$work/override.md" <<'SPEC'
@@ -98,13 +98,13 @@ sed 's/Print 7/Let *workers* be 0.\
 2. Print parallel sum([1.0], *workers*)/' "$work/override.md" > "$work/workers.md"
 
 parallel=
-if [ "${MDCODE_OPENMP:-0}" = 1 ]; then
+if [ "${ALGODOWN_OPENMP:-0}" = 1 ]; then
     parallel=-fopenmp
     export OMP_DYNAMIC=FALSE
 fi
 sanitize=
-if [ -n "${MDCODE_SANITIZE:-}" ]; then
-    sanitize="-fsanitize=$MDCODE_SANITIZE -fno-sanitize-recover=all -fno-omit-frame-pointer"
+if [ -n "${ALGODOWN_SANITIZE:-}" ]; then
+    sanitize="-fsanitize=$ALGODOWN_SANITIZE -fno-sanitize-recover=all -fno-omit-frame-pointer"
     export ASAN_OPTIONS=${ASAN_OPTIONS:-detect_leaks=0}
 fi
 for target in c cpp; do

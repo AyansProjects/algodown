@@ -1,8 +1,8 @@
 /* GLSL and HLSL: the program's functions as GPU code, with `## Main` run on the CPU in C.
  *
- * Built twice: with MDCODE_EMIT_GLSL it writes <project>.glsl (the functions, to include in your shaders),
+ * Built twice: with ALGODOWN_EMIT_GLSL it writes <project>.glsl (the functions, to include in your shaders),
  * <project>.comp (a compute shader that includes them, so glslangValidator can check them) and <project>.c;
- * with MDCODE_EMIT_HLSL it writes <project>.hlsli, <project>.hlsl (checked with dxc) and <project>.c.
+ * with ALGODOWN_EMIT_HLSL it writes <project>.hlsli, <project>.hlsl (checked with dxc) and <project>.c.
  * <project>.c is the C generator's program, so `## Main` prints what the same functions compute.
  *
  * A shader can't print, allocate or recurse, so every function must take and return int, float or bool and use
@@ -11,20 +11,20 @@
  * double (GLSL: GL_ARB_gpu_shader_int64 and fp64; HLSL: Shader Model 6.0). What a GPU does differently, and
  * the CPU run can't show: integer division by zero and a range step of zero give unspecified results instead
  * of an error, and a GPU may round double division in the last bit. */
-#define MDCODE_C_EMBEDDED
+#define ALGODOWN_C_EMBEDDED
 #include "../c/generator.c"
 
 #include <math.h>
 #include <stdarg.h>
 
-#if defined(MDCODE_EMIT_GLSL)
+#if defined(ALGODOWN_EMIT_GLSL)
 #define LANGUAGE "GLSL"
 #define ARTICLE "a GLSL"
-#elif defined(MDCODE_EMIT_HLSL)
+#elif defined(ALGODOWN_EMIT_HLSL)
 #define LANGUAGE "HLSL"
 #define ARTICLE "an HLSL"
 #else
-#error "build shader.c with MDCODE_EMIT_GLSL or MDCODE_EMIT_HLSL"
+#error "build shader.c with ALGODOWN_EMIT_GLSL or ALGODOWN_EMIT_HLSL"
 #endif
 
 typedef struct {
@@ -299,7 +299,7 @@ static const char *gpu_type(MdType type) {
 }
 
 static void gpu_integer(Emitter *out, int64_t value) {
-#ifdef MDCODE_EMIT_GLSL
+#ifdef ALGODOWN_EMIT_GLSL
     if (value == INT64_MIN) put(out, "(-9223372036854775807l - 1l)");
     else gpu_putf(out, value < 0 ? "(%" PRId64 "l)" : "%" PRId64 "l", value);
 #else
@@ -321,7 +321,7 @@ static void gpu_float(Emitter *out, double value) {
     if (negative) put(out, "(");
     put(out, text);
     if (!strpbrk(text, ".e")) put(out, ".0");
-#ifdef MDCODE_EMIT_GLSL
+#ifdef ALGODOWN_EMIT_GLSL
     put(out, "lf");
 #else
     put(out, "L");
@@ -479,7 +479,7 @@ static void declare_binds(Shader *shader, size_t index, unsigned depth) {
         identifier(&shader->base, variable);
         put(&shader->base, variable->type == MD_FLOAT ? " = 0.0" : variable->type == MD_BOOL ? " = false" : " = ");
         if (variable->type == MD_FLOAT) {
-#ifdef MDCODE_EMIT_GLSL
+#ifdef ALGODOWN_EMIT_GLSL
             put(&shader->base, "lf");
 #else
             put(&shader->base, "L");
@@ -690,7 +690,7 @@ static void gpu_function(Shader *shader, const MdFunction *function) {
 /* The helpers for what GPUs leave undefined (`/` and `%` of negative ints) or don't have. */
 static void helpers(Shader *shader) {
     Emitter *out = &shader->base;
-#ifdef MDCODE_EMIT_GLSL
+#ifdef ALGODOWN_EMIT_GLSL
 #define I(text) text "l"
 #define D(text) text "lf"
 #else
@@ -789,7 +789,7 @@ static bool library(Shader *shader, const size_t *order, size_t count, MdWrite w
     put(out, program->project);
     put(out, ": the device functions of a Markdown Code program. Do not edit: change the spec.\n");
     if (!count) put(out, "// All application functions run on the host.\n");
-#ifdef MDCODE_EMIT_GLSL
+#ifdef ALGODOWN_EMIT_GLSL
     put(out, "// GLSL 4.50 with 64-bit ints and doubles; a shader that includes this file needs:\n"
              "//   #extension GL_ARB_gpu_shader_int64 : require\n\n");
 #else
@@ -801,7 +801,7 @@ static bool library(Shader *shader, const size_t *order, size_t count, MdWrite w
         const MdStatement *statement = &program->statements[i];
         size_t target = statement->value.assignment.variable;
         if (!shader->in_function[target]) continue;
-#ifdef MDCODE_EMIT_HLSL
+#ifdef ALGODOWN_EMIT_HLSL
         put(out, "static ");
 #endif
         put(out, "const ");
@@ -868,7 +868,7 @@ static bool shader_emit(const MdProgram *program, const MdOutput *destination) {
         if (cycle != SIZE_MAX) ok = recursion_error(&shader, path, closing, cycle);
     }
     if (ok) ok = library(&shader, order, placed, destination->write, destination->context);
-#ifdef MDCODE_EMIT_GLSL
+#ifdef ALGODOWN_EMIT_GLSL
     static const char *const check_suffix = ".comp";
 #else
     static const char *const check_suffix = ".hlsl";
@@ -878,7 +878,7 @@ static bool shader_emit(const MdProgram *program, const MdOutput *destination) {
         shader.base.write = destination->write;
         shader.base.output = destination->context;
         Emitter *out = &shader.base;
-#ifdef MDCODE_EMIT_GLSL
+#ifdef ALGODOWN_EMIT_GLSL
         put(out, "// Checks ");
         put(out, program->project);
         put(out, ".glsl: glslangValidator -V ");
@@ -909,11 +909,11 @@ static bool shader_emit(const MdProgram *program, const MdOutput *destination) {
     return ok;
 }
 
-MDCODE_GENERATOR_EXPORT const MdGenerator *MDCODE_GENERATOR_SYMBOL(void) {
-#ifdef MDCODE_EMIT_GLSL
-    static const MdGenerator generator = {MDCODE_GENERATOR_ABI, "glsl", ".glsl", shader_emit, true, false};
+ALGODOWN_GENERATOR_EXPORT const MdGenerator *ALGODOWN_GENERATOR_SYMBOL(void) {
+#ifdef ALGODOWN_EMIT_GLSL
+    static const MdGenerator generator = {ALGODOWN_GENERATOR_ABI, "glsl", ".glsl", shader_emit, true, false};
 #else
-    static const MdGenerator generator = {MDCODE_GENERATOR_ABI, "hlsl", ".hlsli", shader_emit, true, false};
+    static const MdGenerator generator = {ALGODOWN_GENERATOR_ABI, "hlsl", ".hlsli", shader_emit, true, false};
 #endif
     return &generator;
 }

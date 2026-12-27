@@ -11,7 +11,7 @@ in a dict or set, walk two indexes towards each other through a sorted list, or 
 
 Indexes of two numbers adding up to `target`: for each number, have we already seen its partner?
 
-```mdcode
+```algodown
 def two_sum(xs: list[int], target: int) -> tuple[int, int]:
     seen: dict[int, int] = {}
     for i in range(len(xs)):
@@ -26,7 +26,7 @@ def two_sum(xs: list[int], target: int) -> tuple[int, int]:
 
 The same question on a sorted list, with no extra memory: move whichever end makes the sum closer.
 
-```mdcode
+```algodown
 def pair_with_sum(sorted_xs: list[int], target: int) -> tuple[int, int]:
     lo = 0
     hi = len(sorted_xs) - 1
@@ -45,7 +45,7 @@ def pair_with_sum(sorted_xs: list[int], target: int) -> tuple[int, int]:
 
 Remove duplicates from a sorted list in place; returns how many distinct values are now at the front.
 
-```mdcode
+```algodown
 def dedupe_sorted(xs: Mut[list[int]]) -> int:
     if len(xs) == 0:
         return 0
@@ -61,7 +61,7 @@ def dedupe_sorted(xs: Mut[list[int]]) -> int:
 
 The largest sum of `k` neighbouring numbers: slide the window, adding the new item and dropping the old.
 
-```mdcode
+```algodown
 def max_window_sum(xs: list[int], k: int) -> int:
     window = sum(xs[:k])
     best = window
@@ -76,7 +76,7 @@ def max_window_sum(xs: list[int], k: int) -> int:
 The longest stretch of a string with no repeated character: grow the window on the right, shrink it from the
 left when a character repeats.
 
-```mdcode
+```algodown
 def longest_unique(s: str) -> str:
     last_seen: dict[str, int] = {}
     start = 0
@@ -98,7 +98,7 @@ def longest_unique(s: str) -> str:
 Two walls and the ground hold water; which pair holds the most? Move the shorter wall inwards: the taller one
 can't do better with a narrower gap.
 
-```mdcode
+```algodown
 def most_water(heights: list[int]) -> int:
     lo = 0
     hi = len(heights) - 1
@@ -116,7 +116,7 @@ def most_water(heights: list[int]) -> int:
 
 Sort a list of 0s, 1s and 2s in one pass with three pointers (Dijkstra's Dutch national flag problem).
 
-```mdcode
+```algodown
 def dutch_flag(xs: Mut[list[int]]) -> None:
     lo = 0
     mid = 0
@@ -141,7 +141,7 @@ def dutch_flag(xs: Mut[list[int]]) -> None:
 
 The first character that occurs only once: count, then scan again.
 
-```mdcode
+```algodown
 def first_unique(s: str) -> str:
     counts: dict[str, int] = {}
     for ch in s:
@@ -156,7 +156,7 @@ def first_unique(s: str) -> str:
 
 Words with the same letters share a key: their letters sorted.
 
-```mdcode
+```algodown
 def group_anagrams(words: list[str]) -> list[list[str]]:
     groups: dict[str, list[str]] = {}
     for w in words:
@@ -171,7 +171,7 @@ def group_anagrams(words: list[str]) -> list[list[str]]:
 
 Does any value repeat within `k` positions? A set holds the last `k` values.
 
-```mdcode
+```algodown
 def has_duplicate_within(xs: list[int], k: int) -> bool:
     window: set[int] = set()
     for i in range(len(xs)):
@@ -185,7 +185,7 @@ def has_duplicate_within(xs: list[int], k: int) -> bool:
 
 ## Main
 
-```mdcode
+```algodown
 print("two sum to 9 in [2, 7, 11, 15]:", two_sum([2, 7, 11, 15], 9))
 print("pair adding to 16 in a sorted list:", pair_with_sum([1, 3, 4, 6, 8, 10, 13], 16))
 xs = [1, 1, 2, 3, 3, 3, 4, 5, 5]

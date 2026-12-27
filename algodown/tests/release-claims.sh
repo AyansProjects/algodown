@@ -4,7 +4,7 @@
 set -eu
 export LC_ALL=C
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-claims.XXXXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-claims.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 
@@ -124,14 +124,14 @@ awk -F'|' '
 sort "$work/guide" > "$work/guide-sorted"
 diff -u "$work/sorted" "$work/guide-sorted"
 
-compiler=${MDCODE_COMPILER:-}
+compiler=${ALGODOWN_COMPILER:-}
 if test -z "$compiler"; then
     sh algodown/build.sh compiler "$work"
     compiler="$work/algodown"
 fi
 mkdir "$work/empty"
-export MDCODE_PACK_DIR="$work/empty"
-unset MDCODE_EXTERNAL_PACK_DIR
+export ALGODOWN_PACK_DIR="$work/empty"
+unset ALGODOWN_EXTERNAL_PACK_DIR
 "$compiler" targets > "$work/list"
 awk -v shader="$shader" -v asm="$asm" '
     $2!="pack" || $3!="missing" { exit 1 }

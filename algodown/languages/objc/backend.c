@@ -1,4 +1,4 @@
-/* mdcode core -> Objective-C (Foundation, ARC): `main.m` plus the runtime `mdc.h` / `mdc.m`. A port of the
+/* Algodown core -> Objective-C (Foundation, ARC): `main.m` plus the runtime `mdc.h` / `mdc.m`. A port of the
  * reference compiler's languages/objc/backend.py.
  *
  * Classes are Objective-C classes (`@interface Dog : Animal`, properties for fields, `initWith...:` for the
@@ -119,7 +119,7 @@ typedef struct {
 } Slot;
 
 typedef struct {
-    MD_VEC(MdMap) scopes;        /* mdcode name -> Slot * */
+    MD_VEC(MdMap) scopes;        /* Algodown name -> Slot * */
     const char *ret;
     const IrClass *cls_now;
 } Oc;
@@ -1796,9 +1796,9 @@ static const char *const RESERVED_ENTRY[] = {"main", NULL};
 static const char *const TAGS[] = {"objective-c", "objectivec", NULL};
 static const char *const COMPILED_WITH[] = {".m", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "objc", "Objective-C", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "objc", "Objective-C", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "//", TAGS,
         RESERVED_ENTRY, NULL, COMPILED_WITH, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

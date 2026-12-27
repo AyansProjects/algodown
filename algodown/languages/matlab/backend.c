@@ -1,4 +1,4 @@
-/* mdcode core -> MATLAB (R2019b+) and GNU Octave (8+): a port of the reference compiler's
+/* Algodown core -> MATLAB (R2019b+) and GNU Octave (8+): a port of the reference compiler's
  * languages/matlab/backend.py.
  *
  * `int` is an int64 (literals `int64(5)`), `float` a double, `bool` a logical, `str` a char row, `None` `[]`.
@@ -909,9 +909,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 static const char *const RESERVED_ENTRY[] = {"main", NULL};
 static const char *const TAGS[] = {"octave", "m", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "matlab", "MATLAB", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "matlab", "MATLAB", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "%", TAGS,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

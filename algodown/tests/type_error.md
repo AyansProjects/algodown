@@ -4,7 +4,7 @@ project: type_error
 
 ## Main
 
-```mdcode
+```algodown
 count = 1
 count = "one"
 print(count)

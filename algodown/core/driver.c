@@ -922,8 +922,8 @@ int md_driver(const MdDriverRequest *req) {
         return req->legacy_accepts && req->legacy_accepts(req->spec_path) ? MD_DRIVER_LEGACY : MD_DRIVER_NO_BACKEND;
     }
     status = 1;
-    if (b->abi != MDCODE_BACKEND_ABI || !b->target || strcmp(b->target, target) != 0 || !b->emit_module) {
-        fprintf(stderr, "%s: error: incompatible backend '%s' (expected ABI %u)\n", pack, target, MDCODE_BACKEND_ABI);
+    if (b->abi != ALGODOWN_BACKEND_ABI || !b->target || strcmp(b->target, target) != 0 || !b->emit_module) {
+        fprintf(stderr, "%s: error: incompatible backend '%s' (expected ABI %u)\n", pack, target, ALGODOWN_BACKEND_ABI);
         goto done;
     }
     if ((fast && !listed(b->features, "fast")) || (reduction && !listed(b->features, "parallel_sum"))) {

@@ -7,7 +7,7 @@ project: range_loops
 `bound` prints when it runs, so the output shows that a range's bounds are
 evaluated once, before the first step.
 
-```mdcode
+```algodown
 def bound(tag: str, n: int) -> int:
     print(tag)
     return n
@@ -22,7 +22,7 @@ def countdown(n: int) -> int:
 
 ## Main
 
-```mdcode
+```algodown
 total = 0
 for i in range(5):
     i = i * 10

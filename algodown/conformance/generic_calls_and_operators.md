@@ -12,7 +12,7 @@ an operator that can fail. Each once failed to compile in some language.
 | cents    | int  |
 | currency | str  |
 
-```mdcode
+```algodown
 def __add__(self, other: Money) -> Money:
     if other.currency != self.currency:
         raise Error("different currencies")
@@ -25,7 +25,7 @@ def __add__(self, other: Money) -> Money:
 |-------|------|
 | label | str  |
 
-```mdcode
+```algodown
 def pick[R](self, use_first: bool, a: R, b: R) -> R:
     if use_first:
         return a
@@ -34,7 +34,7 @@ def pick[R](self, use_first: bool, a: R, b: R) -> R:
 
 ## Functions
 
-```mdcode
+```algodown
 def first[T](xs: list[T], fallback: T) -> T:
     if len(xs) == 0:
         return fallback
@@ -53,7 +53,7 @@ def total(xs: list[Money]) -> Money:
 
 ## Main
 
-```mdcode
+```algodown
 none: list[int] = []
 print(first([7, 8], 0), first(none, 3), first([2.5], 0.0), first(["x"], "y"))
 p = Picker("p")

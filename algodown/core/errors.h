@@ -12,8 +12,8 @@
  *
  * A body must call md_try_end() on every path that leaves it normally (including return and break). Locals
  * that the body changes and the handler reads must be volatile. */
-#ifndef MDCODE_ERRORS_H
-#define MDCODE_ERRORS_H
+#ifndef ALGODOWN_ERRORS_H
+#define ALGODOWN_ERRORS_H
 
 #include "util.h"
 

@@ -4,7 +4,7 @@ project: nested_lists
 
 ## Main
 
-```mdcode
+```algodown
 m = {"k": [1, 2], "j": [9]}
 m["j"].append(5)
 extra = [3, 4]

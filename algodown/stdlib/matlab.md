@@ -12,7 +12,7 @@ Write `use: matlab` in a spec's front matter to call these.
 
 Numbers.
 
-```mdcode
+```algodown
 def mround(x: float) -> int:
     """MATLAB round: halves go away from zero (the language's round() goes to even)."""
     if x >= 0:
@@ -47,7 +47,7 @@ def argmin(a: list[float]) -> tuple[float, int]:
 
 Text.
 
-```mdcode
+```algodown
 def drop_zeros(s: str) -> str:
     """Trailing zeros after a decimal point, and then the point itself, removed."""
     if s.find(".") < 0:
@@ -76,7 +76,7 @@ def disp_vec(a: list[float]) -> str:
 
 ## Main
 
-```mdcode
+```algodown
 print(mround(2.5), mround(-2.5), mround(0.49), round(2.5))
 print(rem(-7.0, 3.0), rem(7.0, -3.0), -7.0 % 3.0)
 print(colon(1.0, 0.5, 3.0), colon(5.0, -2.0, 0.0))

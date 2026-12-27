@@ -1,4 +1,4 @@
-/* mdcode core -> Mojo 1.2+: `main.mojo` plus the runtime `mdc.mojo`, built with `mojo build`. A port of the
+/* Algodown core -> Mojo 1.2+: `main.mojo` plus the runtime `mdc.mojo`, built with `mojo build`. A port of the
  * reference compiler's languages/mojo, which builds on the Zig pack's walk (../zig/walk.h): the pre-pass, names and
  * the expression kinds both write alike come from there, through the hooks in Zg.ops.
  *
@@ -16,7 +16,7 @@
  *
  * Mojo has no global variables: constants are `comptime` values, or functions when they hold a list.
  *
- * Mojo comes with pixi (`pixi add mojo`), conda or pip; mdcode finds `mojo` on PATH, under $MOJO_HOME or
+ * Mojo comes with pixi (`pixi add mojo`), conda or pip; Algodown finds `mojo` on PATH, under $MOJO_HOME or
  * $CONDA_PREFIX, or in a pixi environment in your home folder (~/<folder>/.pixi/envs/<env>). Linked .mojo files are
  * imported; their functions are the native functions. */
 #include "../zig/walk.h"
@@ -1775,9 +1775,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 static const char *const RESERVED_ENTRY[] = {"main", "run", NULL};
 static const char *const TAGS[] = {NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "mojo", "Mojo", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "mojo", "Mojo", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "#", TAGS,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, NULL, NULL, available, commands, NULL};
     return &backend;

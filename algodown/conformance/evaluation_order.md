@@ -11,7 +11,7 @@ the output shows the order of the calls.
 |-------|------|---------|
 | seen  | str  | ""      |
 
-```mdcode
+```algodown
 def step(self, tag: str) -> int:
     self.seen = self.seen + tag
     return len(self.seen)
@@ -19,7 +19,7 @@ def step(self, tag: str) -> int:
 
 ## Functions
 
-```mdcode
+```algodown
 def pair(a: int, b: int) -> str:
     return f"{a},{b}"
 
@@ -29,7 +29,7 @@ def three(a: int, b: int, c: int) -> int:
 
 ## Main
 
-```mdcode
+```algodown
 t = Trace()
 print(t.step("a"), t.step("b"))
 print(pair(t.step("c"), t.step("d")))

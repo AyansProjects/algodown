@@ -4,7 +4,7 @@ project: tensor_fenced
 
 ## Functions
 
-```mdcode
+```algodown
 def multiply(a: Matrix[m, k], b: Matrix[k, n]) -> Matrix[m, n]:
     return matrix_product(a, b)
 
@@ -14,7 +14,7 @@ def totals(a: Matrix[m, n]) -> Vector[n]:
 
 ## Main
 
-```mdcode
+```algodown
 x = matrix([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
 y = matrix([[2.0], [0.0], [-1.0]])
 product = multiply(x, y)

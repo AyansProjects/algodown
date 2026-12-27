@@ -6,7 +6,7 @@ project: scalars
 
 ## Main
 
-```mdcode
+```algodown
 label = "héllo ??/ 'quoted' $HOME"
 count = (3 + 2) * 2 - 5
 count = count + -2

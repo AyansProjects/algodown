@@ -8,7 +8,7 @@ C compiler. The [language](../../docs/language.md) page introduces it with examp
 
 ## A complete document
 
-````mdcode
+````algodown
 ---
 project: count_matches
 language: c
@@ -53,7 +53,7 @@ at the same or shallower level closes one.
 ```ebnf
 document   = front, { prose | section }, [ output ] ;
 front      = "---", { entry }, "---" ;
-entry      = ("project:", project | ("algodown:" | "mdcode:"), "0.1"
+entry      = ("project:", project | "algodown:", "0.1"
            | "language:", target-id
            | "profile:", ("exact" | "fast")
            | ("runs on:" | "runs_on:"), platform
@@ -90,7 +90,6 @@ output     = heading("Output"), { prose }, fence("text" | "output" | "", literal
 
 Supply one `project` entry matching `[a-z_][a-z0-9_]*`. Omit `algodown` or
 set it once to `0.1` under the [source compatibility rules](../../docs/language.md#source-compatibility).
-`mdcode` is its older name. Use only one of them.
 Use `language` to select a default target and `use` for standard library modules.
 Supply at most one [numerical profile](../../docs/language.md#numerical-profiles).
 It defaults to `exact`. Only full C and C++ support `fast`.
@@ -115,7 +114,7 @@ backticks. Instruction verbs are case-insensitive. A final full stop is
 optional. The [meter test](../tests/data/meters/spec.md) includes
 the CSV and expected output. Here is a shorter example for checking.
 
-````mdcode
+````algodown
 ---
 project: buildings
 ---
@@ -268,7 +267,7 @@ See the [program semantics](../../docs/semantics.md) and
 
 ## Fenced alternative
 
-Use one notation per executable section. A fence tagged `mdcode` contains
+Use one notation per executable section. A fence tagged `algodown` contains
 definitions under Functions and statements under Main. A different target
 tag belongs under Native. Code indentation matters. Parameters and return
 types use annotations. The supported syntax follows these productions,
@@ -276,8 +275,8 @@ with the expression grammar in [pyparse.c](../core/pyparse.c) and the
 typing rules on the [language](../../docs/language.md#fenced-code) page.
 
 ```ebnf
-definitions = fence("mdcode", definition, { definition }) ;
-statements  = fence("mdcode", suite) ;
+definitions = fence("algodown", definition, { definition }) ;
+statements  = fence("algodown", suite) ;
 definition  = { decorator }, "def", name, [ "[", names, "]" ], "(", [ parameters ], ")",
               "->", annotation, ":", ( "..." | suite ) ;
 parameters  = parameter, { ",", parameter } ;
@@ -322,14 +321,14 @@ A fenced index starts at 0. A slice and `range` exclude the upper bound.
 The compiler checks a typed subset of Python syntax. It never evaluates
 the fence with a Python interpreter.
 
-````mdcode
+````algodown
 ---
 project: count_matches
 ---
 
 ## Main
 
-```mdcode
+```algodown
 count = 0
 for value in [2, 4, 2]:
     if value == 2:

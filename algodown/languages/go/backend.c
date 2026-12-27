@@ -1,4 +1,4 @@
-/* mdcode core -> Go 1.18+: one package `main` (main.go, the runtime mdc.go and go.mod). A port of the reference
+/* Algodown core -> Go 1.18+: one package `main` (main.go, the runtime mdc.go and go.mod). A port of the reference
  * compiler's languages/go/backend.py.
  *
  * Go has no inheritance, so: a class's struct holds its inherited fields too, every class runs its inherited methods
@@ -1863,7 +1863,7 @@ static void write_library(Dyn *d, const MdFiles *out) {
             DF(d, "module algodown-%s\n\ngo %s\n", kit_replace(d->A, d->m->name, "_", "-"), language(d->m)));
 }
 
-MDCODE_GENERATOR_EXPORT bool MDCODE_LIBRARY_SYMBOL(const IrModule *m, const char *spec_name, const MdFiles *out) {
+ALGODOWN_GENERATOR_EXPORT bool ALGODOWN_LIBRARY_SYMBOL(const IrModule *m, const char *spec_name, const MdFiles *out) {
     return dyn_emit(m, spec_name, out, setup, write_library);
 }
 
@@ -1915,9 +1915,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 static const char *const RESERVED_ENTRY[] = {"main", "run", NULL};
 static const char *const TAGS[] = {"golang", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "go", "Go", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "go", "Go", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "//", TAGS,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

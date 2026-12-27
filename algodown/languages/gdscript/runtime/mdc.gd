@@ -568,6 +568,10 @@ static func chars(s: String) -> Array:
 	return out
 
 
+static func str_find(s: String, sub: String) -> int:
+	return 0 if sub.is_empty() else s.find(sub)  # String.find("") is -1 from Godot 4.8 on, 0 before
+
+
 static func str_count(s: String, sub: String) -> int:
 	if sub == "":
 		return s.length() + 1

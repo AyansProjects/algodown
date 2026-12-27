@@ -6,7 +6,7 @@
 #
 # COUNT programs (20) from FIRST_SEED (1) up. TARGETS defaults to every CPU target whose toolchain answers a
 # hello-world run; GLSL and HLSL are left out, since a shader can't print. JOBS targets run at once (4).
-# MDCODE_TEST_INSTALL=DIRECTORY uses an existing build (DIRECTORY/algodown and DIRECTORY/packs) instead of
+# ALGODOWN_TEST_INSTALL=DIRECTORY uses an existing build (DIRECTORY/algodown and DIRECTORY/packs) instead of
 # building one. Each mismatch is shrunk to the fewest statements that still show it and saved under
 # algodown/build/fuzz/differential/SEED-TARGET-FORM/, with the spec, the oracle, and both outputs. The run fails if
 # any program differs. Fix the compiler, then turn the minimal spec into a fixture whose .txt comes from CPython.
@@ -36,12 +36,12 @@ if [ -z "$python" ]; then
     exit 1
 fi
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-differential.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-differential.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 findings=$root/algodown/build/fuzz/differential
 
-if [ -n "${MDCODE_TEST_INSTALL:-}" ]; then
-    install=$(CDPATH= cd -- "$MDCODE_TEST_INSTALL" && pwd)
+if [ -n "${ALGODOWN_TEST_INSTALL:-}" ]; then
+    install=$(CDPATH= cd -- "$ALGODOWN_TEST_INSTALL" && pwd)
     compiler=$install/algodown
     packs=$install/packs
 else
@@ -52,8 +52,8 @@ else
 fi
 ${CC:-cc} -std=c11 -O1 "$here/gen.c" -o "$work/gen"
 
-mdcode() {
-    MDCODE_PACK_DIR="$packs" "$compiler" "$@"
+algodown() {
+    ALGODOWN_PACK_DIR="$packs" "$compiler" "$@"
 }
 
 # The targets whose toolchains run.
@@ -62,7 +62,7 @@ if [ -z "$targets" ]; then
     printf -- '---\nproject: hello\n---\n\n## Main\n\n1. Print "hello".\n' > "$work/hello/hello.md"
     for target in $(sh "$root/algodown/build.sh" targets); do
         case $target in glsl|hlsl) continue ;; esac
-        if [ "$(cd "$work/hello" && mdcode run hello.md --target "$target" -o "$work/hello/$target" 2> /dev/null)" = hello ]
+        if [ "$(cd "$work/hello" && algodown run hello.md --target "$target" -o "$work/hello/$target" 2> /dev/null)" = hello ]
         then
             targets="$targets $target"
         else
@@ -85,7 +85,7 @@ differs() {
     rm -rf "$out"
     mkdir -p "$out"
     status=0
-    (cd "$out" && mdcode run "$1/$3.md" --target "$2" -o "$out/build") \
+    (cd "$out" && algodown run "$1/$3.md" --target "$2" -o "$out/build") \
         > "$out/actual.txt" 2> "$out/actual.err" || status=$?
     printf '%s\n' "$status" > "$out/actual.status"
     expected_status=$(cat "$1/expected.status")
@@ -102,7 +102,7 @@ differs() {
 # still_fails DIRECTORY SEED TARGET FORM DROPS: the shrinker's test.
 still_fails() {
     "$work/gen" "$2" "$1" --drop "$5" > /dev/null
-    mdcode check "$1/$4.md" > /dev/null 2>&1 || return 1
+    algodown check "$1/$4.md" > /dev/null 2>&1 || return 1
     oracle "$1"
     case $(cat "$1/expected.status") in 0|1) ;; *) return 1 ;; esac
     differs "$1" "$3" "$4"
@@ -149,7 +149,7 @@ while [ "$seed" -le "$last" ]; do
     statements=$("$work/gen" "$seed" "$dir")
     checked=
     for form in $forms; do
-        if ! mdcode check "$dir/$form.md" > "$dir/check-$form.log" 2>&1; then
+        if ! algodown check "$dir/$form.md" > "$dir/check-$form.log" 2>&1; then
             printf 'seed %s: the checker rejected the generated %s spec:\n' "$seed" "$form"
             cat "$dir/check-$form.log"
             saved=$findings/$seed-check-$form

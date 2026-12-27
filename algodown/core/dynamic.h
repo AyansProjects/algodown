@@ -10,8 +10,8 @@
  * Values: `int` and `float` are the language's own numbers, strings its strings, lists, dicts and sets reference
  * containers, objects references, `None` the language's null. The semantics that differ from Python (index
  * checks, floor division, number formatting, ...) live in the pack's runtime library, called through rt(). */
-#ifndef MDCODE_DYNAMIC_H
-#define MDCODE_DYNAMIC_H
+#ifndef ALGODOWN_DYNAMIC_H
+#define ALGODOWN_DYNAMIC_H
 
 #include "backend.h"
 

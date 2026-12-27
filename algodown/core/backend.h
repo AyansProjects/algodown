@@ -1,7 +1,7 @@
 /* What every backend (languages/<id>/backend.c) shares: the module it prints, an arena, an error exit, and the
  * kit. A backend is a port of the reference compiler's languages/<id>/backend.py. */
-#ifndef MDCODE_BACKEND_H
-#define MDCODE_BACKEND_H
+#ifndef ALGODOWN_BACKEND_H
+#define ALGODOWN_BACKEND_H
 
 #include "generator.h"
 #include "kit.h"
@@ -52,7 +52,7 @@ const char *const *bk_argv_concat(const char *const *argv, const char *const *mo
 /* An explicit opt-in keeps ordinary C toolchains usable without an OpenMP library. */
 static inline const char *const *bk_parallel_flags(const MdHost *host, const char *const *argv) {
     if (!host->parallel_sum) return argv;
-    char *value = host->environment("MDCODE_OPENMP");
+    char *value = host->environment("ALGODOWN_OPENMP");
     bool enabled = value && strcmp(value, "1") == 0;
     free(value);
     return enabled ? bk_argv_concat(argv, bk_argv("-fopenmp", NULL)) : argv;

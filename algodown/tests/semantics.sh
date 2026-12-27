@@ -4,8 +4,8 @@
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 cd "$root"
-compiler=${MDCODE_COMPILER:-"$root/algodown/build/algodown"}
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-semantics.XXXXXXXX")
+compiler=${ALGODOWN_COMPILER:-"$root/algodown/build/algodown"}
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-semantics.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 targets=c
 case "${1:-}" in
@@ -17,14 +17,14 @@ fail() { echo "$*" >&2; cat "$work/stdout" "$work/stderr" >&2; exit 1; }
 
 # The published example and written answer are the fixture. Run each target
 # separately so one failure cannot be hidden behind another target's output.
-awk '/^````mdcode$/ { inside=1; next }
+awk '/^````algodown$/ { inside=1; next }
      inside && /^````$/ { exit }
      inside { print }' docs/semantics.md > "$work/behavior.md"
 grep -Fxq '## Output' "$work/behavior.md"
 
 program() {
     {
-        printf '%s\n' '---' "project: $1" '---' '' '## Main' '' '```mdcode'
+        printf '%s\n' '---' "project: $1" '---' '' '## Main' '' '```algodown'
         cat
         echo '```'
     } > "$work/$1.md"
@@ -227,7 +227,7 @@ project: share
 
 ## Main
 
-```mdcode
+```algodown
 a = Item(1)
 xs = [a]
 ys = copy(xs)
@@ -257,14 +257,14 @@ project: override
 |---|---|
 | x | int |
 
-```mdcode
+```algodown
 def __eq__(self, other: Item) -> bool:
     return self.x == other.x
 ```
 
 ## Main
 
-```mdcode
+```algodown
 print(Item(1) == Item(1))
 ```
 

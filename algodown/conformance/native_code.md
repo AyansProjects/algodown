@@ -8,7 +8,7 @@ project: native_code
 
 `checksum` comes from an old library; each language has its own version.
 
-```mdcode
+```algodown
 def checksum(text: str) -> int: ...
 def scale(xs: list[float], k: float) -> list[float]: ...
 ```
@@ -264,7 +264,7 @@ static func scale(xs: Array, k: float) -> Array:
 ```
 
 ```bash
-# arguments and results are mdcode values: i42, f2.5, shello, h7 (a list), ...
+# arguments and results are Algodown values: i42, f2.5, shello, h7 (a list), ...
 checksum() {
   local text=${1:1} total=0 i code
   for ((i = 0; i < ${#text}; i++)); do
@@ -333,7 +333,7 @@ def scale(xs: mdc.MdcList, k: Float64) -> mdc.MdcList:
 
 ## Main
 
-```mdcode
+```algodown
 print(checksum("hello"))
 print(scale([1.0, 2.5], 2.0))
 ```

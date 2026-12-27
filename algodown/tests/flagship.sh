@@ -3,9 +3,9 @@
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 cd "$root"
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-flagship.XXXXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-flagship.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
-unset MDCODE_PACK_DIR MDCODE_EXTERNAL_PACK_DIR
+unset ALGODOWN_PACK_DIR ALGODOWN_EXTERNAL_PACK_DIR
 # The first Python 3.11 or newer, unless PYTHON names one. Checked before the builds, which take a minute.
 suitable() { "$1" -c 'import sys; sys.exit(sys.version_info < (3, 11))' > /dev/null 2>&1; }
 python=${PYTHON:-}

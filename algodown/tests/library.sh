@@ -2,13 +2,13 @@
 # Exercise installed packs without any target toolchain or interpreter on PATH.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-library.XXXXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-library.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/no-tools"
-MDCODE_COMPILER=${MDCODE_COMPILER:-$root/algodown/build/algodown}
+ALGODOWN_COMPILER=${ALGODOWN_COMPILER:-$root/algodown/build/algodown}
 spec="$root/docs/examples/flagship/sensor_core.md"
 build() {
-    PATH="$work/no-tools" "$MDCODE_COMPILER" build "$@"
+    PATH="$work/no-tools" "$ALGODOWN_COMPILER" build "$@"
 }
 for t in python typescript go rust; do
     build "$spec" --library --target "$t" -o "$work/$t"

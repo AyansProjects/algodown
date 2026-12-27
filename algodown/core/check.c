@@ -1,4 +1,4 @@
-/* mdcode core: Markdown sections + ```mdcode blocks -> typed IR, with the checks that make one program mean the
+/* Algodown core: Markdown sections + ```algodown blocks -> typed IR, with the checks that make one program mean the
  * same thing in every target language. A C port of the reference compiler's core/check.py: the driver, the
  * declarations, types, class rules and the whole-program analyses. Statements are in check_stmt.c and expressions
  * in check_expr.c.
@@ -658,7 +658,7 @@ PyNode *parse_code(Checker *C, const char *src, int first) {
     PyNode *tree = py_parse(C->A, src, &e);
     if (!tree)
         cerr_code(C, MD_DIAG_SYNTAX, first + (e.lineno ? e.lineno : 1) - 1,
-                  "mdcode blocks use Python syntax with type annotations", NULL, "syntax error: %s", e.msg);
+                  "algodown blocks use Python syntax with type annotations", NULL, "syntax error: %s", e.msg);
     if (in_english(C, first)) check_positions(C, tree);
     return tree;
 }
@@ -1084,7 +1084,7 @@ static void signatures(Checker *C, MdCoreSection *sec) {
         char *k = md_strdup(C->A, c->kind);
         k[0] = (char)toupper((unsigned char)k[0]);
         cerr(C, (int)sec->items.items[0].line,
-             "fields go in a table (field | type | default | rule), methods in a ```mdcode block", NULL,
+             "fields go in a table (field | type | default | rule), methods in an ```algodown block", NULL,
              "don't understand `%s` in %s: %s", sec->items.items[0].text, k, c->name);
     }
     if (sec->items.count && ir_is_interface(c)) {
@@ -1332,7 +1332,7 @@ static IrFunc *func_decl(Checker *C, const PyNode *node, int first, IrClass *c, 
     if (!c && is_stub && !native) cerr(C, ln, NULL, NULL, "function `%s` has no body", fname);
     if (native && !is_stub)
         cerr(C, ln,
-             fmt(C, "write `def %s(...) -> ...: ...` in the mdcode block, and the body in a ```python (```rust, ...) "
+             fmt(C, "write `def %s(...) -> ...: ...` in the algodown block, and the body in a ```python (```rust, ...) "
                     "block of this section", fname),
              NULL, "native function `%s` is declared here and implemented in the target language", fname);
     static const char *const SPECIAL[] = {"__add__", "__sub__", "__mul__", "__truediv__", "__lt__", "__le__",
@@ -1388,7 +1388,7 @@ static void function_sigs(Checker *C, MdCoreSection *sec) {
         /* A header that doesn't read was reported when the section was declared. */
         if (!header_match(C, sec->header, &h)) return;
         if (!md_map_has(&C->m->funcs, h.name))
-            cerr(C, (int)sec->line, NULL, NULL, "`## Function: %s` needs a ```mdcode block with `def %s(...)`", h.name,
+            cerr(C, (int)sec->line, NULL, NULL, "`## Function: %s` needs an ```algodown block with `def %s(...)`", h.name,
                  h.name);
     }
 }
@@ -1449,7 +1449,7 @@ static void native_sigs(Checker *C, MdCoreSection *sec) {
                 const IrType *t = j < f->params.count ? f->params.items[j]->type : f->ret;
                 int lt = j < f->params.count ? f->params.items[j]->line : ln;
                 if (!native_type(t))
-                    cerr(C, lt, "call the function in mdcode and pass its result", NULL,
+                    cerr(C, lt, "call the function in the spec and pass its result", NULL,
                          "native function `%s` uses %s; native functions can't take or return function values", f->name,
                          t->text);
             }
@@ -1459,7 +1459,7 @@ static void native_sigs(Checker *C, MdCoreSection *sec) {
         }
     }
     if (!nd->funcs.count)
-        cerr(C, (int)sec->line, "add a ```mdcode block with e.g. `def checksum(text: str) -> int: ...`", NULL,
+        cerr(C, (int)sec->line, "add an ```algodown block with e.g. `def checksum(text: str) -> int: ...`", NULL,
              "Native: %s declares no functions", nd->name);
     for (size_t i = 0; i < sec->native.count; ++i) {
         IrLineText lt = {(int)sec->native.items[i].line, sec->native.items[i].source};

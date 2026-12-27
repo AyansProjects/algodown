@@ -1,12 +1,12 @@
 /* The typed program every generator reads: a C port of the reference compiler's core/typesys.py and core/ir.py.
- * The checker (check.c) builds it from a spec's sections and ```mdcode blocks; each language's generator prints it.
+ * The checker (check.c) builds it from a spec's sections and ```algodown blocks; each language's generator prints it.
  *
  * Field names follow the reference so generators ported from Python read the same (`e.left` is e->left). Where a
  * Python name is used for two things, the C name says which: IrNode.k is the node's class, IrNode.kind the
  * reference's `kind` field (Name.kind, ForEach.kind); an IfExp's branches are then_x and else_x; a Lambda's body
  * expression is lbody; CallValue's function expression is callee. */
-#ifndef MDCODE_IR_H
-#define MDCODE_IR_H
+#ifndef ALGODOWN_IR_H
+#define ALGODOWN_IR_H
 
 #include "util.h"
 

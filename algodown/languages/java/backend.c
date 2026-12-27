@@ -1,10 +1,10 @@
-/* mdcode core -> Java 17+: `Main.java` plus the runtime `Mdc.java`, built with javac (no Maven or Gradle). A port of
+/* Algodown core -> Java 17+: `Main.java` plus the runtime `Mdc.java`, built with javac (no Maven or Gradle). A port of
  * the reference compiler's languages/java/backend.py.
  *
  * Classes become static nested classes of `Main` (abstract classes and interfaces map one to one), records become
  * Java records (with validation in the compact constructor), enums Java enums, generics Java generics.
  * `int`/`float`/`bool` are primitives except inside generics and optionals (boxed, `null` for None). `toString()`
- * carries mdcode's printing format; `MdcError` is an unchecked exception. Linked .java files compile with the
+ * carries Algodown's printing format; `MdcError` is an unchecked exception. Linked .java files compile with the
  * folder. */
 #include "../../core/dynamic.h"
 
@@ -1141,9 +1141,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 static const char *const RESERVED_ENTRY[] = {"main", "run", NULL};
 static const char *const TAGS[] = {NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "java", "Java", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "java", "Java", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "//", TAGS,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

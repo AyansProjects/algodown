@@ -1,7 +1,7 @@
 /* Derived from CPython, Copyright (c) 2001 Python Software Foundation; All Rights Reserved. Python Software
  * Foundation License Version 2: see THIRD_PARTY_NOTICES.md at the repository root, which also summarises the
  * changes made. */
-/* Python 3.13's tokenizer and parser for ```mdcode blocks, giving the tree and positions ast.parse() gives.
+/* Python 3.13's tokenizer and parser for ```algodown blocks, giving the tree and positions ast.parse() gives.
  * The grammar follows CPython's Grammar/python.gram rule by rule; a node spans the tokens its rule consumed. */
 #include "pyast.h"
 

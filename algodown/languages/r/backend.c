@@ -1,4 +1,4 @@
-/* mdcode core -> R 4.1+ (base R only): a port of the reference compiler's languages/r/backend.py.
+/* Algodown core -> R 4.1+ (base R only): a port of the reference compiler's languages/r/backend.py.
  *
  * `int` is a whole double, exact past 2^53 through the runtime's `mdc_big` (int `+ - *` are written `mdc_add(a, b)`
  * and friends, which stay on plain doubles while the result fits); `float` a double; strings R strings (lengths and
@@ -1109,9 +1109,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 static const char *const RESERVED_ENTRY[] = {"main", NULL};
 static const char *const TAGS[] = {"R", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "r", "R", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "r", "R", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "#", TAGS,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

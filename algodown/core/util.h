@@ -1,7 +1,7 @@
 /* Memory, text and maps for the native compiler. Allocation failure ends the program with a message: the
  * compiler is a short-lived process, and every caller would otherwise have to unwind by hand. */
-#ifndef MDCODE_UTIL_H
-#define MDCODE_UTIL_H
+#ifndef ALGODOWN_UTIL_H
+#define ALGODOWN_UTIL_H
 
 /* GCC on 64-bit Windows: keep longjmp from unwinding the stack, which can crash an optimized program. Nothing here
  * needs unwinding. This must come before <setjmp.h>. */

@@ -34,7 +34,7 @@ jobs:
       - name: Source grammar
         run: |
           sh algodown/build.sh compiler "$RUNNER_TEMP/compiler"
-          MDCODE_COMPILER="$RUNNER_TEMP/compiler/algodown" sh algodown/tests/grammar.sh
+          ALGODOWN_COMPILER="$RUNNER_TEMP/compiler/algodown" sh algodown/tests/grammar.sh
 
   conformance:
     # Tier 1 must run. Other targets run where the runner has their tools, and the log names the ones skipped.

@@ -1,6 +1,6 @@
 /* Specs written in English: the reference compiler's core/english.py (and core/mathtex.py, in mathtex.c). */
-#ifndef MDCODE_ENGLISH_H
-#define MDCODE_ENGLISH_H
+#ifndef ALGODOWN_ENGLISH_H
+#define ALGODOWN_ENGLISH_H
 
 #include "errors.h"
 #include "pyast.h"

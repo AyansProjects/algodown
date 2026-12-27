@@ -15,7 +15,7 @@ and remainder of negative numbers, int and float mixed, big ints, loops with eve
 
 ## Functions
 
-```mdcode
+```algodown
 def gcd(a: int, b: int) -> int:
     x = a
     y = b
@@ -120,7 +120,7 @@ def mixed(n: int) -> float:
 
 ## Main
 
-```mdcode
+```algodown
 print(gcd(1071, 462), gcd(-12, 18), gcd(0, 5))
 for a in [7, -7]:
     for b in [2, -2]:

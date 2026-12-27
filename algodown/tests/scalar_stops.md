@@ -7,14 +7,14 @@ A program from the scalar generators stops at a division by zero with one
 
 ## Host Functions
 
-```mdcode
+```algodown
 def share(total: int, people: int) -> int:
     return total // people
 ```
 
 ## Main
 
-```mdcode
+```algodown
 print("before")
 print(share(12, 4))
 print(share(10, 0))

@@ -4,6 +4,6 @@ project: example
 
 ## Main
 
-```mdcode
+```algodown
 print(1 + )
 ```

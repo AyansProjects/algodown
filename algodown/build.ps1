@@ -22,15 +22,15 @@ if ($Component -eq 'generators') {
     }
 }
 
-$scratch = Join-Path $destinationPath ('.mdcode-' + [Guid]::NewGuid().ToString('N'))
+$scratch = Join-Path $destinationPath ('.algodown-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $scratch | Out-Null
 # /Brepro: the same sources give the same bytes, with no build time in the files.
 $flags = @('/nologo', '/std:c11', '/utf-8', '/W4', '/WX', '/MT', '/Brepro', '/D_CRT_SECURE_NO_WARNINGS')
-# MDCODE_SANITIZE=address builds the compiler and packs with AddressSanitizer and debug info, like build.sh.
+# ALGODOWN_SANITIZE=address builds the compiler and packs with AddressSanitizer and debug info, like build.sh.
 # MSVC has no other sanitizer, so any other name is refused rather than ignored.
-if ($env:MDCODE_SANITIZE) {
-    foreach ($name in ($env:MDCODE_SANITIZE -split ',')) {
-        if ($name -ne 'address') { throw "MSVC supports only MDCODE_SANITIZE=address, not '$name'." }
+if ($env:ALGODOWN_SANITIZE) {
+    foreach ($name in ($env:ALGODOWN_SANITIZE -split ',')) {
+        if ($name -ne 'address') { throw "MSVC supports only ALGODOWN_SANITIZE=address, not '$name'." }
     }
     $flags += @('/fsanitize=address', '/Zi')
 }
@@ -43,28 +43,28 @@ function Invoke-Compiler([string[]]$CompilerArguments) {
 # Write-Headers DIRECTORY: the compiler's generated headers (embedded runtime specs and the standard library).
 # The headers component writes them alone, for builds of the core outside this script (the parser fuzzers).
 function Write-Headers([string]$Directory) {
-    & "$scratch\embed.exe" md_import_numeric_source "$root\core\runtime\import_numeric.mdcode" |
+    & "$scratch\embed.exe" md_import_numeric_source "$root\core\runtime\import_numeric.md" |
         Set-Content -LiteralPath "$Directory\source.h" -Encoding Ascii
     if ($LASTEXITCODE -ne 0) { throw "Could not embed numeric import helpers." }
-    & "$scratch\embed.exe" md_import_format_source "$root\core\runtime\import_format.mdcode" |
+    & "$scratch\embed.exe" md_import_format_source "$root\core\runtime\import_format.md" |
         Add-Content -LiteralPath "$Directory\source.h" -Encoding Ascii
     if ($LASTEXITCODE -ne 0) { throw "Could not embed formatting import helpers." }
-    & "$scratch\embed.exe" md_import_notation_source "$root\core\runtime\import_notation.mdcode" |
+    & "$scratch\embed.exe" md_import_notation_source "$root\core\runtime\import_notation.md" |
         Add-Content -LiteralPath "$Directory\source.h" -Encoding Ascii
     if ($LASTEXITCODE -ne 0) { throw "Could not embed notation import helpers." }
-    & "$scratch\embed.exe" md_import_time_source "$root\core\runtime\import_time.mdcode" |
+    & "$scratch\embed.exe" md_import_time_source "$root\core\runtime\import_time.md" |
         Add-Content -LiteralPath "$Directory\source.h" -Encoding Ascii
     if ($LASTEXITCODE -ne 0) { throw "Could not embed date and time import helpers." }
-    & "$scratch\embed.exe" md_import_list_source "$root\core\runtime\import_list.mdcode" |
+    & "$scratch\embed.exe" md_import_list_source "$root\core\runtime\import_list.md" |
         Add-Content -LiteralPath "$Directory\source.h" -Encoding Ascii
     if ($LASTEXITCODE -ne 0) { throw "Could not embed list import helpers." }
-    & "$scratch\embed.exe" md_optional_source "$root\core\runtime\optional.mdcode" |
+    & "$scratch\embed.exe" md_optional_source "$root\core\runtime\optional.md" |
         Set-Content -LiteralPath "$Directory\value_source.h" -Encoding Ascii
     if ($LASTEXITCODE -ne 0) { throw "Could not embed optional value helpers." }
     & "$scratch\embed.exe" md_tensor_source "$root\core\runtime\tensors.md" |
         Set-Content -LiteralPath "$Directory\tensor_source.h" -Encoding Ascii
     if ($LASTEXITCODE -ne 0) { throw "Could not embed tensor loops." }
-    & "$scratch\embed.exe" md_tuple_source "$root\core\runtime\tuple.mdcode" |
+    & "$scratch\embed.exe" md_tuple_source "$root\core\runtime\tuple.md" |
         Add-Content -LiteralPath "$Directory\value_source.h" -Encoding Ascii
     if ($LASTEXITCODE -ne 0) { throw "Could not embed tuple value helpers." }
     # The standard library: each stdlib\<name>.md, and the table stdlib.c reads them from (sorted by name).
@@ -100,11 +100,6 @@ try {
             # The parsers recurse: the 8 MB stack Linux and macOS give a program, not the 1 MB default here.
             '/link', '/STACK:8388608', '/Brepro')
         Move-Item -LiteralPath (Join-Path $scratch 'algodown.exe') -Destination $destinationPath -Force
-        # mdcode, mdc and md are the same command. They are copies, because links need extra rights on Windows.
-        foreach ($name in 'mdcode.exe', 'mdc.exe', 'md.exe') {
-            Copy-Item -LiteralPath (Join-Path $destinationPath 'algodown.exe') `
-                -Destination (Join-Path $destinationPath $name) -Force
-        }
     } else {
         # Each supported language lives in languages\<id>\: generator.c (programs of scalars), backend.c (the whole
         # language) and runtime\, the files its programs use, embedded in the pack.

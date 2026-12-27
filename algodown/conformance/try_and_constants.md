@@ -10,7 +10,7 @@ project: try_and_constants
 
 ## Functions
 
-```mdcode
+```algodown
 def f(x: int) -> int:
     if x < 0:
         raise Error("neg")
@@ -31,7 +31,7 @@ def g(n: int) -> int:
 
 ## Main
 
-```mdcode
+```algodown
 y = 0
 z = [0]
 try:

@@ -11,7 +11,7 @@ Calls that can fail inside `elif` conditions, functions that end in if/else, mat
 
 ## Functions
 
-```mdcode
+```algodown
 def check(x: int) -> bool:
     if x < 0:
         raise Error(f"negative: {x}")
@@ -52,7 +52,7 @@ def loop(x: int) -> int:
 
 ## Main
 
-```mdcode
+```algodown
 for x in [200, 60, 61, 4, 3, 5]:
     print(x, kind(x))
 try:

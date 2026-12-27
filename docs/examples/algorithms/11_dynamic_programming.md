@@ -12,7 +12,7 @@ once and keep the result: either top-down (recursion plus a memo) or bottom-up (
 Top-down: naive recursive Fibonacci makes an exponential number of calls; with a memo, each `n` is
 computed once.
 
-```mdcode
+```algodown
 def fib_memo(n: int, memo: Mut[dict[int, int]]) -> int:
     if n <= 1:
         return n
@@ -28,7 +28,7 @@ def fib_memo(n: int, memo: Mut[dict[int, int]]) -> int:
 
 Ways to climb `n` steps taking 1 or 2 at a time: `ways(n) = ways(n-1) + ways(n-2)`.
 
-```mdcode
+```algodown
 def climb_stairs(n: int) -> int:
     ways = [1, 1]
     for i in range(2, n + 1):
@@ -41,7 +41,7 @@ def climb_stairs(n: int) -> int:
 
 The fewest coins that make `amount` (-1 if impossible). `best[a]` is the answer for amount `a`.
 
-```mdcode
+```algodown
 def min_coins(coins: list[int], amount: int) -> int:
     impossible = amount + 1
     best = [0] + [impossible for _ in range(amount)]
@@ -56,7 +56,7 @@ def min_coins(coins: list[int], amount: int) -> int:
 
 How many different ways to make `amount` (order doesn't matter): loop over coins outside, amounts inside.
 
-```mdcode
+```algodown
 def count_change(coins: list[int], amount: int) -> int:
     ways = [1] + [0 for _ in range(amount)]
     for c in coins:
@@ -69,7 +69,7 @@ def count_change(coins: list[int], amount: int) -> int:
 
 The longest common subsequence of two strings, with the table walked back to recover the letters.
 
-```mdcode
+```algodown
 def lcs(a: str, b: str) -> str:
     n = len(a)
     m = len(b)
@@ -100,7 +100,7 @@ def lcs(a: str, b: str) -> str:
 Levenshtein distance: the fewest insertions, deletions and substitutions turning one word into another.
 Spell checkers use it.
 
-```mdcode
+```algodown
 def edit_distance(a: str, b: str) -> int:
     prev = [j for j in range(len(b) + 1)]
     for i in range(1, len(a) + 1):
@@ -118,7 +118,7 @@ def edit_distance(a: str, b: str) -> int:
 0/1 knapsack: the most value that fits in a bag of `capacity`, each item taken at most once. Going through
 capacities downwards makes sure an item isn't used twice.
 
-```mdcode
+```algodown
 def knapsack(weights: list[int], values: list[int], capacity: int) -> int:
     best = [0 for _ in range(capacity + 1)]
     for k in range(len(weights)):
@@ -131,7 +131,7 @@ def knapsack(weights: list[int], values: list[int], capacity: int) -> int:
 
 The length of the longest strictly increasing subsequence, `O(n²)`.
 
-```mdcode
+```algodown
 def longest_increasing(xs: list[int]) -> int:
     if len(xs) == 0:
         return 0
@@ -148,7 +148,7 @@ def longest_increasing(xs: list[int]) -> int:
 Kadane's algorithm: the largest sum of a contiguous run. Either extend the best run ending at the previous
 item, or start again here. `O(n)`.
 
-```mdcode
+```algodown
 def max_subarray(xs: list[int]) -> int:
     best = xs[0]
     current = xs[0]
@@ -162,7 +162,7 @@ def max_subarray(xs: list[int]) -> int:
 
 Paths from the top-left to the bottom-right of a grid moving only right or down, avoiding blocked cells (1).
 
-```mdcode
+```algodown
 def grid_paths(grid: list[list[int]]) -> int:
     rows = len(grid)
     cols = len(grid[0])
@@ -182,7 +182,7 @@ def grid_paths(grid: list[list[int]]) -> int:
 
 ## Main
 
-```mdcode
+```algodown
 memo: dict[int, int] = {}
 f80 = fib_memo(80, memo)
 print("fib(80) with a memo:", f80, "using", len(memo), "stored answers")

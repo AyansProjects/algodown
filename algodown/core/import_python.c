@@ -542,7 +542,7 @@ static PyList one_node(PythonErrors *errors, PyNode *node) {
 static const char *error_temp(PythonErrors *errors) {
     const char *name;
     do {
-        name = md_format(errors->arena, "_mdcode_exception_%zu", errors->serial++);
+        name = md_format(errors->arena, "_algodown_exception_%zu", errors->serial++);
     } while (md_map_has(errors->bindings, name) || md_map_has(&errors->locals, name));
     return name;
 }
@@ -1299,7 +1299,7 @@ static bool full_main(const Module *module) {
 }
 
 static const char *function_heading(unsigned helpers) {
-    return helpers ? "## Host Functions\n\n```mdcode\n" : "## Functions\n\n```mdcode\n";
+    return helpers ? "## Host Functions\n\n```algodown\n" : "## Functions\n\n```algodown\n";
 }
 
 static unsigned render_spec(MdBuf *spec, const char *project, Module *module) {
@@ -1330,7 +1330,7 @@ static unsigned render_spec(MdBuf *spec, const char *project, Module *module) {
         md_buf_put(spec, "```\n\n");
         line += 2;
     }
-    md_buf_put(spec, "## Main\n\n```mdcode\n");
+    md_buf_put(spec, "## Main\n\n```algodown\n");
     line += 3;
     if (!module->retained_main && module->main.count) {
         for (size_t i = 0; i < module->main.count; ++i) {
@@ -1486,15 +1486,15 @@ static bool write_bundle(MdArena *arena, const char *output, const Bundle *bundl
     if (bundle->reexports_version && bundle->version.length)
         md_buf_printf(&spec, "def python_package_version() -> str:\n    return %s\n\n", bundle->version.data);
     md_buf_putn(&spec, bundle->functions.data, bundle->functions.length);
-    md_buf_put(&spec, "```\n\n## Main\n\n```mdcode\npass\n```\n");
+    md_buf_put(&spec, "```\n\n## Main\n\n```algodown\npass\n```\n");
     MdCheckError error = {0};
     bool ok = validate_spec(arena, output, &spec, helpers, &error);
     if (!ok && error.message) {
         fprintf(stderr, "error: could not bundle imported functions at line %zu: %s\n", error.line, error.message);
     }
     if (ok) {
-        ok = write_output(md_format(arena, "%s/bundle.mdcode", output), &spec);
-        if (ok) md_buf_put(report, "\n## Bundle\n\n`bundle.mdcode` combines the checked functions with a no-op Main.\n");
+        ok = write_output(md_format(arena, "%s/bundle.md", output), &spec);
+        if (ok) md_buf_put(report, "\n## Bundle\n\n`bundle.md` combines the checked functions with a no-op Main.\n");
     }
     md_buf_free(&spec);
     return ok;
@@ -1584,7 +1584,7 @@ static bool import_file(const char *input, const char *relative, const char *out
     bool script = module.main.count && !module.retained_main;
     if (script) ++total->scripts;
     if (converted || adapted || script) {
-        const char *relative_spec = md_format(&arena, "specs/%.*s.mdcode", (int)(strlen(relative) - 3), relative);
+        const char *relative_spec = md_format(&arena, "specs/%.*s.md", (int)(strlen(relative) - 3), relative);
         ok = write_output(md_format(&arena, "%s/%s", output, relative_spec), &spec);
         if (ok) {
             ++total->specs;

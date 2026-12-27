@@ -23,7 +23,7 @@ infinity or a NaN from itself gives NaN.
 
 ## Functions
 
-```mdcode
+```algodown
 def Score(raw: list[float], coefficients: list[float]) -> tuple[list[float], list[float], list[bool]]:
     if len(raw) == 0:
         raise Error("EmptyInput")

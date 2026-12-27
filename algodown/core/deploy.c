@@ -221,14 +221,14 @@ bool md_deployment_files(MdArena *a, MdPlacement place, const IrModule *m, const
         for (size_t i = 0; i < texts->count; ++i)
             if (strstr(texts->items[i], "int main(int argc,")) args = true;
         const char *wrapper = args ?
-            "int mdcode_main(int, char **);\nvoid app_main(void) {\n    char *argv[] = {\"mdcode\", 0};\n"
-            "    (void)mdcode_main(1, argv);\n}\n" :
-            "int mdcode_main(void);\nvoid app_main(void) { (void)mdcode_main(); }\n";
+            "int algodown_main(int, char **);\nvoid app_main(void) {\n    char *argv[] = {\"algodown\", 0};\n"
+            "    (void)algodown_main(1, argv);\n}\n" :
+            "int algodown_main(void);\nvoid app_main(void) { (void)algodown_main(); }\n";
         if (!put(out, "esp32/CMakeLists.txt", md_format(a, "cmake_minimum_required(VERSION 3.16)\n"
             "include($ENV{IDF_PATH}/tools/cmake/project.cmake)\nproject(%s)\n", name)) ||
             !put(out, "esp32/main/CMakeLists.txt", md_format(a,
             "idf_component_register(SRCS \"../../%s.c\" \"../../mdc.c\" \"app_main.c\" INCLUDE_DIRS \"../..\")\n"
-            "set_source_files_properties(\"../../%s.c\" PROPERTIES COMPILE_FLAGS \"-Dmain=mdcode_main\")\n"
+            "set_source_files_properties(\"../../%s.c\" PROPERTIES COMPILE_FLAGS \"-Dmain=algodown_main\")\n"
             "target_compile_options(${COMPONENT_LIB} PRIVATE -fwrapv -ffp-contract=off %s)\n",
             name, name, m->fast ? "-O3" : "-O1")) ||
             !put(out, "esp32/main/app_main.c", wrapper)) return false;

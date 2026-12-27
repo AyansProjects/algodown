@@ -13,11 +13,11 @@ output_dir=$(CDPATH= cd -- "$2" && pwd)
 docker run --rm --network none \
     --mount "type=bind,source=$source_dir,target=/src,readonly" \
     --mount "type=bind,source=$output_dir,target=/generated" \
-    -e "MDCODE_OUTPUT_OWNER=$(id -u):$(id -g)" \
+    -e "ALGODOWN_OUTPUT_OWNER=$(id -u):$(id -g)" \
     gcc:14-bookworm sh -ec '
         purge() {
-            dpkg --force-depends --purge "$@" >> /tmp/mdcode-purge.log 2>&1 ||
-                { cat /tmp/mdcode-purge.log >&2; exit 1; }
+            dpkg --force-depends --purge "$@" >> /tmp/algodown-purge.log 2>&1 ||
+                { cat /tmp/algodown-purge.log >&2; exit 1; }
         }
         purge python3-distutils python3-lib2to3 python3
         purge python3.11
@@ -29,5 +29,5 @@ docker run --rm --network none \
         fi
 
         sh /src/algodown/tests/conformance.sh --emit-to /generated
-        chown -R "$MDCODE_OUTPUT_OWNER" /generated
+        chown -R "$ALGODOWN_OUTPUT_OWNER" /generated
     '

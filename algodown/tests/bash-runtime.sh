@@ -2,7 +2,7 @@
 # The Bash runtime by itself: the values that a module for one version of Bash could get wrong, and the choice of the
 # modules. Name the Bash to test: `/bin/bash algodown/tests/bash-runtime.sh`. The files are copied first, so the test can
 # put modules of its own beside them.
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-bash.XXXXXXXX") || exit 1
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-bash.XXXXXXXX") || exit 1
 trap 'rm -rf "$work"' EXIT
 runtime=${BASH_SOURCE[0]%/*}
 [[ $runtime == "${BASH_SOURCE[0]}" ]] && runtime=.

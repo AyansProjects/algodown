@@ -1,4 +1,4 @@
-/* mdcode core -> Bash (a script plus the files of runtime/ next to it): a port of the reference compiler's
+/* Algodown core -> Bash (a script plus the files of runtime/ next to it): a port of the reference compiler's
  * languages/bash/backend.py. What is written here must mean the same to every Bash since 3.2. The runtime's core,
  * mdc.sh, loads the modules mdc_bash_<major>_<minor>.sh that serve the Bash running it. One added to runtime/ needs no
  * change here.
@@ -1787,9 +1787,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 static const char *const RESERVED_ENTRY[] = {"main", NULL};
 static const char *const TAGS[] = {"sh", "shell", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "bash", "Bash", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "bash", "Bash", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "#", TAGS,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

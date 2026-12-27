@@ -5,9 +5,9 @@ param([string]$Assets = '', [string]$Compiler = 'cl.exe')
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$work = Join-Path ([IO.Path]::GetTempPath()) "mdcode packages $([Guid]::NewGuid())"
-$originalPackDir = $env:MDCODE_PACK_DIR
-$originalExternalPackDir = $env:MDCODE_EXTERNAL_PACK_DIR
+$work = Join-Path ([IO.Path]::GetTempPath()) "algodown packages $([Guid]::NewGuid())"
+$originalPackDir = $env:ALGODOWN_PACK_DIR
+$originalExternalPackDir = $env:ALGODOWN_EXTERNAL_PACK_DIR
 New-Item -ItemType Directory -Path $work | Out-Null
 
 function Invoke-Checked {
@@ -40,13 +40,13 @@ try {
 
     $spec = Join-Path $work 'hello.md'
     Copy-Item -LiteralPath "$root\docs\examples\01_hello_world.md" -Destination $spec
-    Remove-Item Env:MDCODE_PACK_DIR -ErrorAction SilentlyContinue
-    Remove-Item Env:MDCODE_EXTERNAL_PACK_DIR -ErrorAction SilentlyContinue
+    Remove-Item Env:ALGODOWN_PACK_DIR -ErrorAction SilentlyContinue
+    Remove-Item Env:ALGODOWN_EXTERNAL_PACK_DIR -ErrorAction SilentlyContinue
 
     # The compiler alone checks a spec, and says a generator is missing.
     $coreOnly = Join-Path $work 'core only'
     Expand-Into $core $coreOnly
-    foreach ($name in 'algodown.exe', 'mdcode.exe', 'mdc.exe', 'md.exe') { Invoke-Checked "$coreOnly\$name" @('check', $spec) }
+    Invoke-Checked "$coreOnly\algodown.exe" @('check', $spec)
     $ErrorActionPreference = 'Continue'
     $log = & "$coreOnly\algodown.exe" build $spec --target c -o (Join-Path $work 'nothing') 2>&1 | Out-String
     $status = $LASTEXITCODE
@@ -59,11 +59,9 @@ try {
     Expand-Into $c $selected
     $generated = Join-Path $work 'generated'
     Invoke-Checked "$selected\algodown.exe" @('build', $spec, '--target', 'c', '-o', $generated)
-    # Every name uses the packs beside it.
-    foreach ($name in 'algodown', 'mdcode', 'mdc', 'md') {
-        $output = Invoke-Checked "$selected\$name.exe" @('run', $spec, '--target', 'c', '-o', (Join-Path $work "run $name"))
-        if (($output -join "`n") -cnotmatch '(^|\n)Hello, world!$') { throw "Unexpected output from ${name}: $output" }
-    }
+    # The command uses the packs beside it.
+    $output = Invoke-Checked "$selected\algodown.exe" @('run', $spec, '--target', 'c', '-o', (Join-Path $work 'run hello'))
+    if (($output -join "`n") -cnotmatch '(^|\n)Hello, world!$') { throw "Unexpected output from algodown: $output" }
     Push-Location -LiteralPath $generated
     try {
         $flags = @('/nologo', '/std:c11', '/utf-8', '/MT', '/D_CRT_SECURE_NO_WARNINGS', '/Fe:hello.exe')
@@ -88,8 +86,8 @@ try {
             throw "The bundle's $page differs."
         }
     }
-    # The bundle holds the compiler under its four names, every pack and those four pages, and nothing else.
-    $expected = @('algodown.exe', 'mdcode.exe', 'mdc.exe', 'md.exe', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md', 'README.md') +
+    # The bundle holds the compiler, every pack and those four pages, and nothing else.
+    $expected = @('algodown.exe', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md', 'README.md') +
         (Get-Content -LiteralPath "$root\algodown\built-targets.txt" | ForEach-Object { "packs\algodown-$_.dll" })
     $actual = Get-ChildItem -LiteralPath $bundle -Recurse -File | ForEach-Object { $_.FullName.Substring($bundle.Length + 1) }
     if (Compare-Object $expected $actual) { throw 'The bundle holds other files than it should.' }
@@ -104,8 +102,8 @@ try {
     Write-Output 'Windows compiler-only, selected-pack, and full-bundle installs passed.'
 }
 finally {
-    $env:MDCODE_PACK_DIR = $originalPackDir
-    $env:MDCODE_EXTERNAL_PACK_DIR = $originalExternalPackDir
+    $env:ALGODOWN_PACK_DIR = $originalPackDir
+    $env:ALGODOWN_EXTERNAL_PACK_DIR = $originalExternalPackDir
     for ($attempt = 1; ; ++$attempt) {
         try {
             Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction Stop

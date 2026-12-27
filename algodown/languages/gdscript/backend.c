@@ -1,4 +1,4 @@
-/* mdcode core -> GDScript (Godot 4.3+), run headless: `godot --headless --no-header --script main.gd`. A port of the
+/* Algodown core -> GDScript (Godot 4.3+), run headless: `godot --headless --no-header --script main.gd`. A port of the
  * reference compiler's languages/gdscript/backend.py.
  *
  * `int` is a 64-bit int, `float` a double, strings Strings (indexed by code point), lists Arrays, dicts
@@ -695,7 +695,7 @@ static DEx bmethod(Dyn *d, const IrNode *x) {
         if (out.s) {
         } else if (IS(n, "startswith")) out.s = DF(d, "%s.begins_with(%s)", O, a0);
         else if (IS(n, "endswith")) out.s = DF(d, "%s.ends_with(%s)", O, a0);
-        else if (IS(n, "find")) out.s = DF(d, "%s.find(%s)", O, a0);
+        else if (IS(n, "find")) out.s = DF(d, "Mdc.str_find(%s, %s)", O, a0);
         else if (IS(n, "split")) out.s = a->count ? RT(d, "str_split", D0(d, o), a0) : RT(d, "str_split_ws", D0(d, o));
         else if (IS(n, "join")) out.s = DF(d, "%s.join(PackedStringArray(%s))", O, a0);
         else out.s = dyn_rt_obj(d, DF(d, "str_%s", n), o, &args);
@@ -1052,9 +1052,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 static const char *const RESERVED_ENTRY[] = {"main", NULL};
 static const char *const TAGS[] = {"gd", "godot", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "gdscript", "GDScript", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "gdscript", "GDScript", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "#", TAGS,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

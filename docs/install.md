@@ -102,11 +102,6 @@ Apple silicon. Follow the Linux steps with `name=algodown-v0.1.0-alpha.1-darwin-
 `shasum -a 256 -c -` in place of `sha256sum -c -`. The example runs on the Bash 3.2 that comes with macOS. These
 steps have not been run on macOS from a release archive.
 
-## Other names
-
-`mdcode`, `mdc` and `md` in the same folder are the same command as `algodown`. Some shells, including PowerShell,
-already use `md` to make a folder, so [read how to use them](../algodown/README.md#other-names) first.
-
 ## Next
 
 - To run a spec in another language, install that language's own tools. See the [language

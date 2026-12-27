@@ -1,8 +1,8 @@
 /* Helpers for writing a language pack's code generator: the reference compiler's core/kit.py. An indenting writer,
  * operator precedence, lowerings of `match` and tuple unpacking, field-rule texts, and the code of `## Native:`
  * sections. Every first-party generator uses them. */
-#ifndef MDCODE_KIT_H
-#define MDCODE_KIT_H
+#ifndef ALGODOWN_KIT_H
+#define ALGODOWN_KIT_H
 
 #include "ir.h"
 

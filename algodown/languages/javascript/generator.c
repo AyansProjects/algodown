@@ -29,7 +29,7 @@ static void function_name(Emitter *out, const MdFunction *function) {
     put(out, function->name);
 }
 
-#ifdef MDCODE_EMIT_TYPESCRIPT
+#ifdef ALGODOWN_EMIT_TYPESCRIPT
 static const char *type_name(MdType type) {
     switch (type) {
     case MD_INT: return "bigint";
@@ -42,7 +42,7 @@ static const char *type_name(MdType type) {
 #endif
 
 static void annotation(Emitter *out, MdType type) {
-#ifdef MDCODE_EMIT_TYPESCRIPT
+#ifdef ALGODOWN_EMIT_TYPESCRIPT
     put(out, ": ");
     put(out, type_name(type));
 #else
@@ -216,13 +216,13 @@ static void expression(Emitter *out, const MdProgram *program, size_t index) {
             return;
         }
         put(out, "(");
-#ifdef MDCODE_EMIT_TYPESCRIPT
+#ifdef ALGODOWN_EMIT_TYPESCRIPT
         /* Preserve the checked scalar type when TypeScript narrows a literal. */
         bool equality = expr->kind == MD_EQUAL || expr->kind == MD_NOT_EQUAL;
         if (equality) put(out, "(");
 #endif
         expression(out, program, expr->value.operands.left);
-#ifdef MDCODE_EMIT_TYPESCRIPT
+#ifdef ALGODOWN_EMIT_TYPESCRIPT
         if (equality) {
             put(out, " as ");
             put(out, type_name(program->expressions[expr->value.operands.left].type));
@@ -336,7 +336,7 @@ static void float_arithmetic(Emitter *out, const char *name, const char *body) {
 
 static void emit_minmax(Emitter *out, bool min) {
     put(out, min ? "function md_min" : "function md_max");
-#ifdef MDCODE_EMIT_TYPESCRIPT
+#ifdef ALGODOWN_EMIT_TYPESCRIPT
     put(out, "<T extends bigint | number>(a: T, b: T)");
 #else
     put(out, "(a, b)");
@@ -408,7 +408,7 @@ static void runtime(Emitter *out, const MdProgram *program) {
     if (failure_expr) {
         put(out, "function mdAbort(message"); annotation(out, MD_TEXT);
         put(out, ")");
-#ifdef MDCODE_EMIT_TYPESCRIPT
+#ifdef ALGODOWN_EMIT_TYPESCRIPT
         put(out, ": never");
 #endif
         put(out, " {\n"
@@ -449,7 +449,7 @@ static void runtime(Emitter *out, const MdProgram *program) {
     if (round_to) emit_round_to(out);
     if (print) {
         put(out, "function md_print(...values");
-#ifdef MDCODE_EMIT_TYPESCRIPT
+#ifdef ALGODOWN_EMIT_TYPESCRIPT
         put(out, ": (string | bigint | boolean");
         if (float_print) put(out, " | number");
         put(out, ")[]");
@@ -546,7 +546,7 @@ static bool emit_program(const MdProgram *program, const MdOutput *destination) 
               "} catch (error) {\n"
               "    if (!(error instanceof Error) || ![\"Error\", \"RangeError\"].includes(error.name)) throw error;\n"
               "    console.error(\"error: \" + error.message);\n"
-#ifdef MDCODE_EMIT_TYPESCRIPT
+#ifdef ALGODOWN_EMIT_TYPESCRIPT
               "    process.exitCode = 1;\n"
 #else
               "    if (globalThis.process) globalThis.process.exitCode = 1;\n"
@@ -555,11 +555,11 @@ static bool emit_program(const MdProgram *program, const MdOutput *destination) 
     return out.ok;
 }
 
-MDCODE_GENERATOR_EXPORT const MdGenerator *MDCODE_GENERATOR_SYMBOL(void) {
-#ifdef MDCODE_EMIT_TYPESCRIPT
-    static const MdGenerator generator = {MDCODE_GENERATOR_ABI, "typescript", ".ts", emit, true, false};
+ALGODOWN_GENERATOR_EXPORT const MdGenerator *ALGODOWN_GENERATOR_SYMBOL(void) {
+#ifdef ALGODOWN_EMIT_TYPESCRIPT
+    static const MdGenerator generator = {ALGODOWN_GENERATOR_ABI, "typescript", ".ts", emit, true, false};
 #else
-    static const MdGenerator generator = {MDCODE_GENERATOR_ABI, "javascript", ".js", emit, true, false};
+    static const MdGenerator generator = {ALGODOWN_GENERATOR_ABI, "javascript", ".js", emit, true, false};
 #endif
     return &generator;
 }

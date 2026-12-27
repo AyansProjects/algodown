@@ -1,4 +1,4 @@
-/* mdcode core -> C11: `{name}.c` plus the runtime mdc.h and mdc.c. A port of the reference compiler's
+/* Algodown core -> C11: `{name}.c` plus the runtime mdc.h and mdc.c. A port of the reference compiler's
  * languages/c/backend.py.
  *
  * C has no classes, generics or exceptions, so the generated code spells them out:
@@ -397,7 +397,7 @@ static void table_methods(const IrClass *p, CFuncs *out) {
 
 /* ------------------------------------------------------------------------------------------------ evaluation order */
 
-/* mdcode evaluates operands and arguments from left to right, once each (docs/semantics.md). C leaves the order of a
+/* Algodown evaluates operands and arguments from left to right, once each (docs/semantics.md). C leaves the order of a
  * call's arguments, of an initializer list's items and of most operators' operands unspecified: MSVC goes right to
  * left. Where the order could show, the earlier operands are stored in temporaries first, in source order, with the
  * comma operator: `(mdc_t1 = f(1), g(mdc_t1, f(2)))`. Operands whose order cannot show are left in place, so most code
@@ -2170,7 +2170,7 @@ static inline const char *const *c_msvc_build(const MdHost *host, const char *to
                                       "/w", "/D_CRT_SECURE_NO_WARNINGS", bk_keepf("/Fe:%s", exe),
                                       bk_keepf("%s.c", project), "mdc.c", NULL);
     if (host->parallel_sum) {
-        char *value = host->environment("MDCODE_OPENMP");
+        char *value = host->environment("ALGODOWN_OPENMP");
         if (value && strcmp(value, "1") == 0) argv = bk_argv_concat(argv, bk_argv("/openmp", NULL));
         free(value);
     }
@@ -2220,9 +2220,9 @@ static const char *const RESERVED_ENTRY[] = {"main", "run", NULL};
 static const char *const TAGS[] = {NULL};
 static const char *const COMPILED_WITH[] = {".c", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "c", "C", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "c", "C", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives,fast,parallel_sum", "//", TAGS,
         RESERVED_ENTRY, NULL, COMPILED_WITH, false, emit_module, c_native_sig, NULL, c_available, c_commands, NULL};
     return &backend;

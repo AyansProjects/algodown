@@ -11,7 +11,7 @@ project: constants
 
 ## Functions
 
-```mdcode
+```algodown
 def scaled(n: int) -> int:
     product: int = n * TOTAL
     return product
@@ -19,7 +19,7 @@ def scaled(n: int) -> int:
 
 ## Main
 
-```mdcode
+```algodown
 value: int = scaled(3)
 print(LABEL, value, BASE, READY)
 ```

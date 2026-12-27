@@ -13,7 +13,7 @@ toward zero. Any other text stops the program: here the last text read is
 
 ## Main
 
-```mdcode
+```algodown
 wholes = ["42", "-7", "+3", " 12 ", "\t-0\n", "007", "9223372036854775807", "-9223372036854775808", "\r\n15\r\n"]
 print([int(t) for t in wholes])
 numbers = ["2.5", "-0.75", "3.5e2", "1E-9", "+1.5", "-0", "007.50", " 1e308 ", "1e-400", "-1e-400"]

@@ -6,7 +6,7 @@ Numbered English steps are a fixed grammar written in English form. Open-ended E
 2. Name variables in italics. For example, `Let *count* be 0.` introduces a whole number.
 3. End an action with a period. End a block header with a colon and indent its children.
 
-````mdcode
+````algodown
 ---
 project: positions
 ---
@@ -307,7 +307,7 @@ project: legacy
 
 ## Actions and blocks in use
 
-````mdcode
+````algodown
 ---
 project: steps
 ---
@@ -428,7 +428,7 @@ done
 Run in a fresh directory with empty standard input and no program arguments.
 This example writes `note.txt` in the working directory.
 
-````mdcode
+````algodown
 ---
 project: phrases
 ---
@@ -478,7 +478,7 @@ True
 
 ## Alternative spellings and continuation
 
-````mdcode
+````algodown
 ---
 project: variants
 ---

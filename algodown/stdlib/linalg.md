@@ -15,7 +15,7 @@ they call) go into the build.
 
 Making vectors and matrices.
 
-```mdcode
+```algodown
 def zeros_vec(n: int) -> list[float]:
     return [0.0 for _ in range(n)]
 
@@ -44,7 +44,7 @@ def linspace(a: float, b: float, n: int) -> list[float]:
 
 Element-wise arithmetic.
 
-```mdcode
+```algodown
 def vadd(a: list[float], b: list[float]) -> list[float]:
     return [a[i] + b[i] for i in range(len(a))]
 
@@ -86,7 +86,7 @@ def mscale(a: list[list[float]], s: float) -> list[list[float]]:
 
 Products, norms and solving `a x = b`.
 
-```mdcode
+```algodown
 def dot(a: list[float], b: list[float]) -> float:
     s = 0.0
     for i in range(len(a)):
@@ -150,7 +150,7 @@ def solve(a_in: list[list[float]], b_in: list[float]) -> list[float]:
 
 Reductions.
 
-```mdcode
+```algodown
 def cumsum(a: list[float]) -> list[float]:
     out: list[float] = []
     s = 0.0
@@ -173,7 +173,7 @@ def mean(a: list[float]) -> float:
 
 The module's own test: it prints `linalg.txt` in every language.
 
-```mdcode
+```algodown
 a = [[4.0, -2.0, 1.0], [-2.0, 4.0, -2.0], [1.0, -2.0, 4.0]]
 b = [11.0, -16.0, 17.0]
 print(solve(a, b))

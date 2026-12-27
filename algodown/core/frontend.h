@@ -1,5 +1,5 @@
-#ifndef MDCODE_NATIVE_FRONTEND_H
-#define MDCODE_NATIVE_FRONTEND_H
+#ifndef ALGODOWN_NATIVE_FRONTEND_H
+#define ALGODOWN_NATIVE_FRONTEND_H
 
 #include "generator.h"
 #include <stdio.h>

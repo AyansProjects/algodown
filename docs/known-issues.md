@@ -1,6 +1,6 @@
 # Known issues
 
-As of 24 December 2026, for the `0.1.0-alpha.1` candidate. Tier 1 bugs block the next alpha.
+As of 27 December 2026, for the `0.1.0-alpha.1` candidate. Tier 1 bugs block the next alpha.
 See the [target tiers](../README.md#target-tiers).
 
 ## Tier 1
@@ -24,7 +24,6 @@ See the [target tiers](../README.md#target-tiers).
 | `lua` | On Windows, every non-ASCII argument arrives wrong. |
 | `kotlin`, `scala` | On Windows, arguments outside the system code page arrive as `?`. |
 | `swift`, `mojo` | `min` and `max` of two arguments may differ from Python for zeros of opposite sign. |
-| `mojo` | Not run since the range loop, evaluation order and `min`/`max` changes. |
 
 ## Compiler
 
@@ -38,7 +37,7 @@ What was run, and where. "All fixtures" means the [conformance fixtures](../algo
 
 | System | Ran | Not run |
 |---|---|---|
-| macOS arm64 | All fixtures on eleven targets, on 24 December 2026 | The other targets since 13 December 2026 |
+| macOS arm64 | All fixtures on each target, on 27 December 2026 | HLSL with `dxc`: glslang checked it, which has no 64-bit integers |
 | Windows 11 x64 | All fixtures on 23 targets, on 23 December | `swift`, `objc`, `mojo` |
 | Linux x86_64, under WSL | C, C++, Python, Bash, Perl and assembly, on 23 December | The other targets |
 

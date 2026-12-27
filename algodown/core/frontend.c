@@ -2183,7 +2183,7 @@ static size_t append_dispatch(Parser *parser, MdType type, const bool *reference
     size_t suffix = 0;
     do {
         const char *kind = type == MD_INT ? "int" : "float";
-        int size = snprintf(identifier, sizeof(identifier), "mdcode_dispatch_%s_%zu", kind, suffix++);
+        int size = snprintf(identifier, sizeof(identifier), "algodown_dispatch_%s_%zu", kind, suffix++);
         if (size < 0 || (size_t)size >= sizeof(identifier)) return reject(parser, "too many functions");
         name = (Word){identifier, (size_t)size};
     } while (function_named(source, name, 0) != INVALID);
@@ -2364,7 +2364,7 @@ static bool value_runtime(Routine *routine, size_t line, size_t locations[VALUE_
         size_t suffix = 0;
         char identifier[64];
         do {
-            int size = snprintf(identifier, sizeof(identifier), "mdcode_value_%zu_%zu", i, suffix++);
+            int size = snprintf(identifier, sizeof(identifier), "algodown_value_%zu_%zu", i, suffix++);
             if (size < 0 || (size_t)size >= sizeof(identifier)) {
                 return error_at(diagnostics, line, 1, "too many functions");
             }
@@ -2473,6 +2473,10 @@ static bool front_matter(char *line, const Diagnostics *diagnostics, size_t numb
         if (*versioned) return error_at(diagnostics, number, 1, MD_VERSION_REPEATED);
         *versioned = true;
         if (strcmp(value, MD_SOURCE_VERSION) != 0) return error_at(diagnostics, number, 1, MD_VERSION_ERROR);
+    } else if (strcmp(line, MD_OLD_NAME) == 0) {
+        bool ok = error_at(diagnostics, number, 1, MD_OLD_VERSION_KEY);
+        if (!diagnostics->capture) fputs("  hint: " MD_OLD_VERSION_HINT "\n", stderr);
+        return ok;
     } else if (strcmp(line, "project") == 0) {
         if (!project_name(value)) return error_at(diagnostics, number, 1, "project must use lowercase letters, digits and underscores");
         if (source->project) return error_at(diagnostics, number, 1, "duplicate project name");
@@ -2656,16 +2660,22 @@ static bool check(FILE *input, const Diagnostics *diagnostics, MdSource *source,
         }
         if (marks) {
             const char *tag = skip_white(text + marks);
-            bool mdcode = strncmp(tag, "mdcode", 6) == 0 && (!tag[6] || white(tag[6]));
-            if (mdcode && section == MAIN) {
+            size_t tagged = strcspn(tag, " \t");
+            bool code = tagged == strlen("algodown") && strncmp(tag, "algodown", tagged) == 0;
+            if (section != OUTSIDE && tagged == strlen(MD_OLD_NAME) && strncmp(tag, MD_OLD_NAME, tagged) == 0) {
+                ok = error_at(diagnostics, number, indent + 1, MD_OLD_FENCE);
+                if (!diagnostics->capture) fputs("  hint: " MD_OLD_FENCE_HINT "\n", stderr);
+                continue;
+            }
+            if (code && section == MAIN) {
                 if (body == ENGLISH_BODY) {
-                    ok = error_at(diagnostics, number, indent + 1, "use one form for Main: English steps or mdcode fences");
+                    ok = error_at(diagnostics, number, indent + 1, "use one form for Main: English steps or algodown fences");
                     continue;
                 }
                 body = CODE_BODY;
             }
             fence = (Fence){*text, marks, indent, number,
-                            mdcode && (section == MAIN || section == FUNCTIONS || section == HOST_FUNCTIONS)};
+                            code && (section == MAIN || section == FUNCTIONS || section == HOST_FUNCTIONS)};
             continue;
         }
         size_t level = 0;
@@ -2688,7 +2698,7 @@ static bool check(FILE *input, const Diagnostics *diagnostics, MdSource *source,
             } else if (named_heading(name, "native")) {
                 ok = error_at(diagnostics, number, indent + 1, "Native sections are unavailable in the standalone compiler");
                 if (!diagnostics->capture) {
-                    fputs("  hint: write supported scalar routines in an mdcode fence under Functions\n", stderr);
+                    fputs("  hint: write supported scalar routines in an algodown fence under Functions\n", stderr);
                 }
             } else if (unsupported_heading(name)) {
                 ok = error_at(diagnostics, number, indent + 1, "this section is not supported by the native compiler yet");
@@ -2722,11 +2732,11 @@ static bool check(FILE *input, const Diagnostics *diagnostics, MdSource *source,
             continue;
         }
         if (section == FUNCTIONS || section == HOST_FUNCTIONS) {
-            ok = error_at(diagnostics, number, indent + 1, "write native functions in a mdcode fence");
+            ok = error_at(diagnostics, number, indent + 1, "write native functions in an algodown fence");
             continue;
         }
         if (body == CODE_BODY || (body == NO_BODY && indent > 3)) {
-            ok = error_at(diagnostics, number, indent + 1, "use one form for Main: English steps or mdcode fences");
+            ok = error_at(diagnostics, number, indent + 1, "use one form for Main: English steps or algodown fences");
             continue;
         }
         if (body == NO_BODY && indent) {
@@ -2740,7 +2750,7 @@ static bool check(FILE *input, const Diagnostics *diagnostics, MdSource *source,
 
     if (ok && metadata) ok = error_at(diagnostics, 1, 1, "unterminated front matter");
     if (ok && !source->project) ok = error_at(diagnostics, 1, 1, "front matter needs project: a_lowercase_name");
-    if (ok && fence.code) ok = error_at(diagnostics, fence.line, 1, "unterminated mdcode code fence");
+    if (ok && fence.code) ok = error_at(diagnostics, fence.line, 1, "unterminated algodown code fence");
     if (ok && !seen_main) ok = error_at(diagnostics, 1, 1, "expected a Main section");
     if (ok && !main.count) ok = error_at(diagnostics, number, 1, "Main needs a supported statement");
     if (ok) ok = check_lines(source, diagnostics, &constants, &functions, &main);

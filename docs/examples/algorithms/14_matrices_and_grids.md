@@ -9,7 +9,7 @@ mazes, images) are the same shape and use the same loops, plus searches that mov
 
 ## Function: transpose
 
-```mdcode
+```algodown
 def transpose(m: list[list[int]]) -> list[list[int]]:
     return [[m[r][c] for r in range(len(m))] for c in range(len(m[0]))]
 ```
@@ -18,7 +18,7 @@ def transpose(m: list[list[int]]) -> list[list[int]]:
 
 Row times column: `(n×k)·(k×m)` gives `n×m`, `O(n·k·m)`.
 
-```mdcode
+```algodown
 def multiply(a: list[list[int]], b: list[list[int]]) -> list[list[int]]:
     out = [[0 for _ in range(len(b[0]))] for _ in range(len(a))]
     for i in range(len(a)):
@@ -32,7 +32,7 @@ def multiply(a: list[list[int]], b: list[list[int]]) -> list[list[int]]:
 
 Rotate a square matrix a quarter turn clockwise: the transpose with each row reversed.
 
-```mdcode
+```algodown
 def rotate(m: list[list[int]]) -> list[list[int]]:
     out = transpose(m)
     for i in range(len(out)):
@@ -44,7 +44,7 @@ def rotate(m: list[list[int]]) -> list[list[int]]:
 
 Read the matrix in a clockwise spiral by shrinking four borders.
 
-```mdcode
+```algodown
 def spiral(m: list[list[int]]) -> list[int]:
     out: list[int] = []
     top = 0
@@ -73,7 +73,7 @@ def spiral(m: list[list[int]]) -> list[int]:
 
 By expansion along the first row (Laplace): fine for small matrices, `O(n!)` in general.
 
-```mdcode
+```algodown
 def determinant(m: list[list[int]]) -> int:
     n = len(m)
     if n == 1:
@@ -90,7 +90,7 @@ def determinant(m: list[list[int]]) -> int:
 
 Pascal's triangle: each number is the sum of the two above it.
 
-```mdcode
+```algodown
 def pascal(rows: int) -> list[list[int]]:
     out: list[list[int]] = []
     row = [1]
@@ -108,7 +108,7 @@ def pascal(rows: int) -> list[list[int]]:
 
 Flood fill: turn a land cell and every land cell connected to it into water.
 
-```mdcode
+```algodown
 def sink_island(grid: Mut[list[list[str]]], r: int, c: int) -> None:
     if r < 0 or c < 0 or r >= len(grid) or c >= len(grid[0]) or grid[r][c] != "#":
         return
@@ -123,7 +123,7 @@ def sink_island(grid: Mut[list[list[str]]], r: int, c: int) -> None:
 
 Every land cell not yet sunk starts a new island.
 
-```mdcode
+```algodown
 def count_islands(rows: list[str]) -> int:
     grid = [[ch for ch in row] for row in rows]
     islands = 0
@@ -140,7 +140,7 @@ def count_islands(rows: list[str]) -> int:
 The fewest steps from `S` to `E` through open cells: breadth-first search over the grid, with cells numbered
 `r * width + c`.
 
-```mdcode
+```algodown
 def maze_distance(rows: list[str]) -> int:
     height = len(rows)
     width = len(rows[0])
@@ -171,7 +171,7 @@ def maze_distance(rows: list[str]) -> int:
 One generation of Conway's Game of Life: a live cell survives with 2 or 3 live neighbours, a dead cell comes
 alive with exactly 3.
 
-```mdcode
+```algodown
 def game_of_life(rows: list[str]) -> list[str]:
     out: list[str] = []
     for r in range(len(rows)):
@@ -195,7 +195,7 @@ def game_of_life(rows: list[str]) -> list[str]:
 
 ## Main
 
-```mdcode
+```algodown
 m = [[1, 2, 3], [4, 5, 6]]
 print("transpose:", transpose(m))
 print("product:", multiply(m, [[7, 8], [9, 10], [11, 12]]))

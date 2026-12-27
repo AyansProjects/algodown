@@ -3,8 +3,8 @@
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 cd "$root"
-compiler=${MDCODE_COMPILER:-$root/algodown/build/algodown}
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-interface.XXXXXXXX")
+compiler=${ALGODOWN_COMPILER:-$root/algodown/build/algodown}
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-interface.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 spec="$work/café steps.md"
 out="$work/café results"
@@ -46,7 +46,7 @@ project: unicode
 
 ## Main
 
-```mdcode
+```algodown
 count = 1
 print("é😀", coutn)
 ```
@@ -64,26 +64,38 @@ grep -Fq 'Data sections require the Python pack' "$work/stdout"
 test ! -s "$work/stderr"
 expect 1 check --json algodown/tests/parser/reject/bad_math.md
 grep -Fq '\\frac' "$work/stdout"
-# The version line is `algodown: 0.1`, and `mdcode: 0.1` means the same. Both frontends read either, but not both.
+# The version line is `algodown: 0.1`, and both frontends read it. The old name, `mdcode`, is an error in both, as a
+# version key and as a fence tag.
 for example in docs/examples/15_count_even.md algodown/tests/parallel.md; do
     grep -v '^algodown: ' "$example" > "$work/unversioned.md"
-    for key in algodown mdcode; do
-        sed "s/^project:/$key: 0.1\\
-project:/" "$work/unversioned.md" > "$spec"
-        test "$(sed -n 2p "$spec")" = "$key: 0.1"
-        expect 0 check --json "$spec"
-        sed "s/^$key: 0.1/$key: 99.0/" "$spec" > "$work/unsupported.md"
-        expect 1 check --json "$work/unsupported.md"
-        grep -Fq '"line":2,' "$work/stdout"
-        grep -Fq 'unsupported algodown version' "$work/stdout"
-        expect 1 build "$work/unsupported.md" --target c -o "$out"
-        test ! -e "$out"
-        sed 's/^project:/algodown: 0.1\
+    sed 's/^project:/algodown: 0.1\
+project:/' "$work/unversioned.md" > "$spec"
+    test "$(sed -n 2p "$spec")" = 'algodown: 0.1'
+    expect 0 check --json "$spec"
+    sed 's/^algodown: 0.1/algodown: 99.0/' "$spec" > "$work/unsupported.md"
+    expect 1 check --json "$work/unsupported.md"
+    grep -Fq '"line":2,' "$work/stdout"
+    grep -Fq 'unsupported algodown version' "$work/stdout"
+    expect 1 build "$work/unsupported.md" --target c -o "$out"
+    test ! -e "$out"
+    sed 's/^project:/algodown: 0.1\
 project:/' "$spec" > "$work/repeated.md"
-        expect 1 check --json "$work/repeated.md"
-        grep -Fq '"line":3,' "$work/stdout"
-        grep -Fq 'duplicate algodown version' "$work/stdout"
-    done
+    expect 1 check --json "$work/repeated.md"
+    grep -Fq '"line":3,' "$work/stdout"
+    grep -Fq 'duplicate algodown version' "$work/stdout"
+    sed 's/^algodown: 0.1/mdcode: 0.1/' "$spec" > "$work/old-key.md"
+    expect 1 check "$work/old-key.md"
+    grep -Fq 'is the old name of the version setting' "$work/stderr"
+    grep -Fq 'hint: write algodown: 0.1' "$work/stderr"
+    expect 1 build "$work/old-key.md" --target c -o "$out"
+    test ! -e "$out"
+done
+for section in '## Functions' '## Host Functions'; do
+    printf '%s\n' '---' 'project: old_fence' '---' '' "$section" '' '```mdcode' 'def one() -> int:' '    return 1' '```' '' \
+        '## Main' '' '1. Print 1.' > "$spec"
+    expect 1 check "$spec"
+    grep -Fq ':7:1: error: ```mdcode is the old tag of code blocks' "$work/stderr"
+    grep -Fq 'hint: write ```algodown' "$work/stderr"
 done
 
 cat > "$spec" <<'SPEC'
@@ -130,7 +142,7 @@ grep -Fq 'output differs on line 2' "$work/stderr"
 # A spec's name can have any ending, or none: the same commands work and the same program comes out.
 endings="$work/café endings"
 mkdir "$endings"
-for ending in md mdcode mdc markdown v1.algo c none txt; do
+for ending in md mdc markdown v1.algo c none txt; do
     named="$endings/café steps.$ending"
     if [ "$ending" = none ]; then named="$endings/café steps"; fi
     cp "$work/formatted.md" "$named"
@@ -190,7 +202,7 @@ expect 0 check "$spec"
 printf '\377\376-\000-\000-\000\n\000' > "$spec"
 expect 1 check "$spec"
 grep -Fq 'save the file as UTF-8' "$work/stderr"
-# Two mistakes in one step: the first one is reported, whichever C compiler built mdcode. Numbers are written the same.
+# Two mistakes in one step: the first one is reported, whichever C compiler built algodown. Numbers are written the same.
 printf '%s\n' '---' 'project: order' '---' '' '## Main' '' '1. Set t*otal* to 3 kilograms.' > "$spec"
 expect 1 check "$spec"
 grep -Fq 'in "t*otal*"' "$work/stderr"
@@ -203,7 +215,7 @@ mkdir -p "$native/lib" "$outside"
 printf 'static int64_t twice(int64_t x) { return x * 2; }\n' > "$native/lib/real.c"
 printf '/* PRIVATE */\n' > "$outside/private.c"
 link_spec() {
-    printf '%s\n' '---' 'project: linked' 'language: c' '---' '' '## Native: twice' '' '```mdcode' \
+    printf '%s\n' '---' 'project: linked' 'language: c' '---' '' '## Native: twice' '' '```algodown' \
         'def twice(x: int) -> int: ...' '```' '' "- c: \`$1\`" '' '## Main' '' '1. Print `twice(21)`.' > "$native/spec.md"
 }
 refused() {
@@ -265,7 +277,7 @@ grep -Fq "the scalar generator builds it, because of \`## Host Functions\` or \`
 grep -Fq 'hint: write the program with `algodown build' "$work/stderr"
 # The compiler's own name for a position check: reserved in English specs, and never shown in a message.
 spec="$work/positions.md"
-printf '%s\n' '---' 'project: names' '---' '' '## Functions' '' '```mdcode' 'def checked_position(n: int) -> int:' \
+printf '%s\n' '---' 'project: names' '---' '' '## Functions' '' '```algodown' 'def checked_position(n: int) -> int:' \
     '    return n' '```' '' '## Main' '' '1. Print `checked_position(3)`.' > "$spec"
 expect 1 check "$spec"
 grep -Fq "\`checked_position\` is the compiler's name for a check on positions in English steps" "$work/stderr"

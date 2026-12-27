@@ -1,7 +1,7 @@
 /* A spec's sections, as the reference parser.py reads them: front matter, the general-purpose (core) sections
  * with their code blocks, lists, tables and prose, and the document blocks a notebook is built from. */
-#ifndef MDCODE_SPEC_H
-#define MDCODE_SPEC_H
+#ifndef ALGODOWN_SPEC_H
+#define ALGODOWN_SPEC_H
 
 #include "errors.h"
 #include "markdown.h"

@@ -31,7 +31,7 @@ if ($Development) { $name = "$name-development" }
 
 $parent = Split-Path -Parent $destinationPath
 New-Item -ItemType Directory -Force -Path $parent | Out-Null
-$workspace = Join-Path $parent ('.mdcode-package-' + [Guid]::NewGuid().ToString('N'))
+$workspace = Join-Path $parent ('.algodown-package-' + [Guid]::NewGuid().ToString('N'))
 $payload = Join-Path $workspace 'payload'
 $assets = Join-Path $workspace 'assets'
 New-Item -ItemType Directory -Path $payload, $assets, (Join-Path $payload 'packs') | Out-Null
@@ -60,11 +60,11 @@ try {
     & (Join-Path $root 'algodown\build.ps1') -Component generators -Destination (Join-Path $payload 'packs') `
         -Compiler $Compiler -Targets $targets
     if (-not $Development) {
-        $previous = $env:MDCODE_PACK_DIR
-        $env:MDCODE_PACK_DIR = Join-Path $payload 'packs'
+        $previous = $env:ALGODOWN_PACK_DIR
+        $env:ALGODOWN_PACK_DIR = Join-Path $payload 'packs'
         & (Join-Path $payload 'algodown.exe') targets --require-installed
         $status = $LASTEXITCODE
-        $env:MDCODE_PACK_DIR = $previous
+        $env:ALGODOWN_PACK_DIR = $previous
         if ($status -ne 0) { throw 'Every generator must be installed in a release archive.' }
     }
     Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination (Join-Path $payload 'LICENSE')
@@ -79,7 +79,7 @@ try {
 
     $notices = @('LICENSE', 'THIRD_PARTY_NOTICES.md')
     $pages = @('README.md', 'CHANGELOG.md')
-    $commands = @('algodown.exe', 'mdcode.exe', 'mdc.exe', 'md.exe')
+    $commands = @('algodown.exe')
     New-Zip (Join-Path $assets "$name-core.zip") ($commands + $notices + $pages)
     foreach ($target in $targets) {
         New-Zip (Join-Path $assets "$name-generator-$target.zip") ($notices + @("packs/algodown-$target.dll"))

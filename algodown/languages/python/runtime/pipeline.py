@@ -164,11 +164,11 @@ SQL_TYPES = {"int": "bigint", "number": "double precision", "time": "text",
 def postgres_steps(columns, rows, steps):
     import psycopg
 
-    socket = os.environ.get("MDCODE_POSTGRES_SOCKET")
+    socket = os.environ.get("ALGODOWN_POSTGRES_SOCKET")
     if not socket or not os.path.isabs(socket) or "," in socket:
-        raise ValueError("set MDCODE_POSTGRES_SOCKET to a local PostgreSQL socket directory")
+        raise ValueError("set ALGODOWN_POSTGRES_SOCKET to a local PostgreSQL socket directory")
     try:
-        with psycopg.connect(host=socket, hostaddr="", port=5432, user="mdcode",
+        with psycopg.connect(host=socket, hostaddr="", port=5432, user="algodown",
                              dbname="postgres", connect_timeout=5) as db:
             return sql_steps(db, columns, rows, steps, postgres=True)
     except psycopg.Error as error:
@@ -371,7 +371,7 @@ def spark_steps(columns, rows, steps):
 
     os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
     os.environ.setdefault("SPARK_LOCAL_IP", "127.0.0.1")
-    spark = (SparkSession.builder.master("local[2]").appName("mdcode")
+    spark = (SparkSession.builder.master("local[2]").appName("algodown")
              .config("spark.ui.enabled", "false")
              .config("spark.driver.bindAddress", "127.0.0.1")
              .config("spark.sql.session.timeZone", "UTC")
@@ -406,7 +406,7 @@ def spark_steps(columns, rows, steps):
 
 def main(pipelines):
     parser = argparse.ArgumentParser(description="Prepare one table in source order.")
-    parser.add_argument("--engine", choices=["pandas", "sqlite", "postgres", "spark"], default=os.getenv("MDCODE_ENGINE", "pandas"))
+    parser.add_argument("--engine", choices=["pandas", "sqlite", "postgres", "spark"], default=os.getenv("ALGODOWN_ENGINE", "pandas"))
     parser.add_argument("--spec-path", type=Path)
     parser.add_argument("--dataset", choices=list(pipelines), required=len(pipelines) > 1, default=next(iter(pipelines)))
     parser.add_argument("--json", action="store_true")

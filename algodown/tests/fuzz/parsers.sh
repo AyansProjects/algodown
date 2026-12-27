@@ -38,7 +38,7 @@ for harness in $harnesses; do
     case " $all " in *" $harness "*) ;; *) printf 'Unknown harness: %s (choose from %s)\n' "$harness" "$all" >&2; exit 2 ;; esac
 done
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-fuzz.XXXXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-fuzz.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 sh "$root/algodown/build.sh" headers "$work"
 
@@ -58,9 +58,9 @@ seeds() {
         n=$((n + 1))
         case $1 in
             pyparse)
-                # Each fenced mdcode or python block on its own.
+                # Each fenced algodown or python block on its own.
                 LC_ALL=C awk -v out="$2/block-$n" '
-                    /^[ \t]*```(mdcode|python)[ \t]*$/ { inside = 1; k += 1; next }
+                    /^[ \t]*```(algodown|python)[ \t]*$/ { inside = 1; k += 1; next }
                     /^[ \t]*```/ { inside = 0; next }
                     inside { print > (out "-" k) }' "$spec"
                 ;;
@@ -83,10 +83,10 @@ seeds() {
 
 status=0
 if [ "$replay" = yes ]; then
-    # Every saved input and every seed, once, with the C compiler and (when set) MDCODE_SANITIZE.
+    # Every saved input and every seed, once, with the C compiler and (when set) ALGODOWN_SANITIZE.
     cc=${CC:-cc}
     flags=
-    if [ -n "${MDCODE_SANITIZE:-}" ]; then flags="-fsanitize=$MDCODE_SANITIZE -fno-sanitize-recover=all -g"; fi
+    if [ -n "${ALGODOWN_SANITIZE:-}" ]; then flags="-fsanitize=$ALGODOWN_SANITIZE -fno-sanitize-recover=all -g"; fi
     for harness in $harnesses; do
         "$cc" -std=c11 -O1 $flags -I "$work" "$here/fuzz_$harness.c" "$here/replay.c" "$@" -ldl -lm \
             -o "$work/replay-$harness"

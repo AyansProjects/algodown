@@ -22,7 +22,7 @@ TARGETS = ("python", "typescript", "go", "rust")
 MAIN = """
 ## Main
 
-```mdcode
+```algodown
 raw: list[float] = []
 lines = read_text(arguments()[0]).strip().split("\\n")
 for number in range(1, len(lines)):
@@ -41,7 +41,7 @@ with VECTORS.open(newline="") as stream:
     wanted = [(float(r["expected_calibrated"]), float(r["expected_ewma"]), r["expected_alert"] == "true")
               for r in csv.DictReader(stream)]
 results = {}
-with tempfile.TemporaryDirectory(prefix="mdcode-sensor-", ignore_cleanup_errors=True) as work:
+with tempfile.TemporaryDirectory(prefix="algodown-sensor-", ignore_cleanup_errors=True) as work:
     spec = pathlib.Path(work, "sensor_core.md")
     spec.write_bytes((FLAGSHIP / "sensor_core.md").read_bytes() + MAIN.encode())
     for target in TARGETS:

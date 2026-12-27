@@ -4,7 +4,7 @@ project: flow
 
 ## Functions
 
-```mdcode
+```algodown
 def forward_gcd(a: int, b: int) -> int:
     return gcd(a, b)
 
@@ -39,7 +39,7 @@ def probe(n: int) -> bool:
 
 ## Main
 
-```mdcode
+```algodown
 print(forward_gcd(84, 36), fibonacci(7))
 print(label(-1), label(0), label(1))
 total = 0

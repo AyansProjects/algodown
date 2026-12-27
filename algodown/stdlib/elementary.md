@@ -6,7 +6,7 @@ project: elementary
 
 The language's `exp`, `log`, `log2`, `log10`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`,
 `cosh`, `tanh` and `**` with a float exponent are these functions. A spec doesn't need `use:` for them: the
-compiler adds the ones a program needs. They are written here once, in mdcode, so every language runs the same
+compiler adds the ones a program needs. They are written here once, in Algodown, so every language runs the same
 additions, multiplications, divisions and square roots in the same order. Those operations are correctly
 rounded in every language (IEEE 754), so the results agree to the last bit everywhere.
 
@@ -37,7 +37,7 @@ The methods:
 
 Double-double building blocks. A double-double is a pair `(hi, lo)` of floats with `hi = hi + lo` rounded.
 
-```mdcode
+```algodown
 def math_two_sum(a: float, b: float) -> tuple[float, float]:
     s = a + b
     bb = s - a
@@ -92,7 +92,7 @@ def math_dd_sqrt(ah: float, al: float) -> tuple[float, float]:
 
 Powers of two, exponents and the sign of zero. These scale exactly whenever the result is a normal float.
 
-```mdcode
+```algodown
 def math_pow2(k: int) -> float:
     r = 1.0
     n = k
@@ -245,7 +245,7 @@ def math_is_negative(x: float) -> bool:
 
 Rounding a double-double times `2^k` to one float, once, also when the result is subnormal.
 
-```mdcode
+```algodown
 def math_round_scaled(h: float, l: float, k: int) -> float:
     if k >= -1021 or (k == -1022 and h >= 1.0):
         return math_scale(h, k)
@@ -264,7 +264,7 @@ def math_round_scaled(h: float, l: float, k: int) -> float:
 
 The exponential: `exp(x) - 1` near zero, and `exp(x)` as a double-double times `2^k`.
 
-```mdcode
+```algodown
 def math_expm1_core(rh: float, rl: float) -> tuple[float, float]:
     # exp(a) - 1 for a = r / 16 by Taylor series, then squared back four times. The terms from a^8 / 9! on are
     # below 2^-55 of the result, so plain floats carry them; the first eight terms are double-doubles.
@@ -321,7 +321,7 @@ def math_exp(x: float) -> float:
 
 Logarithms.
 
-```mdcode
+```algodown
 def math_log_dd(x: float) -> tuple[float, float]:
     e = math_exponent(x)
     m = math_scale(x, -e)
@@ -376,7 +376,7 @@ def math_log10(x: float) -> float:
 
 Sine and cosine of a reduced argument `|r| <= π/4`, and the reduction itself.
 
-```mdcode
+```algodown
 def math_sin_core(rh: float, rl: float) -> tuple[float, float]:
     hi: list[float] = [1.0, -0.16666666666666666, 0.008333333333333333, -0.0001984126984126984,
                        2.7557319223985893e-06, -2.505210838544172e-08, 1.6059043836821613e-10,
@@ -549,7 +549,7 @@ def math_tan(x: float) -> float:
 
 Inverse tangent and the functions built on it.
 
-```mdcode
+```algodown
 def math_atan_rough(t: float) -> float:
     a = t / (1.0 + sqrt(1.0 + t * t))
     b = a / (1.0 + sqrt(1.0 + a * a))
@@ -682,7 +682,7 @@ def math_one_minus_square_root(ax: float) -> tuple[float, float]:
 
 Hyperbolic functions and powers.
 
-```mdcode
+```algodown
 def math_exp_half(ax: float) -> float:
     xh, xl = math_dd_add(ax, 0.0, -0.6931471805599453, -2.3190468138462996e-17)
     h, l, k = math_exp_dd(xh, xl)
@@ -819,7 +819,7 @@ def math_pow(x: float, y: float) -> float:
 Positions and amounts in English steps, where the first item is item 1. A step such as `item *i* of *xs*` calls one of
 these when the compiler can't tell that `*i*` is large enough. A subscript below zero would count from the other end.
 
-```mdcode
+```algodown
 def checked_position(position: int) -> int:
     assert position >= 1, f"position {position} is below 1"
     return position - 1
@@ -843,7 +843,7 @@ def checked_last(amount: int) -> int:
 
 Values that are easy to check, the edge cases, and arguments far from zero.
 
-```mdcode
+```algodown
 print(math_exp(1.0), math_exp(-1.0), math_exp(0.0), math_exp(709.0), math_exp(-740.0), math_exp(1e-20))
 print(math_log(2.0), math_log(10.0), math_log(1.0), math_log(1e-300), math_log(5e-324), math_log(1.0000001))
 print(math_log2(8.0), math_log2(10.0), math_log10(1000.0), math_log10(2.0), math_log10(1e-5))

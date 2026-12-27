@@ -11,7 +11,7 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-COMPILER = Path(os.environ.get("MDCODE_COMPILER", ROOT / "algodown/build/algodown")).resolve()
+COMPILER = Path(os.environ.get("ALGODOWN_COMPILER", ROOT / "algodown/build/algodown")).resolve()
 SCHEMAS = ROOT / "algodown/schema"
 GALLERY = (ROOT / "docs/diagnostics.md").read_text(encoding="utf-8")
 CASES = {
@@ -130,12 +130,13 @@ def other_cases(work, validators):
     # Exercise other categories, Unicode ranges, multi-error ordering and usage.
     main = "---\nproject: test\n{meta}---\n\n## Main\n\n"
     step = "1. Print 42.\n"
-    fence = "```mdcode\n{}\n```\n"
+    fence = "```algodown\n{}\n```\n"
     tests = [
         ("missing", None, ["MDC1001"]),
         ("bytes", b"\xff\n", ["MDC1002"]),
         ("duplicate", main.format(meta="algodown: 0.1\nalgodown: 0.1\n") + step, ["MDC1100"]),
-        ("both names", main.format(meta="mdcode: 0.1\nalgodown: 0.1\n") + step, ["MDC1100"]),
+        ("old key", main.format(meta="mdcode: 0.1\n") + step, ["MDC1102"]),
+        ("old fence", main.format(meta="") + "```mdcode\nprint(2)\n```\n", ["MDC1104"]),
         ("project", main.format(meta="").replace("test", "Invalid") + step, ["MDC1101"]),
         ("multiple", main.format(meta="algodown: 99.0\nprofile: quick\n") + step, ["MDC1102", "MDC1103"]),
         ("type", main.format(meta="") + fence.format("print(len(1))"), ["MDC2000"]),
@@ -196,7 +197,7 @@ def main():
             Draft202012Validator.check_schema(spec)
             validators[version] = Draft202012Validator(spec)
     registered = contract()
-    with tempfile.TemporaryDirectory(prefix="mdcode diagnostics ") as tmp:
+    with tempfile.TemporaryDirectory(prefix="algodown diagnostics ") as tmp:
         work = Path(tmp)
         sample = gallery(work, validators)
         seen = other_cases(work, validators) | set(CASES.values())

@@ -14,8 +14,6 @@ both rows of the input table. Use the exact profile and a CPU pack.
 
 Use `algodown/build/algodown` in place of `algodown` when running from the repository root. The [compiler
 guide](../algodown/README.md#commands) describes each command, and the [diagnostic gallery](diagnostics.md) shows its errors.
-`mdcode`, `mdc` and `md` are [other names](../algodown/README.md#other-names) for `algodown`. In scripts, use `algodown`:
-some shells already use `md` to make a folder.
 
 ```text
 algodown check [--json|--json=v2] SPEC [--target ID] [--profile exact|fast]
@@ -111,7 +109,7 @@ For this spec, `algodown/build/algodown run spec.md --target c -o algodown/build
 also builds and executes the program. A scalar-generator spec needs
 `build -o DIRECTORY` and a separate target-toolchain command.
 
-Fenced `mdcode` blocks can express the same program. See the side-by-side
+Fenced `algodown` blocks can express the same program. See the side-by-side
 syntax in the [language](language.md#steps) page.
 
 ## Port an existing program

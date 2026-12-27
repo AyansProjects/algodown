@@ -11,7 +11,7 @@ import tempfile
 from threading import Thread
 
 root = Path(__file__).resolve().parents[2]
-compiler = Path(os.environ.get("MDCODE_COMPILER", root / "algodown/build/algodown")).resolve()
+compiler = Path(os.environ.get("ALGODOWN_COMPILER", root / "algodown/build/algodown")).resolve()
 sorting = (root / "docs/examples/algorithms/02_sorting.md").read_text()
 answer = sorting.split("## Output")[1].split("```text\n")[1].split("```")[0]
 
@@ -47,9 +47,9 @@ def check_esp(work, folder):
     main = folder / "esp32/main"
     assert "project(sorting)" in (folder / "esp32/CMakeLists.txt").read_text()
     config = (main / "CMakeLists.txt").read_text()
-    assert "-Dmain=mdcode_main" in config and "app_main.c" in config
+    assert "-Dmain=algodown_main" in config and "app_main.c" in config
     (work / "driver.c").write_text("void app_main(void);\nint main(void) { app_main(); return 0; }\n")
-    run("cc", "-std=c11", "-fwrapv", "-ffp-contract=off", "-Dmain=mdcode_main", "-c",
+    run("cc", "-std=c11", "-fwrapv", "-ffp-contract=off", "-Dmain=algodown_main", "-c",
         folder / "sorting.c", folder / "mdc.c", cwd=work)
     run("cc", "sorting.o", "mdc.o", main / "app_main.c", "driver.c", "-lm", "-o", "host", cwd=work)
     assert run(work / "host") == answer
@@ -75,12 +75,12 @@ def check_job(folder):
         volume, = pod["volumes"]
         assert mount["readOnly"] and mount["mountPath"] == "/data" and mount["name"] == volume["name"]
         assert volume["configMap"]["name"] == job_data["metadata"]["name"] + "-inputs"
-    if os.environ.get("MDCODE_JOB_SCHEMA"):
-        assert Path(os.environ["MDCODE_JOB_SCHEMA"]).is_file()
+    if os.environ.get("ALGODOWN_JOB_SCHEMA"):
+        assert Path(os.environ["ALGODOWN_JOB_SCHEMA"]).is_file()
         print(run("kubeconform", "-strict", "-summary", "-schema-location",
-                  os.environ["MDCODE_JOB_SCHEMA"], job).strip())
+                  os.environ["ALGODOWN_JOB_SCHEMA"], job).strip())
     else:
-        print("Job schema check skipped. Set MDCODE_JOB_SCHEMA to a local schema file.")
+        print("Job schema check skipped. Set ALGODOWN_JOB_SCHEMA to a local schema file.")
 
 
 def check(work):
@@ -143,5 +143,5 @@ def check(work):
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory(prefix="mdcode platforms ") as temp:
+    with tempfile.TemporaryDirectory(prefix="algodown platforms ") as temp:
         check(Path(temp))

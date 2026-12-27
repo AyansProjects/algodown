@@ -32,7 +32,7 @@ CC = os.environ.get("CC", "cc")
 PYTHON = Path(sys.executable).name
 ENV = dict(os.environ, LC_ALL="C", OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1",
            VECLIB_MAXIMUM_THREADS="1", PYTHONDONTWRITEBYTECODE="1")
-for key in ("MDCODE_PACK_DIR", "MDCODE_EXTERNAL_PACK_DIR"):
+for key in ("ALGODOWN_PACK_DIR", "ALGODOWN_EXTERNAL_PACK_DIR"):
     ENV.pop(key, None)
 
 
@@ -214,7 +214,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, default=DATA / "results.json")
     options = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="mdcode E2 ") as folder:
+    with tempfile.TemporaryDirectory(prefix="algodown E2 ") as folder:
         report = verify(Path(folder))
     encoded = json.dumps(report, indent=2, allow_nan=False) + "\n"
     options.evidence.parent.mkdir(parents=True, exist_ok=True)

@@ -3,10 +3,10 @@
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 cd "$root"
-compiler=${MDCODE_COMPILER:-"$root/algodown/build/algodown"}
+compiler=${ALGODOWN_COMPILER:-"$root/algodown/build/algodown"}
 case "$compiler" in /*) ;; *) compiler=$root/$compiler ;; esac
 doc=docs/english-grammar.md
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-english.XXXXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-english.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 
 productions() {
@@ -32,9 +32,9 @@ reviewed() {
         exit 1
     fi
 }
-reviewed algodown/core/english.c '908570245 110869'
+reviewed algodown/core/english.c '2469376466 110872'
 reviewed algodown/core/mathtex.c '1662000165 13752'
-reviewed algodown/core/frontend.c '804134624 122420'
+reviewed algodown/core/frontend.c '3186999889 123038'
 echo 'English productions match the schema and reviewed parser revisions.'
 
 # Extract the literal examples from the guide, preserving all line breaks.
@@ -43,7 +43,7 @@ awk -v dir="$work" '
         if ($0 == closemark) { close(file); file=""; next }
         print > file; next
     }
-    /^````mdcode$/ {
+    /^````algodown$/ {
         file=dir "/example" ++examples ".md"; closemark="````"; next
     }
     /^```scalar$/ { file=dir "/legacy.md"; closemark="```"; next }

@@ -111,7 +111,7 @@ def hashes(folder):
 
 def run(args, cwd=ROOT):
     env = dict(os.environ, GOPROXY="off", GOTOOLCHAIN="local", GOTELEMETRY="off", LC_ALL="C")
-    for key in ("MDCODE_PACK_DIR", "MDCODE_EXTERNAL_PACK_DIR"):
+    for key in ("ALGODOWN_PACK_DIR", "ALGODOWN_EXTERNAL_PACK_DIR"):
         env.pop(key, None)
     print("$", shlex.join(map(str, args)), flush=True)
     start = perf_counter()
@@ -205,7 +205,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, default=DATA / "results.json")
     options = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="mdcode E3 ") as folder:
+    with tempfile.TemporaryDirectory(prefix="algodown E3 ") as folder:
         report = verify(Path(folder))
     encoded = json.dumps(report, indent=2, allow_nan=False) + "\n"
     options.evidence.parent.mkdir(parents=True, exist_ok=True)

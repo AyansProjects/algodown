@@ -1,5 +1,5 @@
-#ifndef MDCODE_NATIVE_HOST_H
-#define MDCODE_NATIVE_HOST_H
+#ifndef ALGODOWN_NATIVE_HOST_H
+#define ALGODOWN_NATIVE_HOST_H
 
 #include "generator.h"
 #include <stdio.h>

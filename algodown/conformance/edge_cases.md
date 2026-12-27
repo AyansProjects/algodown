@@ -10,7 +10,7 @@ project: edge_cases
 
 ## Interface: Source[T]
 
-```mdcode
+```algodown
 def next_value(self) -> T:
     ...
 ```
@@ -22,7 +22,7 @@ def next_value(self) -> T:
 | items | list[T] | []      |
 | n     | int     | 0       |
 
-```mdcode
+```algodown
 def next_value(self) -> T:
     self.n += 1
     return self.items[self.n - 1]
@@ -34,7 +34,7 @@ def next_value(self) -> T:
 |-------|---------|
 | words | list[T] |
 
-```mdcode
+```algodown
 def next_value(self) -> T:
     return self.words.pop(0)
 ```
@@ -46,7 +46,7 @@ def next_value(self) -> T:
 | x     | int  |
 | y     | int  |
 
-```mdcode
+```algodown
 @static
 def origin() -> Point:
     return Point(0, 0)
@@ -58,7 +58,7 @@ def origin() -> Point:
 |-------|------|
 | name  | str  |
 
-```mdcode
+```algodown
 @abstract
 def sound(self) -> str:
     ...
@@ -69,7 +69,7 @@ def speak(self) -> str:
 
 ## Class: Dog extends Animal
 
-```mdcode
+```algodown
 def sound(self) -> str:
     return "woof"
 ```
@@ -80,7 +80,7 @@ def sound(self) -> str:
 |-------|------|---------|
 | age   | int  | 1       | 
 
-```mdcode
+```algodown
 def sound(self) -> str:
     return "yip" + "!" * self.age
 ```
@@ -92,7 +92,7 @@ def sound(self) -> str:
 
 ## Functions
 
-```mdcode
+```algodown
 def take[T](s: Source[T], n: int) -> list[T]:
     out: list[T] = []
     for i in range(n):
@@ -149,7 +149,7 @@ def label(p: Point | None) -> str:
 
 ## Main
 
-```mdcode
+```algodown
 c: Counter[int] = Counter([10, 20, 30, 40])
 print(take(c, 3), take(Words(["a", "b", "c"]), 2), c.n)
 print(first_high([Level.LOW, Level.MID, Level.HIGH, Level.LOW]), Level.MID)

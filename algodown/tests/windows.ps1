@@ -2,11 +2,11 @@ param([string]$Compiler = 'cl.exe')
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$work = Join-Path ([IO.Path]::GetTempPath()) "mdcode native $([Guid]::NewGuid())"
+$work = Join-Path ([IO.Path]::GetTempPath()) "algodown native $([Guid]::NewGuid())"
 $packDir = Join-Path $work 'packs'
 $noTools = Join-Path $work 'no tools'
 $originalPath = $env:PATH
-$originalPackDir = $env:MDCODE_PACK_DIR
+$originalPackDir = $env:ALGODOWN_PACK_DIR
 
 function Invoke-Checked {
     param([string]$Tool, [string[]]$ToolArguments)
@@ -37,10 +37,9 @@ try {
     $output = Join-Path $work 'generated output\résumé\c'
 
     $env:PATH = $noTools
-    $env:MDCODE_PACK_DIR = ''
+    $env:ALGODOWN_PACK_DIR = ''
     Invoke-Checked $exe @('check', $spec)
-    foreach ($name in 'mdcode.exe', 'mdc.exe', 'md.exe') { Invoke-Checked (Join-Path $work $name) @('check', $spec) }
-    foreach ($ending in '.mdcode', '.mdc', '.txt', '') {
+    foreach ($ending in '.algo', '.mdc', '.txt', '') {
         $named = Join-Path $work "résumé$ending"
         Copy-Item -LiteralPath $spec -Destination $named
         Invoke-Checked $exe @('check', $named)
@@ -51,7 +50,7 @@ try {
     Invoke-Checked $exe @('check', $marked)
     $env:PATH = $originalPath
     & "$root\algodown\build.ps1" -Component generators -Destination $packDir -Compiler $Compiler -Targets c
-    Remove-Item Env:MDCODE_PACK_DIR -ErrorAction SilentlyContinue
+    Remove-Item Env:ALGODOWN_PACK_DIR -ErrorAction SilentlyContinue
     $env:PATH = $noTools
     Invoke-Checked $exe @('build', $spec, '--target', 'c', '-o', $output)
     Invoke-Checked $exe @('build', $spec, '--target', 'c', '-o', $output)
@@ -84,7 +83,7 @@ try {
     New-Item -ItemType Junction -Path "$native\inside" -Target "$native\lib" | Out-Null
     New-Item -ItemType Junction -Path "$work\linked folder" -Target $native | Out-Null
     foreach ($case in @(@('lib', 0), @('inside', 0), @('folder', 1))) {
-        $lines = @('---', 'project: linked', 'language: c', '---', '', '## Native: twice', '', '```mdcode',
+        $lines = @('---', 'project: linked', 'language: c', '---', '', '## Native: twice', '', '```algodown',
             'def twice(x: int) -> int: ...', '```', '', "- c: ``$($case[0])/real.c``", '', '## Main', '', '1. Print `twice(21)`.')
         [IO.File]::WriteAllText("$native\spec.md", ($lines -join "`n") + "`n")
         foreach ($folder in @($native, "$work\linked folder")) {
@@ -115,7 +114,7 @@ try {
         (Get-FileHash -LiteralPath "$imported\original\source é.py").Hash) {
         throw 'Python import did not preserve the source bytes.'
     }
-    Invoke-Checked $exe @('build', "$imported\specs\source é.mdcode", '--target', 'c', '-o', "$imported\c")
+    Invoke-Checked $exe @('build', "$imported\specs\source é.md", '--target', 'c', '-o', "$imported\c")
     $env:PATH = $originalPath
     Invoke-Checked $Compiler (@('/Fe:imported.exe') + (Get-CProgram "$imported\c" 'py_source___'))
     if ((Invoke-Checked (Join-Path $work 'imported.exe') @()) -cne '42') {
@@ -125,7 +124,7 @@ try {
     # The C backend's programs, built by `algodown run`, against the outputs conformance.sh checks on
     # POSIX: the conformance fixtures (with their arguments, input and expected error), the CPU fixtures and the
     # semantics fixture. A line end the program writes as \r\n counts as \n, as in `algodown test`.
-    $env:MDCODE_PACK_DIR = $packDir
+    $env:ALGODOWN_PACK_DIR = $packDir
     function Invoke-Program([string]$File, [string[]]$Arguments, [string]$InputPath) {
         $info = [Diagnostics.ProcessStartInfo]::new($File)
         foreach ($argument in $Arguments) { $info.ArgumentList.Add($argument) }
@@ -186,16 +185,16 @@ try {
     $env:PATH = $originalPath
     $semantics = Join-Path $work 'behavior.md'
     $lines = Get-Content -LiteralPath "$root\docs\semantics.md" -Encoding utf8
-    $start = [Array]::IndexOf($lines, '````mdcode') + 1
+    $start = [Array]::IndexOf($lines, '````algodown') + 1
     $end = [Array]::IndexOf($lines, '````', $start)
     [IO.File]::WriteAllText($semantics, (($lines[$start..($end - 1)]) -join "`n") + "`n")
     Invoke-Checked $exe @('test', $semantics, '--target', 'c', '-o', (Join-Path $work 'semantics'))
-    Remove-Item Env:MDCODE_PACK_DIR -ErrorAction SilentlyContinue
+    Remove-Item Env:ALGODOWN_PACK_DIR -ErrorAction SilentlyContinue
 
     # Every generator builds with MSVC's warnings as errors, loads as a DLL and emits a program.
     $targets = Get-Content -LiteralPath "$root\algodown\built-targets.txt"
     & "$root\algodown\build.ps1" -Component generators -Destination $packDir -Compiler $Compiler -Targets $targets
-    $env:MDCODE_PACK_DIR = $packDir
+    $env:ALGODOWN_PACK_DIR = $packDir
     $dxc = Get-ChildItem -Path "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\$($env:PROCESSOR_ARCHITECTURE.ToLowerInvariant() -replace 'amd64', 'x64')\dxc.exe" -ErrorAction SilentlyContinue |
         Sort-Object FullName | Select-Object -Last 1 -ExpandProperty FullName
     if (-not $dxc) { throw 'dxc was not found in the Windows SDK.' }
@@ -268,12 +267,12 @@ try {
             throw "Unexpected result from the C++ program built by algodown run (exit $($result.Code)): $($result.Out)$($result.Err)"
         }
     }
-    Remove-Item Env:MDCODE_PACK_DIR -ErrorAction SilentlyContinue
+    Remove-Item Env:ALGODOWN_PACK_DIR -ErrorAction SilentlyContinue
     Write-Output "Native Windows build, check, C and C++ fixtures and $($targets.Count) generators passed."
 }
 finally {
     $env:PATH = $originalPath
-    $env:MDCODE_PACK_DIR = $originalPackDir
+    $env:ALGODOWN_PACK_DIR = $originalPackDir
     Pop-Location
     # A program that has just exited can stay locked for a moment (an antivirus scan, or x64 emulation on arm64).
     for ($attempt = 1; ; ++$attempt) {

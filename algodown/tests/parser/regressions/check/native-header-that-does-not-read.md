@@ -4,22 +4,22 @@ project: api_call
 
 # Calling a web API
 
-mdcode has no network library of its own yet, so the HTTP request is a `## Native:` section: a function
-declared in mdcode and implemented in Python, here with the standard library's `urllib`. Everything else (what
-to ask for, how to read the answer, the report) is mdcode and could build in any language that gets an
+algodown has no network library of its own yet, so the HTTP request is a `## Native:` section: a function
+declared in algodown and implemented in Python, here with the standard library's `urllib`. Everything else (what
+to ask for, how to read the answer, the report) is algodown and could build in any language that gets an
 implementation of `get_json_fields`.
 
 This is the usual shape of a program that talks to the outside world: a thin native layer for the I/O, and the
-logic in mdcode where it is typed, readable and portable. Running the program
+logic in algodown where it is typed, readable and portable. Running the program
 needs the Python pack, a Python interpreter, and internet access.
 
 ```bash
-mdcode run docs/examples/11_api_call.md --target python -o mdcode/build/examples/api-call
+algodown run docs/examples/11_api_call.md --target python -o algodown/build/examples/api-call
 ```
 
 ## Native: httpüõ¹štch a JSON object over HTTPS and return the requested fields as text (missing fields come back empty).
 
-```mdcode
+```algodown
 def get_json_fields(url: str, keys: list[str]) -> dict[str, str]: ...
 ```
 
@@ -28,7 +28,7 @@ import json
 import urllib.request
 
 def get_json_fields(url, keys):
-    request = urllib.request.Request(url, headers={"User-Agent": "mdcode-example",
+    request = urllib.request.Request(url, headers={"User-Agent": "algodown-example",
                                                    "Accept": "application/json"})
     with urllib.request.urlopen(request, timeout=20) as response:
         data = json.load(response)
@@ -46,7 +46,7 @@ def get_json_fields(url, keys):
 
 ## Functions
 
-```mdcode
+```algodown
 def fetch_repo(owner: str, name: str) -> Repo:
     fields = get_json_fields(f"https://api.github.com/repos/{owner}/{name}",
                              ["full_name", "stargazers_count", "forks_count", "language"])
@@ -63,7 +63,7 @@ def popularity(r: Repo) -> str:
 
 ## Main
 
-```mdcode
+```algodown
 for owner, name in [("python", "cpython"), ("rust-lang", "rust")]:
     repo = fetch_repo(owner, name)
     prif(3)

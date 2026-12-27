@@ -1,7 +1,7 @@
 # The Algodown language
 
 A spec is a UTF-8 Markdown file. Prose explains the program, headings name its parts, and numbered English steps
-or fenced `mdcode` blocks say what it does. Numbered English steps are a fixed grammar written in English form.
+or fenced `algodown` blocks say what it does. Numbered English steps are a fixed grammar written in English form.
 Open-ended English is rejected.
 
 This page is the working reference. The exact rules are in the [English grammar](english-grammar.md), the
@@ -55,8 +55,8 @@ uncaught `Error` in Main prints `error: message` to standard error and exits wit
 
 ### Source compatibility
 
-The current source format is `algodown: 0.1`. Omitting the key selects 0.1. The older name, `mdcode: 0.1`, means the
-same. The compiler rejects repeated or unsupported versions on the declaration line. The `version` key belongs to your
+The current source format is `algodown: 0.1`. Omitting the key selects 0.1. The
+compiler rejects repeated or unsupported versions on the declaration line. The `version` key belongs to your
 project. To pin a spec, save its expected output, add `algodown: 0.1` to the front matter and run `algodown check` and
 `algodown test`. Alpha releases may break compatibility.
 
@@ -195,7 +195,7 @@ Parentheses group: `table from text to (list of numbers)`. Field tables accept b
 | _history | list[float] | []      |          |
 ````
 
-followed by a ` ```mdcode ` block of methods. The header can carry type parameters (`Box[T]`), one base class
+followed by an ` ```algodown ` block of methods. The header can carry type parameters (`Box[T]`), one base class
 (`extends`) and interfaces (`implements`).
 
 - **Fields**: the table's `field` (or `name`) and `type` columns are required; `default` is a literal or a
@@ -223,11 +223,11 @@ extended. It can implement interfaces. Use records for points, money, keys and r
 
 ### Interfaces
 
-Method signatures only, written as `def name(self, x: int) -> str: ...` in a ` ```mdcode ` block or as list
+Method signatures only, written as `def name(self, x: int) -> str: ...` in an ` ```algodown ` block or as list
 items `- name(x: int) -> str` (where `self` is implied). An interface can `extend` other interfaces.
 Classes and records implement it, and a value of the class can be used wherever the interface is expected.
 
-````mdcode
+````algodown
 ---
 project: interfaces
 ---
@@ -247,7 +247,7 @@ project: interfaces
 | title | str   |
 | unit  | float |
 
-```mdcode
+```algodown
 def name(self) -> str:
     return self.title
 
@@ -257,14 +257,14 @@ def price(self, qty: int) -> float:
 
 ## Functions
 
-```mdcode
+```algodown
 def quote(p: Priced, qty: int) -> str:
     return f"{qty} x {p.name()} = {p.price(qty):.2f}"
 ```
 
 ## Main
 
-```mdcode
+```algodown
 print(quote(Item("pen", 1.25), 4))
 ```
 ````
@@ -305,7 +305,7 @@ and any call (of a function, method, static method or constructor) can name its 
   different orders);
 - built-ins (`print`, `round`, `sorted`, ...) take positional arguments only.
 
-````mdcode
+````algodown
 ---
 project: defaults
 ---
@@ -325,14 +325,14 @@ project: defaults
 
 ## Functions
 
-```mdcode
+```algodown
 def area(w: float, h: float = 1.0, unit: str = "m2") -> str:
     return f"{w * h} {unit}"
 ```
 
 ## Main
 
-```mdcode
+```algodown
 print(area(2.0), area(2.0, 3.0), area(2.0, unit="ft2"), area(h=4.0, w=1.5))
 b = Box("crate", mode=Mode.FAST)
 print(b.scale, b.mode, Box(label="tin", scale=0.5).scale)
@@ -358,7 +358,7 @@ Names are `UPPER_CASE`; values are literals or built from other constants.
 ### Native code
 
 Functions written directly in a target language: an old library you aren't converting yet, a hand-tuned
-routine, or code the importer couldn't translate. The mdcode block declares them (`...` for a body); the
+routine, or code the importer couldn't translate. The algodown block declares them (`...` for a body); the
 other blocks, tagged with a language, implement them; list items link files instead.
 
 ````markdown
@@ -366,7 +366,7 @@ other blocks, tagged with a language, implement them; list items link files inst
 
 `checksum` is the version every billing system already uses.
 
-```mdcode
+```algodown
 def checksum(text: str) -> int: ...
 ```
 
@@ -407,7 +407,7 @@ Read the [security model](security-model.md) before you run someone else's nativ
 
 ## Fenced code
 
-Algodown is also a statically typed subset of Python syntax, written in ` ```mdcode ` blocks. Use one notation per
+Algodown is also a statically typed subset of Python syntax, written in ` ```algodown ` blocks. Use one notation per
 section.
 
 ### Variables
@@ -465,7 +465,7 @@ name and copy it inside the loop (`for i_i in range(3):` then `i = i_i`) if you 
 A tuple groups a few values without naming them; a set holds distinct values; a `Callable` holds a function.
 Functions are values: pass `double` where a `Callable[[int], int]` is expected, or write a lambda.
 
-````mdcode
+````algodown
 ---
 project: functional
 ---
@@ -479,7 +479,7 @@ project: functional
 
 ## Functions
 
-```mdcode
+```algodown
 def double(x: int) -> int:
     return x * 2
 
@@ -495,7 +495,7 @@ def min_max(xs: list[int]) -> tuple[int, int]:
 
 ## Main
 
-```mdcode
+```algodown
 print(apply_all([1, 2, 3], double), apply_all([1, 2, 3], adder(10)))
 low, high = min_max([4, 9, 1])
 print(low, high)
@@ -612,7 +612,7 @@ by reference and some copy them, Algodown never lets a list or dict be shared im
 - a list changed by a call can't also be read in the same statement (`print(xs, xs.pop())`);
 - `self` can't be returned, stored or passed on.
 
-````mdcode
+````algodown
 ---
 project: sharing
 ---
@@ -623,14 +623,14 @@ project: sharing
 |-------|-----------|---------|
 | items | list[str] | []      |
 
-```mdcode
+```algodown
 def add(self, item: str) -> None:
     self.items.append(item)
 ```
 
 ## Functions
 
-```mdcode
+```algodown
 def add_twice(xs: Mut[list[str]], x: str) -> None:
     xs.append(x)
     xs.append(x)
@@ -638,7 +638,7 @@ def add_twice(xs: Mut[list[str]], x: str) -> None:
 
 ## Main
 
-```mdcode
+```algodown
 a = Bag()
 b = a
 b.add("apple")
@@ -728,13 +728,13 @@ form is `parallel_sum(readings, 4)`. It needs C or C++.
 
 The pairs do not depend on the number of workers, so neither does the answer.
 [Does the order of addition matter?](examples/16_numerical_profiles.md) traces one. The default build runs serially.
-Set `MDCODE_OPENMP=1` for `run` or `test` to use an OpenMP compiler.
+Set `ALGODOWN_OPENMP=1` for `run` or `test` to use an OpenMP compiler.
 
 ### Parallel integer loops
 
 In a fenced block on C and C++, `parallel_range` splits an integer sum between threads:
 
-```mdcode
+```algodown
 total = 0
 for i in parallel_range(1, 10001, threads=4):
     total += i * i

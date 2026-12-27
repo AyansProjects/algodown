@@ -35,7 +35,6 @@ static int usage(FILE *output) {
           "       algodown targets [--require-installed]\n"
           "       algodown --help\n"
           "\n"
-          "mdcode, mdc and md are other names for algodown.\n"
           "SPEC is a Markdown file. Its name can have any ending, and .md is the usual one.\n"
           "check --json emits v1. Use --json=v2 for stable diagnostic codes and all v1 fields.\n"
           "build writes target source and creates missing output directories.\n"
@@ -248,7 +247,7 @@ static char *pack_path(const char *directory, const char *target) {
 }
 
 static char *first_party_directory(void) {
-    char *configured = md_host_environment("MDCODE_PACK_DIR");
+    char *configured = md_host_environment("ALGODOWN_PACK_DIR");
     if (configured) return configured;
     char *executable_directory = md_host_executable_directory();
     char *packs = executable_directory ? join(executable_directory, "/", "packs") : NULL;
@@ -276,7 +275,7 @@ static bool pack_present(const char *directory, const char *target) {
 static bool recognizes_target(const char *target) {
     if (md_known_target(target)) return true;
     if (!safe_target(target)) return false;
-    char *directory = md_host_environment("MDCODE_EXTERNAL_PACK_DIR");
+    char *directory = md_host_environment("ALGODOWN_EXTERNAL_PACK_DIR");
     bool recognized = pack_present(directory, target);
     free(directory);
     return recognized;
@@ -314,7 +313,7 @@ static int list_targets(bool required) {
     }
     free(directory);
     if (!required) {
-        char *external = md_host_environment("MDCODE_EXTERNAL_PACK_DIR");
+        char *external = md_host_environment("ALGODOWN_EXTERNAL_PACK_DIR");
         if (external && *external) md_host_list(external, list_external_pack, external);
         free(external);
     }
@@ -345,7 +344,7 @@ static size_t parallel_sum_line(const MdSource *source) {
 
 static bool build(const MdSource *source, const char *spec_path, const char *target, const char *directory) {
     bool first_party = md_known_target(target);
-    const char *variable = first_party ? "MDCODE_PACK_DIR" : "MDCODE_EXTERNAL_PACK_DIR";
+    const char *variable = first_party ? "ALGODOWN_PACK_DIR" : "ALGODOWN_EXTERNAL_PACK_DIR";
     char *pack_dir = first_party ? first_party_directory() : md_host_environment(variable);
     if (!pack_present(pack_dir, target)) {
         fprintf(stderr, "error: generator '%s' is not installed; set %s to the directory containing algodown-%s%s\n",
@@ -371,10 +370,10 @@ static bool build(const MdSource *source, const char *spec_path, const char *tar
     const MdGenerator *generator = load ? load() : NULL;
     size_t parallel_line = parallel_sum_line(source);
     bool ok = false;
-    if (!generator || generator->abi != MDCODE_GENERATOR_ABI || !generator->emit ||
+    if (!generator || generator->abi != ALGODOWN_GENERATOR_ABI || !generator->emit ||
         !generator->target || strcmp(generator->target, target) != 0 || !safe_extension(generator->extension)) {
         fprintf(stderr, "%s: error: incompatible generator '%s' (expected ABI %u)\n",
-                path, target, MDCODE_GENERATOR_ABI);
+                path, target, ALGODOWN_GENERATOR_ABI);
     } else if (!generator->supports_parallel_sum && parallel_line) {
         fprintf(stderr, "%s:%zu:1: error: native generator '%s' does not support parallel_range\n",
                 spec_path, parallel_line, target);
@@ -428,7 +427,7 @@ static const char *resolve_target(const char *name) {
 
 static char *driver_pack_path(const char *target) {
     bool first_party = md_known_target(target);
-    const char *variable = first_party ? "MDCODE_PACK_DIR" : "MDCODE_EXTERNAL_PACK_DIR";
+    const char *variable = first_party ? "ALGODOWN_PACK_DIR" : "ALGODOWN_EXTERNAL_PACK_DIR";
     char *pack_dir = first_party ? first_party_directory() : md_host_environment(variable);
     if (!pack_present(pack_dir, target)) {
         fprintf(stderr, "error: generator '%s' is not installed; set %s to the directory containing algodown-%s%s\n",

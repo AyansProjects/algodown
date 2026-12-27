@@ -1,7 +1,7 @@
 /* Shared helpers for the standalone generators that include this header.
  * Everything is static: each generator is built as one translation unit. */
-#ifndef MDCODE_NATIVE_GENERATOR_COMMON_H
-#define MDCODE_NATIVE_GENERATOR_COMMON_H
+#ifndef ALGODOWN_NATIVE_GENERATOR_COMMON_H
+#define ALGODOWN_NATIVE_GENERATOR_COMMON_H
 
 #include "generator.h"
 

@@ -1,10 +1,10 @@
-/* mdcode core -> Kotlin 1.9+ (JVM): `Main.kt` plus the runtime `Mdc.kt`, built with kotlinc (no Gradle). A port of the
+/* Algodown core -> Kotlin 1.9+ (JVM): `Main.kt` plus the runtime `Mdc.kt`, built with kotlinc (no Gradle). A port of the
  * reference compiler's languages/kotlin/backend.py.
  *
  * Classes are Kotlin classes (`open` when something extends them), interfaces interfaces, records data classes,
  * enums enum classes, generics generics, optionals `T?`, lists `MutableList`, dicts `MutableMap` (insertion ordered,
  * like Python's), sets `MutableSet`, function values Kotlin function types. `int` is `Long`, `float` `Double`.
- * `toString()` carries mdcode's printing format; `MdcError` is an unchecked exception. Linked .kt files compile
+ * `toString()` carries Algodown's printing format; `MdcError` is an unchecked exception. Linked .kt files compile
  * with the folder. */
 #include "../../core/dynamic.h"
 
@@ -1099,9 +1099,9 @@ static const char *const RESERVED_ENTRY[] = {"main", "run", NULL};
 static const char *const TAGS[] = {"kt", NULL};
 static const char *const COMPILED_WITH[] = {".kt", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "kotlin", "Kotlin", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "kotlin", "Kotlin", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "//", TAGS,
         RESERVED_ENTRY, NULL, COMPILED_WITH, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

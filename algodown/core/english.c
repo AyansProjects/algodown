@@ -17,7 +17,7 @@
  *        3. Set *b* to *r*.
  *     2. Return *a*.
  *
- * This file turns such a section into the same syntax tree a ```mdcode block gives, and hands it to the checker as
+ * This file turns such a section into the same syntax tree an ```algodown block gives, and hands it to the checker as
  * code whose statements sit on the lines of their steps, so every error points at the sentence it is about. The
  * checker, the IR and every language pack are unchanged.
  *

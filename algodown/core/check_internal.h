@@ -1,7 +1,7 @@
 /* Shared by check.c (driver, declarations, types, analyses), check_stmt.c (bodies and statements) and
  * check_expr.c (expressions and calls): the C port of the reference compiler's core/check.py. */
-#ifndef MDCODE_CHECK_INTERNAL_H
-#define MDCODE_CHECK_INTERNAL_H
+#ifndef ALGODOWN_CHECK_INTERNAL_H
+#define ALGODOWN_CHECK_INTERNAL_H
 
 #include "check.h"
 #include "pyast.h"

@@ -94,7 +94,7 @@ _mdc_lower() {
 # `command -p` finds the standard tools whatever PATH is. The pipes keep working after their names are removed.
 _mdc_channel() {
   local _d=${TMPDIR:-/tmp}
-  _d=${_d%/}/mdcode.$$.$RANDOM$RANDOM
+  _d=${_d%/}/algodown.$$.$RANDOM$RANDOM
   (umask 077 && command -p mkdir "$_d" && command -p mkfifo "$_d/to" "$_d/from") || return 1
   "$@" <"$_d/to" >"$_d/from" &
   exec 198>"$_d/to" 199<"$_d/from"

@@ -796,7 +796,7 @@ static bool emit(const MdProgram *program, const MdOutput *destination) {
     return ok;
 }
 
-MDCODE_GENERATOR_EXPORT const MdGenerator *MDCODE_GENERATOR_SYMBOL(void) {
-    static const MdGenerator generator = {MDCODE_GENERATOR_ABI, "mojo", ".mojo", emit, true, false};
+ALGODOWN_GENERATOR_EXPORT const MdGenerator *ALGODOWN_GENERATOR_SYMBOL(void) {
+    static const MdGenerator generator = {ALGODOWN_GENERATOR_ABI, "mojo", ".mojo", emit, true, false};
     return &generator;
 }

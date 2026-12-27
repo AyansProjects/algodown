@@ -1,4 +1,4 @@
-/* mdcode core -> Zig 0.14+: `main.zig` plus the runtime `mdc.zig`, built with `zig build-exe` and the C library
+/* Algodown core -> Zig 0.14+: `main.zig` plus the runtime `mdc.zig`, built with `zig build-exe` and the C library
  * (Zig brings its own for every target). Linked .zig files are imported; their `pub` functions are the native
  * functions. A port of the reference compiler's languages/zig; the walk itself is in walk.h, which the Mojo pack
  * shares. */
@@ -52,9 +52,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 static const char *const RESERVED_ENTRY[] = {"main", "run", NULL};
 static const char *const TAGS[] = {NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "zig", "Zig", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "zig", "Zig", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "//", TAGS,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, NULL, NULL, available, commands, NULL};
     return &backend;

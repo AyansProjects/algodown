@@ -8,7 +8,7 @@ project: floats
 
 ## Functions
 
-```mdcode
+```algodown
 def ratio(value: float, by: float) -> float:
     return value / by
 
@@ -28,7 +28,7 @@ def signed_zero(negative: bool) -> float:
 
 ## Main
 
-```mdcode
+```algodown
 amount: float = 3
 amount += 1
 print(ratio(7, 2), 0.1 + 0.2, 1.0 / 3.0, 1e21, 2.5e-7)

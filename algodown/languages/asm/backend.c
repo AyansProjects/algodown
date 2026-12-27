@@ -1,4 +1,4 @@
-/* mdcode core -> assembly for this machine. A port of the reference compiler's languages/asm/backend.py.
+/* Algodown core -> assembly for this machine. A port of the reference compiler's languages/asm/backend.py.
  *
  * The C pack writes the program in C11; the machine's C compiler turns it into assembly (`cc -S`), which is what
  * the build folder gets. So the assembly is exactly what the C target runs, for the CPU and OS that built it
@@ -169,9 +169,9 @@ static const char *const TAGS[] = {"assembly", "s", NULL};
 static const char *const NATIVE_ALSO[] = {"c", NULL};
 static const char *const COMPILED_WITH[] = {".s", ".S", ".c", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "asm", "Assembly", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "asm", "Assembly", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "//", TAGS,
         RESERVED_ENTRY, NATIVE_ALSO, COMPILED_WITH, false, emit_module, c_native_sig, NULL, available, commands,
         C_COMPILERS};

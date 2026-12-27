@@ -1,16 +1,16 @@
 #!/bin/sh
-# Usage: [MDCODE_COMPILER=...] [MDCODE_PACK_DIR=...] sh source-mapping.sh [output directory]
+# Usage: [ALGODOWN_COMPILER=...] [ALGODOWN_PACK_DIR=...] sh source-mapping.sh [output directory]
 set -eu
 tests=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 if [ "$#" = 0 ]; then
-    work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-mapping.XXXXXXXX")
+    work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-mapping.XXXXXXXX")
     trap 'rm -rf "$work"' EXIT
 else
     work=$1
     mkdir "$work"
 fi
 mkdir "$work/no-tools"
-MDCODE_COMPILER=${MDCODE_COMPILER:-$tests/../build/algodown}
+ALGODOWN_COMPILER=${ALGODOWN_COMPILER:-$tests/../build/algodown}
 cp "$tests/flow_english.md" "$work/steps café.md"
 cp "$tests/flow.md" "$work/fenced café.md"
 # Host Functions selects the scalar generator without moving any source lines.
@@ -32,7 +32,7 @@ for target in c python javascript typescript go rust matlab java; do
         name="$form café.md"
         dir="$work/$target/$form"
         for run in first repeat; do
-            PATH="$work/no-tools" "$MDCODE_COMPILER" build "$work/$name" --target "$target" -o "$dir/$run"
+            PATH="$work/no-tools" "$ALGODOWN_COMPILER" build "$work/$name" --target "$target" -o "$dir/$run"
         done
         diff -r "$dir/first" "$dir/repeat"
         source=
@@ -66,7 +66,7 @@ name="parallel café.md"
 mark=//
 sed '11G' "$tests/parallel.md" > "$work/$name"
 for run in first repeat; do
-    PATH="$work/no-tools" "$MDCODE_COMPILER" build "$work/$name" --target c -o "$work/parallel/$run"
+    PATH="$work/no-tools" "$ALGODOWN_COMPILER" build "$work/$name" --target c -o "$work/parallel/$run"
 done
 diff -r "$work/parallel/first" "$work/parallel/repeat"
 source="$work/parallel/first/parallel.c"

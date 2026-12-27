@@ -1,4 +1,4 @@
-/* mdcode core -> Ruby 3.2+: a port of the reference compiler's languages/ruby/backend.py.
+/* Algodown core -> Ruby 3.2+: a port of the reference compiler's languages/ruby/backend.py.
  *
  * `int` is an Integer (exact and unbounded, like Python), `float` a Float, lists Arrays, dicts Hashes (insertion
  * ordered), sets Sets, `None` nil. Classes are Ruby classes with `attr_accessor` fields, interfaces are duck
@@ -614,9 +614,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 static const char *const TAGS[] = {"rb", NULL};
 static const char *const RESERVED_ENTRY[] = {"main", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "ruby", "Ruby", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "ruby", "Ruby", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "#", TAGS,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

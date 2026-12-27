@@ -1,4 +1,4 @@
-/* mdcode core -> Rust (2021 edition, std only): main.rs plus the runtime module mdc.rs, built with rustc alone (no
+/* Algodown core -> Rust (2021 edition, std only): main.rs plus the runtime module mdc.rs, built with rustc alone (no
  * Cargo, no crates). A port of the reference compiler's languages/rust/backend.py.
  *
  * How the object model maps:
@@ -1933,7 +1933,7 @@ static void write_library(Dyn *d, const MdFiles *out) {
     dyn_runtime_file(out, md_runtime_files, MD_RUNTIME_FILE_COUNT, "mdc.rs");
 }
 
-MDCODE_GENERATOR_EXPORT bool MDCODE_LIBRARY_SYMBOL(const IrModule *m, const char *spec_name, const MdFiles *out) {
+ALGODOWN_GENERATOR_EXPORT bool ALGODOWN_LIBRARY_SYMBOL(const IrModule *m, const char *spec_name, const MdFiles *out) {
     return dyn_emit(m, spec_name, out, setup, write_library);
 }
 
@@ -1976,9 +1976,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 static const char *const RESERVED_ENTRY[] = {"main", "run", NULL};
 static const char *const TAGS[] = {"rs", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "rust", "Rust", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "rust", "Rust", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "//", TAGS,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

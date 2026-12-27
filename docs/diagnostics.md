@@ -335,7 +335,7 @@ project: syntax
 
 ## Main
 
-```mdcode
+```algodown
 print(1 + )
 ```
 ````
@@ -347,7 +347,7 @@ algodown check --json=v2 syntax.md
 **Exact stdout**
 
 ```json
-{"version":2,"diagnostics":[{"code":"MDC1300","file":"syntax.md","line":8,"col_start":1,"col_end":2,"severity":"error","message":"syntax error: invalid syntax","hint":"mdcode blocks use Python syntax with type annotations","edits":[]}]}
+{"version":2,"diagnostics":[{"code":"MDC1300","file":"syntax.md","line":8,"col_start":1,"col_end":2,"severity":"error","message":"syntax error: invalid syntax","hint":"algodown blocks use Python syntax with type annotations","edits":[]}]}
 ```
 
 **Correction**
@@ -361,7 +361,7 @@ project: syntax
 
 ## Main
 
-```mdcode
+```algodown
 print(1 + 2)
 ```
 ````
@@ -379,7 +379,7 @@ project: fence
 
 ## Main
 
-```weft
+```mdcode
 print(2)
 ```
 ````
@@ -391,12 +391,12 @@ algodown check --json=v2 fence.md
 **Exact stdout**
 
 ```json
-{"version":2,"diagnostics":[{"code":"MDC1104","file":"fence.md","line":7,"col_start":1,"col_end":2,"severity":"error","message":"```weft is the old tag of code blocks","hint":"write ```mdcode","edits":[]}]}
+{"version":2,"diagnostics":[{"code":"MDC1104","file":"fence.md","line":7,"col_start":1,"col_end":2,"severity":"error","message":"```mdcode is the old tag of code blocks","hint":"write ```algodown","edits":[]}]}
 ```
 
 **Correction**
 
-Label the executable block with `mdcode`.
+Label the executable block with `algodown`.
 
 ````markdown
 ---
@@ -405,7 +405,7 @@ project: fence
 
 ## Main
 
-```mdcode
+```algodown
 print(2)
 ```
 ````

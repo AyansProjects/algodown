@@ -4,23 +4,23 @@
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 cd "$root"
-compiler=${MDCODE_COMPILER:-algodown/build/algodown}
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode tensors Å.XXXXXXXX")
+compiler=${ALGODOWN_COMPILER:-algodown/build/algodown}
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown tensors Å.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/empty"
 demo=docs/examples/17_deliveries.md
 bad="$work/invalid.md"
 if [ "${1:-}" = --all ]; then
     set -- $(sh algodown/build.sh targets | grep -vE '^(glsl|hlsl)$')
-    if [ -n "${MDCODE_TEST_MOJO:-}" ]; then
-        PATH="$(dirname "$MDCODE_TEST_MOJO"):$PATH"
+    if [ -n "${ALGODOWN_TEST_MOJO:-}" ]; then
+        PATH="$(dirname "$ALGODOWN_TEST_MOJO"):$PATH"
         export PATH
     fi
 fi
 if [ "$#" = 0 ]; then set -- c; fi
 
 check() {
-    PATH="$work/empty" MDCODE_PACK_DIR="$work/empty" "$compiler" check "$@"
+    PATH="$work/empty" ALGODOWN_PACK_DIR="$work/empty" "$compiler" check "$@"
 }
 check "$demo"
 check algodown/core/runtime/tensors.md
@@ -52,7 +52,7 @@ for target in glsl hlsl; do reject "$line" 'unavailable on shader targets' --tar
 reject "$line" 'need the exact profile' --target c --profile fast
 
 program() {
-    printf '%s\n' '---' 'project: invalid' '---' '' '## Main' '' '```mdcode' "$@" '```' > "$bad"
+    printf '%s\n' '---' 'project: invalid' '---' '' '## Main' '' '```algodown' "$@" '```' > "$bad"
 }
 invalid() {
     program "print($1)"
@@ -80,7 +80,7 @@ project: identity
 
 ## Functions
 
-```mdcode
+```algodown
 def unchanged(x: Vector[n]) -> Vector[n]:
     return x
 ```

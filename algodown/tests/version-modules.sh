@@ -5,12 +5,12 @@
 # it and runs a program with TOOL. Modules that are not newer than TOOL must run, oldest first by number and not by
 # name (1.2 before 1.10), and one for a later version must not. Nothing but the added files differs from the project.
 set -eu
-unset MDCODE_PACK_DIR MDCODE_EXTERNAL_PACK_DIR   # the packs built here are the ones to test
+unset ALGODOWN_PACK_DIR ALGODOWN_EXTERNAL_PACK_DIR   # the packs built here are the ones to test
 
 target=$1
 tool=$2
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-modules.XXXXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-modules.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 
 copy="$work/café copy"
@@ -75,14 +75,14 @@ project: modules
 
 ## Functions
 
-```mdcode
+```algodown
 def show(xs: list[str]) -> None:
     print(xs)
 ```
 
 ## Main
 
-```mdcode
+```algodown
 show(["a"])
 ```
 SPEC

@@ -571,7 +571,7 @@ bool kit_range_wraps(const IrNode *s) {
 
 /* ------------------------------------------------------------------------------------------------ evaluation order */
 
-/* mdcode evaluates operands and arguments from left to right, once each (docs/semantics.md). Where a target leaves
+/* Algodown evaluates operands and arguments from left to right, once each (docs/semantics.md). Where a target leaves
  * that order open (C's call arguments and most operators), a generator stores the operands that must come first in
  * temporaries. kit_fx says which: what evaluating an expression can do that its place in the order could show.
  * IR_RAW counts as nothing: a generator writes it for such a temporary. */

@@ -9,7 +9,7 @@ constants `0.0` and `-0.0`, and a language that works out floats holding whole n
 
 ## Functions
 
-```mdcode
+```algodown
 def multiply_add(a: float, b: float, c: float) -> float:
     return a * b + c
 
@@ -33,7 +33,7 @@ def horner(x: float) -> float:
 
 ## Main
 
-```mdcode
+```algodown
 zero = 0.0
 print(multiply_add(0.1, 10.0, -1.0), multiply_add(1.0 / 3.0, 3.0, -1.0))
 print(product_error(0.1, 0.1), product_error(1.0 / 3.0, 3.0))

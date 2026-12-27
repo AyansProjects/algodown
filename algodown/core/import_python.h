@@ -1,5 +1,5 @@
-#ifndef MDCODE_IMPORT_PYTHON_H
-#define MDCODE_IMPORT_PYTHON_H
+#ifndef ALGODOWN_IMPORT_PYTHON_H
+#define ALGODOWN_IMPORT_PYTHON_H
 
 #include "pyast.h"
 

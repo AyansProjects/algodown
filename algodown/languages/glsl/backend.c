@@ -1,4 +1,4 @@
-/* mdcode core -> GLSL 4.50: the program's number functions as a shader library (`<name>.glsl`), checked by
+/* Algodown core -> GLSL 4.50: the program's number functions as a shader library (`<name>.glsl`), checked by
  * compiling `<name>.comp` (a compute shader that includes it) with glslangValidator. `## Main` runs on the CPU in
  * C (see gpu.c). A port of the reference compiler's languages/glsl/backend.py. */
 #define LANGUAGE "GLSL"
@@ -49,9 +49,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 
 static const char *const TAGS[] = {"comp", "vert", "frag", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "glsl", "GLSL", "0.1.0", GPU_FEATURES, "//", TAGS, RESERVED_ENTRY, NULL, NULL, false,
+        ALGODOWN_BACKEND_ABI, "glsl", "GLSL", "0.1.0", GPU_FEATURES, "//", TAGS, RESERVED_ENTRY, NULL, NULL, false,
         emit_module, gpu_native_sig, rejects, available, commands, NULL};
     return &backend;
 }

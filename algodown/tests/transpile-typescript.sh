@@ -10,7 +10,7 @@ generated=$1
 output=$2
 modules=$3/node_modules
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
-node=${MDCODE_TEST_NODE:-node}
+node=${ALGODOWN_TEST_NODE:-node}
 
 for program in "$generated/typescript"/*; do
     if [ ! -d "$program" ]; then continue; fi

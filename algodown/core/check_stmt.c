@@ -641,7 +641,7 @@ static IrNode *stmt(Checker *C, const PyNode *n, Scope *scope) {
     case PY_FunctionDef: case PY_ClassDef:
         cerr(C, ln, "define it in its own section", n, "nested definitions are not supported");
     case PY_Import: case PY_ImportFrom:
-        cerr(C, ln, "everything defined in the spec is visible", n, "imports are not needed in mdcode blocks");
+        cerr(C, ln, "everything defined in the spec is visible", n, "imports are not needed in algodown blocks");
     case PY_With: cerr(C, ln, NULL, n, "`with` is not supported");
     case PY_Global: cerr(C, ln, NULL, n, "`global` is not supported");
     case PY_Nonlocal: cerr(C, ln, NULL, n, "`nonlocal` is not supported");

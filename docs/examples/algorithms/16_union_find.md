@@ -15,7 +15,7 @@ uses it to build a minimum spanning tree.
 | parent | list[int] | []      |
 | size   | list[int] | []      |
 
-```mdcode
+```algodown
 @static
 def of(n: int) -> DisjointSet:
     return DisjointSet([i for i in range(n)], [1 for _ in range(n)])
@@ -61,7 +61,7 @@ def connected(self, a: int, b: int) -> bool:
 Take edges from cheapest to dearest; keep an edge if it joins two different groups (otherwise it would close
 a cycle). `O(E log E)`.
 
-```mdcode
+```algodown
 def kruskal(n: int, edges: list[Edge]) -> list[Edge]:
     groups = DisjointSet.of(n)
     tree: list[Edge] = []
@@ -73,7 +73,7 @@ def kruskal(n: int, edges: list[Edge]) -> list[Edge]:
 
 ## Function: count_groups
 
-```mdcode
+```algodown
 def count_groups(n: int, pairs: list[tuple[int, int]]) -> int:
     groups = DisjointSet.of(n)
     count = n
@@ -87,7 +87,7 @@ def count_groups(n: int, pairs: list[tuple[int, int]]) -> int:
 
 The first edge that closes a cycle: in a network, a cable you could remove.
 
-```mdcode
+```algodown
 def redundant_edge(n: int, pairs: list[tuple[int, int]]) -> tuple[int, int]:
     groups = DisjointSet.of(n)
     for a, b in pairs:
@@ -98,7 +98,7 @@ def redundant_edge(n: int, pairs: list[tuple[int, int]]) -> tuple[int, int]:
 
 ## Main
 
-```mdcode
+```algodown
 names = ["Ada", "Bo", "Cy", "Di", "Ed", "Flo"]
 friends = DisjointSet.of(6)
 friends.union(0, 1)

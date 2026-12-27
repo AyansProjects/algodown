@@ -43,8 +43,12 @@ if [ "$mode" = run ] && [ "$#" -gt 0 ]; then
     targets=$*
 fi
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-native.XXXXXXXX")
-trap 'rm -rf "$work"' EXIT
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-native.XXXXXXXX")
+# The program run_scalar is running: `set -e` stops this script when it fails, and this says which one it was.
+running=
+trap 'status=$?
+    if [ "$status" != 0 ] && [ -n "$running" ]; then printf "%s stopped with status %s\n" "$running" "$status" >&2; fi
+    rm -rf "$work"' EXIT
 compiler=$work/algodown
 packs="$work/installed packs"
 mkdir "$packs" "$work/no-tools"
@@ -52,13 +56,13 @@ artifacts=${artifacts:-"$work/generated"}
 cc=${CC:-cc}
 cxx=${CXX:-c++}
 openmp_flag=
-if [ "${MDCODE_TEST_OPENMP:-0}" = 1 ]; then openmp_flag=-fopenmp; fi
-# MDCODE_SANITIZE=address,undefined: build.sh instruments the compiler and packs, and the generated C and C++
+if [ "${ALGODOWN_TEST_OPENMP:-0}" = 1 ]; then openmp_flag=-fopenmp; fi
+# ALGODOWN_SANITIZE=address,undefined: build.sh instruments the compiler and packs, and the generated C and C++
 # programs are built the same way, so the C runtime is checked too. Leak reports are off: the compiler and the
 # C runtime are short-lived processes that leave freeing to the operating system.
 sanitize_flags=
-if [ -n "${MDCODE_SANITIZE:-}" ]; then
-    sanitize_flags="-fsanitize=$MDCODE_SANITIZE -fno-sanitize-recover=all -fno-omit-frame-pointer -g"
+if [ -n "${ALGODOWN_SANITIZE:-}" ]; then
+    sanitize_flags="-fsanitize=$ALGODOWN_SANITIZE -fno-sanitize-recover=all -fno-omit-frame-pointer -g"
     ASAN_OPTIONS=${ASAN_OPTIONS:-detect_leaks=0:abort_on_error=0}
     UBSAN_OPTIONS=${UBSAN_OPTIONS:-print_stacktrace=1}
     export ASAN_OPTIONS UBSAN_OPTIONS
@@ -75,14 +79,14 @@ if [ -n "${MDCODE_SANITIZE:-}" ]; then
 fi
 
 native() {
-    PATH="$work/no-tools" MDCODE_PACK_DIR="$packs" "$compiler" "$@"
+    PATH="$work/no-tools" ALGODOWN_PACK_DIR="$packs" "$compiler" "$@"
 }
 
 # Each program gets its own folder, $artifacts/TARGET/PROJECT: a backend writes its runtime and fixed file
 # names (main.go, Main.java, ...) beside the program.
 generate() {
     spec=$1
-    PATH="$work/no-tools" MDCODE_PACK_DIR= "$compiler" check "$spec" --profile exact
+    PATH="$work/no-tools" ALGODOWN_PACK_DIR= "$compiler" check "$spec" --profile exact
     project=$(sed -n 's/^project:[[:space:]]*//p' "$spec" | head -n 1)
     for target in ${2:-$targets}; do
         native build "$spec" --profile exact --target "$target" -o "$artifacts/$target/$project"
@@ -167,7 +171,7 @@ check_diagnostics() {
     fi
     test ! -e "$work/invalid"
 
-    if PATH="$work/no-tools" MDCODE_PACK_DIR= "$compiler" build \
+    if PATH="$work/no-tools" ALGODOWN_PACK_DIR= "$compiler" build \
         "$root/docs/examples/01_hello_world.md" --target c -o "$work/missing" > "$work/log" 2>&1; then
         echo "Expected build to require the optional C generator" >&2
         exit 1
@@ -178,14 +182,14 @@ check_diagnostics() {
     mkdir "$work/incompatible"
     cat > "$work/old-pack.c" <<'OLD_PACK'
 #include "generator.h"
-MDCODE_GENERATOR_EXPORT const MdGenerator *mdcode_generator_v8(void) {
+ALGODOWN_GENERATOR_EXPORT const MdGenerator *algodown_generator_v8(void) {
     static const MdGenerator old = {.abi = 8};
     return &old;
 }
 OLD_PACK
     "$cc" -std=c11 -pedantic -Wall -Wextra -Werror -fPIC -shared \
         -I "$root/algodown/core" "$work/old-pack.c" -o "$work/incompatible/algodown-c.so"
-    if PATH="$work/no-tools" MDCODE_PACK_DIR="$work/incompatible" "$compiler" build \
+    if PATH="$work/no-tools" ALGODOWN_PACK_DIR="$work/incompatible" "$compiler" build \
         "$root/docs/examples/01_hello_world.md" --target c -o "$work/wrong-abi" > "$work/log" 2>&1; then
         echo "Expected build to reject an incompatible generator" >&2
         exit 1
@@ -198,7 +202,7 @@ OLD_PACK
 project: shared_state
 ---
 ## Main
-```mdcode
+```algodown
 total = 0
 for i in parallel_range(10):
     total += total + i
@@ -270,9 +274,9 @@ PY
     grep -F 'retained `incompatible`: return value does not match' "$imported/import_report.md"
     grep -F 'retained `depends`: unknown function or unsupported call' "$imported/import_report.md"
     grep -F "retained \`shadowed\`: call to 'abs' depends on a retained binding" "$imported/import_report.md"
-    test ! -e "$imported/specs/broken.mdcode"
-    native check "$imported/specs/partial.mdcode"
-    native build "$imported/specs/é/program.mdcode" --target c -o "$work/python-program"
+    test ! -e "$imported/specs/broken.md"
+    native check "$imported/specs/partial.md"
+    native build "$imported/specs/é/program.md" --target c -o "$work/python-program"
     compile_c "$work/python-program" py_program "$work/translated"
     printf 'total=42\n[default]\n}\n{\n{ordered}\n' > "$work/import-expected"
     "$work/translated" > "$work/import-actual"
@@ -331,16 +335,16 @@ PY
         grep -F "retained \`$symbol\`: lookup table has a write or an escaping reference" "$result/import_report.md"
     done
     cmp "$work/lookup.py" "$result/original/lookup.py"
-    spec="$work/lookup.mdcode"
-    sed '/^## Main$/,$d' "$result/specs/lookup.mdcode" > "$spec"
-    cat >> "$spec" <<'MDCODE'
+    spec="$work/lookup.md"
+    sed '/^## Main$/,$d' "$result/specs/lookup.md" > "$spec"
+    cat >> "$spec" <<'ALGODOWN'
 ## Main
 
-```mdcode
+```algodown
 print(direct("a"), direct("missing"))
 print(from_state_for_key("a"), from_state_for_key(""), from_state_for_key("missing"))
 ```
-MDCODE
+ALGODOWN
     native build "$spec" --target c -o "$result/c"
     compile_c "$result/c" py_lookup "$result/program"
     printf 'last direct fallback\nlast empty key state fallback\n' > "$result/expected.txt"
@@ -352,14 +356,14 @@ check_python_callback_import() {
     cat > "$work/callbacks.py" <<'PY'
 from collections.abc import Callable
 
-def mdcode_dispatch_int_0(value: int) -> str:
+def algodown_dispatch_int_0(value: int) -> str:
     return f"integer: {value}"
 
 def format_float(value: float) -> str:
     return f"float: {value / 2.0}"
 
 def choose_formatter() -> Callable[[int], str]:
-    return mdcode_dispatch_int_0
+    return algodown_dispatch_int_0
 
 def apply_int(formatter: Callable[[int], str], value: int) -> str:
     return formatter(value)
@@ -373,15 +377,15 @@ PY
     result="$work/callback-import"
     native import "$work/callbacks.py" -o "$result"
     grep -F 'Top-level functions translated: 5 of 5' "$result/import_report.md"
-    spec="$result/specs/callbacks.mdcode"
+    spec="$result/specs/callbacks.md"
     native build "$spec" --target c -o "$result/generated"
     compile_c "$result/generated" py_callbacks "$result/program"
     printf 'integer: 7\nfloat: 3.5\n' > "$result/expected.txt"
     "$result/program" > "$result/actual.txt"
     diff -u "$result/expected.txt" "$result/actual.txt"
 
-    sed 's/apply_float(format_float, 7)/apply_float(choose_formatter(), 7)/' "$spec" > "$work/invalid-callback.mdcode"
-    expect_rejected "$work/invalid-callback.mdcode" 'argument type does not match the parameter type'
+    sed 's/apply_float(format_float, 7)/apply_float(choose_formatter(), 7)/' "$spec" > "$work/invalid-callback.md"
+    expect_rejected "$work/invalid-callback.md" 'argument type does not match the parameter type'
 }
 
 check_python_optional_import() {
@@ -428,49 +432,49 @@ PY
     result="$work/optional-import"
     native import "$work/optional.py" -o "$result"
     grep -F 'Top-level functions translated: 7 of 7' "$result/import_report.md"
-    spec="$result/specs/optional.mdcode"
+    spec="$result/specs/optional.md"
     native build "$spec" --target c -o "$result/generated"
     compile_c "$result/generated" py_optional "$result/program"
     printf 'True True <café 😀>\nNone -9223372036854775808 True\n-1 3 3 3 0\n' > "$result/expected.txt"
     "$result/program" > "$result/actual.txt"
     diff -u "$result/expected.txt" "$result/actual.txt"
 
-    cat > "$work/unwrap-none.mdcode" <<'SPEC'
+    cat > "$work/unwrap-none.md" <<'SPEC'
 ---
 project: unwrap_none
 ---
 ## Main
-```mdcode
+```algodown
 value: bool | None = None
 print(unwrap(value))
 ```
 SPEC
-    native build "$work/unwrap-none.mdcode" --target c -o "$result/unwrap"
+    native build "$work/unwrap-none.md" --target c -o "$result/unwrap"
     compile_c "$result/unwrap" unwrap_none "$result/failure"
     status=0
     "$result/failure" > "$work/log" 2>&1 || status=$?
     test "$status" -eq 1
     grep -F 'ValueError: cannot unwrap None' "$work/log"
 
-    cat > "$work/loop-narrowing.mdcode" <<'SPEC'
+    cat > "$work/loop-narrowing.md" <<'SPEC'
 ---
 project: loop_narrowing
 ---
 ## Main
-```mdcode
+```algodown
 value: int | None = 1
 while value > 0:
     value = None
 ```
 SPEC
-    expect_rejected "$work/loop-narrowing.mdcode" "can't order int | None and int with \`>\`"
+    expect_rejected "$work/loop-narrowing.md" "can't order int | None and int with \`>\`"
 
-    cat > "$work/english-loop-narrowing.mdcode" <<'SPEC'
+    cat > "$work/english-loop-narrowing.md" <<'SPEC'
 ---
 project: english_loop_narrowing
 ---
 ## Functions
-```mdcode
+```algodown
 def optional_number() -> int | None:
     return 1
 ```
@@ -481,7 +485,7 @@ def optional_number() -> int | None:
    1. While *current* > 0:
       1. Let *current* be nothing.
 SPEC
-    expect_rejected "$work/english-loop-narrowing.mdcode" "english-loop-narrowing.mdcode:13:4: error: can't order int | None and int with \`>\`"
+    expect_rejected "$work/english-loop-narrowing.md" "english-loop-narrowing.md:13:4: error: can't order int | None and int with \`>\`"
 }
 
 check_python_tuple_import() {
@@ -509,7 +513,7 @@ PY
     result="$work/tuple-import"
     native import "$work/tuples.py" -o "$result"
     grep -F 'Top-level functions translated: 3 of 3' "$result/import_report.md"
-    spec="$result/specs/tuples.mdcode"
+    spec="$result/specs/tuples.md"
     native build "$spec" --target c -o "$result/generated"
     compile_c "$result/generated" py_tuples "$result/program"
     cat > "$result/expected.txt" <<'OUTPUT'
@@ -524,10 +528,10 @@ OUTPUT
     "$result/program" > "$result/actual.txt"
     diff -u "$result/expected.txt" "$result/actual.txt"
 
-    sed 's/values\[1\]/values[4]/' "$spec" > "$work/tuple-index.mdcode"
-    expect_rejected "$work/tuple-index.mdcode" 'tuple index is out of range'
-    sed 's/number, flag = number_flag/number, = number_flag/' "$spec" > "$work/tuple-unpack.mdcode"
-    expect_rejected "$work/tuple-unpack.mdcode" 'unpacking needs a fixed-size tuple with the same number of items'
+    sed 's/values\[1\]/values[4]/' "$spec" > "$work/tuple-index.md"
+    expect_rejected "$work/tuple-index.md" 'tuple index is out of range'
+    sed 's/number, flag = number_flag/number, = number_flag/' "$spec" > "$work/tuple-unpack.md"
+    expect_rejected "$work/tuple-unpack.md" 'unpacking needs a fixed-size tuple with the same number of items'
 }
 
 check_python_error_import() {
@@ -597,8 +601,8 @@ PYFIX
     grep -F 'Top-level functions translated: 7 of 7' "$result/import_report.md"
     grep -F 'Files with translated Main: 1' "$result/import_report.md"
     cmp "$work/recovery.py" "$result/original/recovery.py"
-    spec="$result/specs/recovery.mdcode"
-    native check "$result/bundle.mdcode"
+    spec="$result/specs/recovery.md"
+    native check "$result/bundle.md"
     native build "$spec" --target c -o "$result/c"
     compile_c "$result/c" py_recovery "$result/program"
     cat > "$result/expected.txt" <<'OUTPUT'
@@ -615,26 +619,26 @@ OUTPUT
     "$result/program" > "$result/actual.txt"
     diff -u "$result/expected.txt" "$result/actual.txt"
 
-    mixed="$work/recovery-mixed.mdcode"
+    mixed="$work/recovery-mixed.md"
     sed '/^## Main$/,$d' "$spec" > "$mixed"
     cat >> "$mixed" <<'SPEC'
 ## Functions
 
-```mdcode
+```algodown
 def twice(n: int) -> int:
     return n * 2
 ```
 
 SPEC
     sed -n '/^## Main$/,$p' "$spec" >> "$mixed"
-    sed 's/return n \* 2/return reject(n)/' "$mixed" > "$work/recovery-cross-call.mdcode"
+    sed 's/return n \* 2/return reject(n)/' "$mixed" > "$work/recovery-cross-call.md"
     for shader in glsl hlsl; do
         if ! printf '%s\n' $targets | grep -Fxq "$shader"; then continue; fi
         native build "$mixed" --target "$shader" -o "$result/$shader"
         case "$shader" in glsl) extension=glsl ;; hlsl) extension=hlsli ;; esac
         grep -F 'int64_t twice(' "$result/$shader/py_recovery.$extension"
         grep -F 'int64_t recover(' "$result/$shader/py_recovery.c"
-        expect_build_rejected "$work/recovery-cross-call.mdcode" "$shader" 'GPU function cannot call host function'
+        expect_build_rejected "$work/recovery-cross-call.md" "$shader" 'GPU function cannot call host function'
     done
 
     cat > "$work/other_errors.py" <<'PYFIX'
@@ -704,19 +708,19 @@ def unbounded(value) -> str:
 PY
     result="$work/integer-import"
     native import "$work/words.py" -o "$work/no-message-binding"
-    test ! -e "$work/no-message-binding/specs/words.mdcode"
+    test ! -e "$work/no-message-binding/specs/words.md"
     native import "$work/words.py" --source-message example.locale.source_text=1 -o "$result"
     grep -F 'Top-level functions adapted for integer inputs: 2' "$result/import_report.md"
     grep -F 'Top-level functions with float and numeric text adapters: 2' "$result/import_report.md"
     grep -F 'adapted `label` as `label_int(value: int, style: str = "plain")`' "$result/import_report.md"
     grep -F 'retained `unbounded`:' "$result/import_report.md"
     cmp "$work/words.py" "$result/original/words.py"
-    spec="$work/words.mdcode"
-    sed '/^## Main$/,$d' "$result/specs/words.mdcode" > "$spec"
-    cat >> "$spec" <<'MDCODE'
+    spec="$work/words.md"
+    sed '/^## Main$/,$d' "$result/specs/words.md" > "$spec"
+    cat >> "$spec" <<'ALGODOWN'
 ## Main
 
-```mdcode
+```algodown
 print(label_int(-1), label_int(8, "other"), label_int(3, "other"))
 print(digits_int(-1), digits_int(0), digits_int(1), digits_int(2))
 print(digits_float(1.875, ""), digits_float(-1.5, ""))
@@ -725,7 +729,7 @@ infinity = 1.0e308 * 2.0
 print(digits_float(infinity, ""), digits_float(-infinity, ""), digits_float(infinity - infinity, ""))
 print(utf8_byte("é", 0), utf8_byte("é", 1), utf8_byte("é", -1), utf8_byte("", 0))
 ```
-MDCODE
+ALGODOWN
     native build "$spec" --target c -o "$result/c"
     compile_c "$result/c" py_words "$result/program"
     printf '%s\n' '-1y 8a 3b' '-1 zero one 2' 'one -1' 'one 1.0 nonfinite' \
@@ -750,7 +754,7 @@ check_gpu_diagnostics() {
 project: gpu_recursion
 ---
 ## Functions
-```mdcode
+```algodown
 def down(n: int) -> int:
     if n <= 0:
         return 0
@@ -760,7 +764,7 @@ def up(n: int) -> int:
     return down(n)
 ```
 ## Main
-```mdcode
+```algodown
 print(down(3))
 ```
 SPEC
@@ -769,12 +773,12 @@ SPEC
 project: gpu_float
 ---
 ## Functions
-```mdcode
+```algodown
 def half(x: float) -> float:
     return x // 2.0
 ```
 ## Main
-```mdcode
+```algodown
 print(half(7.0))
 ```
 SPEC
@@ -783,17 +787,17 @@ SPEC
 project: gpu_host_call
 ---
 ## Host Functions
-```mdcode
+```algodown
 def host_step(n: int) -> int:
     return n + 1
 ```
 ## Functions
-```mdcode
+```algodown
 def device_step(n: int) -> int:
     return host_step(n)
 ```
 ## Main
-```mdcode
+```algodown
 print(device_step(7))
 ```
 SPEC
@@ -860,8 +864,8 @@ static bool emit(const MdProgram *program, const MdOutput *output) {
         output->write(output->context, "\n", 1);
 }
 
-MDCODE_GENERATOR_EXPORT const MdGenerator *MDCODE_GENERATOR_SYMBOL(void) {
-    static const MdGenerator pack = {MDCODE_GENERATOR_ABI, "textdemo", ".txt", emit, false, false};
+ALGODOWN_GENERATOR_EXPORT const MdGenerator *ALGODOWN_GENERATOR_SYMBOL(void) {
+    static const MdGenerator pack = {ALGODOWN_GENERATOR_ABI, "textdemo", ".txt", emit, false, false};
     return &pack;
 }
 TEXT_PACK
@@ -870,17 +874,17 @@ TEXT_PACK
     cp "$external/algodown-textdemo.so" "$external/algodown-c.so"
     awk '1; NR == 2 { print "language: textdemo" }' \
         "$root/docs/examples/01_hello_world.md" > "$work/external.md"
-    PATH="$work/no-tools" MDCODE_PACK_DIR= MDCODE_EXTERNAL_PACK_DIR="$external" \
+    PATH="$work/no-tools" ALGODOWN_PACK_DIR= ALGODOWN_EXTERNAL_PACK_DIR="$external" \
         "$compiler" targets > "$work/list"
     grep -F 'textdemo     external pack present' "$work/list"
-    PATH="$work/no-tools" MDCODE_PACK_DIR= MDCODE_EXTERNAL_PACK_DIR="$external" \
+    PATH="$work/no-tools" ALGODOWN_PACK_DIR= ALGODOWN_EXTERNAL_PACK_DIR="$external" \
         "$compiler" check "$work/external.md"
-    PATH="$work/no-tools" MDCODE_PACK_DIR= MDCODE_EXTERNAL_PACK_DIR="$external" \
+    PATH="$work/no-tools" ALGODOWN_PACK_DIR= ALGODOWN_EXTERNAL_PACK_DIR="$external" \
         "$compiler" build "$work/external.md" -o "$work/text-output"
     printf 'Hello, world!\n' > "$work/hello.txt"
     diff -u "$work/hello.txt" "$work/text-output/hello_world.txt"
 
-    if PATH="$work/no-tools" MDCODE_PACK_DIR= MDCODE_EXTERNAL_PACK_DIR="$external" \
+    if PATH="$work/no-tools" ALGODOWN_PACK_DIR= ALGODOWN_EXTERNAL_PACK_DIR="$external" \
         "$compiler" build "$work/external.md" --target c -o "$work/shadowed" > "$work/log" 2>&1; then
         echo "Expected the external pack directory to respect reserved target names" >&2
         exit 1
@@ -888,7 +892,7 @@ TEXT_PACK
     grep -F "error: generator 'c' is not installed" "$work/log"
     test ! -e "$work/shadowed"
 
-    if PATH="$work/no-tools" MDCODE_PACK_DIR= MDCODE_EXTERNAL_PACK_DIR="$external" \
+    if PATH="$work/no-tools" ALGODOWN_PACK_DIR= ALGODOWN_EXTERNAL_PACK_DIR="$external" \
         "$compiler" build "$root/algodown/tests/floats.md" --target textdemo -o "$work/unsupported" > "$work/log" 2>&1; then
         echo "Expected the demo generator to reject float" >&2
         exit 1
@@ -898,9 +902,9 @@ TEXT_PACK
 }
 
 if [ "$mode" != run ]; then
-    if [ -n "${MDCODE_TEST_INSTALL:-}" ]; then
-        compiler=$MDCODE_TEST_INSTALL/algodown
-        packs=$MDCODE_TEST_INSTALL/packs
+    if [ -n "${ALGODOWN_TEST_INSTALL:-}" ]; then
+        compiler=$ALGODOWN_TEST_INSTALL/algodown
+        packs=$ALGODOWN_TEST_INSTALL/packs
     else
         sh "$root/algodown/build.sh" compiler "$work"
         sh "$root/algodown/build.sh" generators "$packs" $targets
@@ -929,7 +933,7 @@ if [ "$mode" != run ]; then
         generate "$fixture" "$(cpu_targets | tr ' ' '\n' | grep -Fxv asm | tr '\n' ' ')"
         if printf '%s\n' $targets | grep -Fqx asm; then
             fixture_project=$(sed -n 's/^project:[[:space:]]*//p' "$fixture" | head -n 1)
-            PATH="$work/c-tools" MDCODE_PACK_DIR="$packs" "$compiler" build "$fixture" --profile exact --target asm \
+            PATH="$work/c-tools" ALGODOWN_PACK_DIR="$packs" "$compiler" build "$fixture" --profile exact --target asm \
                 -o "$artifacts/asm/$fixture_project"
         fi
     done
@@ -949,10 +953,10 @@ if [ "$mode" != run ]; then
         check_gpu_diagnostics
     fi
     check_external_pack
-    MDCODE_COMPILER="$compiler" sh "$root/algodown/tests/grammar.sh"
-    MDCODE_COMPILER="$compiler" MDCODE_PACK_DIR="$packs" sh "$root/algodown/tests/interface.sh"
-    MDCODE_COMPILER="$compiler" MDCODE_PACK_DIR="$packs" sh "$root/algodown/tests/source-mapping.sh"
-    MDCODE_COMPILER="$compiler" MDCODE_PACK_DIR="$packs" sh "$root/algodown/tests/library.sh"
+    ALGODOWN_COMPILER="$compiler" sh "$root/algodown/tests/grammar.sh"
+    ALGODOWN_COMPILER="$compiler" ALGODOWN_PACK_DIR="$packs" sh "$root/algodown/tests/interface.sh"
+    ALGODOWN_COMPILER="$compiler" ALGODOWN_PACK_DIR="$packs" sh "$root/algodown/tests/source-mapping.sh"
+    ALGODOWN_COMPILER="$compiler" ALGODOWN_PACK_DIR="$packs" sh "$root/algodown/tests/library.sh"
     printf 'Native emission and diagnostic checks passed.\n'
 fi
 
@@ -972,8 +976,10 @@ tool() {
 }
 
 # A program a backend wrote, with its runtime beside it: built and run in its folder with the commands the
-# pack gives `algodown run`.
+# pack gives `algodown run`. `set -e` is off in here, so the program built before this one goes first: a build that
+# fails then leaves nothing to run, instead of the last target's program with the right output.
 run_backend() {
+    rm -f "$work/program" "$work/program.jar"
     case "$target" in
         c|glsl|hlsl)
             if [ "$target" = glsl ]; then
@@ -1036,8 +1042,8 @@ run_backend() {
             PATH="$work/no-tools" "$work/program" "$@"
             ;;
         scala)
-            "$(tool scalac)" -nowarn -d "$work/program.jar" ./*.scala
-            "$(tool scala)" run --server=false -q -cp "$work/program.jar" --main-class Main -- "$@"
+            "$test_scalac" -nowarn -d "$work/program.jar" ./*.scala
+            "$test_scala" run --server=false -q -cp "$work/program.jar" --main-class Main -- "$@"
             ;;
         dart) "$test_dart" run main.dart "$@" ;;
         objc)
@@ -1083,8 +1089,11 @@ expect_output() {
     for target in ${3:-$targets}; do
         program=$artifacts/$target/$name
         layout=generator
-        # Python embeds its runtime in the program, so it has no separate mdc.* file.
-        if [ "$target" = python ] && [ "$name" != scalar_stops ]; then layout=backend; fi
+        # Python and PowerShell embed their runtime in the program, so they have no separate mdc.* file.
+        case "$target $name" in
+            *' scalar_stops') ;;
+            'python '*|'powershell '*) layout=backend ;;
+        esac
         for runtime in "$program"/mdc* "$program"/Mdc*; do
             if [ -e "$runtime" ]; then layout=backend; fi
         done
@@ -1134,7 +1143,9 @@ expect_output() {
             printf '%s on %s should stop with one line, error: ... by zero, not status %s\n' "$name" "$target" "$status" >&2
             exit 1
         fi
+        running="$name on $target"
         run_scalar
+        running=
         if ! diff -u "$expected" "$work/actual"; then
             printf 'Output differs for %s on %s\n' "$name" "$target" >&2
             exit 1
@@ -1145,6 +1156,7 @@ expect_output() {
 # A program a scalar generator wrote: one file (and a shader beside it on the GPU targets). Uses expect_output's
 # program, name and target.
 run_scalar() {
+    rm -f "$work/program" "$work/program.jar"
     case "$target" in
         c)
             "$cc" -std=c11 -pedantic -Wall -Wextra -Werror -ffp-contract=off $sanitize_flags \
@@ -1318,71 +1330,76 @@ if [ "$mode" != emit ]; then
             c) cc=$(find_tool "$cc") ;;
             cpp) need cxx "$cxx" || : ;;
             bash)
-                if need test_bash "${MDCODE_TEST_BASH:-bash}"; then
-                    test_awk=$(find_tool "${MDCODE_TEST_AWK:-awk}")
+                if need test_bash "${ALGODOWN_TEST_BASH:-bash}"; then
+                    test_awk=$(find_tool "${ALGODOWN_TEST_AWK:-awk}")
                     mkdir -p "$work/bash-tools"
                     ln -sf "$test_awk" "$work/bash-tools/awk"
                 fi
                 ;;
             python) need test_python "${PYTHON:-python3}" || : ;;
-            javascript|typescript) need test_node "${MDCODE_TEST_NODE:-node}" || : ;;
-            go) need test_go "${MDCODE_TEST_GO:-go}" || : ;;
-            rust) need test_rust "${MDCODE_TEST_RUSTC:-rustc}" || : ;;
+            javascript|typescript) need test_node "${ALGODOWN_TEST_NODE:-node}" || : ;;
+            go) need test_go "${ALGODOWN_TEST_GO:-go}" || : ;;
+            rust) need test_rust "${ALGODOWN_TEST_RUSTC:-rustc}" || : ;;
             ruby)
-                if need test_ruby "${MDCODE_TEST_RUBY:-ruby}"; then
+                if need test_ruby "${ALGODOWN_TEST_RUBY:-ruby}"; then
                     # The Ruby of macOS runs uname when it starts.
                     mkdir -p "$work/ruby-tools"
                     ln -sf "$(find_tool uname)" "$work/ruby-tools/uname"
                 fi
                 ;;
             lua)
-                if [ -n "${MDCODE_TEST_LUA:-}" ]; then
-                    need test_lua "$MDCODE_TEST_LUA" || :
+                if [ -n "${ALGODOWN_TEST_LUA:-}" ]; then
+                    need test_lua "$ALGODOWN_TEST_LUA" || :
                 else
                     need test_lua lua5.4 lua5.5 lua || :
                 fi
                 ;;
-            java) need test_java "${MDCODE_TEST_JAVA:-java}" || : ;;
+            java) need test_java "${ALGODOWN_TEST_JAVA:-java}" || : ;;
             csharp)
-                if need test_dotnet "${MDCODE_TEST_DOTNET:-dotnet}"; then
+                if need test_dotnet "${ALGODOWN_TEST_DOTNET:-dotnet}"; then
                     dotnet_major=$("$test_dotnet" --version | cut -d. -f1)
                 fi
                 ;;
             kotlin)
-                if need test_kotlinc "${MDCODE_TEST_KOTLINC:-kotlinc}"; then
-                    need test_java "${MDCODE_TEST_JAVA:-java}" || :
+                if need test_kotlinc "${ALGODOWN_TEST_KOTLINC:-kotlinc}"; then
+                    need test_java "${ALGODOWN_TEST_JAVA:-java}" || :
                 fi
                 ;;
-            swift) need test_swiftc "${MDCODE_TEST_SWIFTC:-swiftc}" || : ;;
-            scala) need test_scala "${MDCODE_TEST_SCALA:-scala-cli}" scala || : ;;
-            dart) need test_dart "${MDCODE_TEST_DART:-dart}" || : ;;
+            swift) need test_swiftc "${ALGODOWN_TEST_SWIFTC:-swiftc}" || : ;;
+            scala)
+                # The two tools `algodown run` uses. Scala CLI alone has no scalac.
+                if need test_scalac "${ALGODOWN_TEST_SCALAC:-scalac}"; then
+                    need test_scala "${ALGODOWN_TEST_SCALA:-scala}" || :
+                fi
+                ;;
+            dart) need test_dart "${ALGODOWN_TEST_DART:-dart}" || : ;;
             objc)
                 if [ "$(uname -s)" = Darwin ]; then
                     cc=$(find_tool "$cc")
                 elif need test_gnustep gnustep-config; then
-                    need test_objc_clang "${MDCODE_TEST_OBJC_CLANG:-clang}" || :
+                    need test_objc_clang "${ALGODOWN_TEST_OBJC_CLANG:-clang}" || :
                 fi
                 ;;
-            php) need test_php "${MDCODE_TEST_PHP:-php}" || : ;;
-            perl) need test_perl "${MDCODE_TEST_PERL:-perl}" || : ;;
-            julia) need test_julia "${MDCODE_TEST_JULIA:-julia}" || : ;;
-            powershell) need test_pwsh "${MDCODE_TEST_PWSH:-pwsh}" || : ;;
-            zig) need test_zig "${MDCODE_TEST_ZIG:-zig}" || : ;;
-            r) need test_rscript "${MDCODE_TEST_RSCRIPT:-Rscript}" || : ;;
-            matlab) need test_octave "${MDCODE_TEST_OCTAVE:-octave-cli}" octave || : ;;
-            gdscript) need test_godot "${MDCODE_TEST_GODOT:-godot}" || : ;;
+            php) need test_php "${ALGODOWN_TEST_PHP:-php}" || : ;;
+            perl) need test_perl "${ALGODOWN_TEST_PERL:-perl}" || : ;;
+            julia) need test_julia "${ALGODOWN_TEST_JULIA:-julia}" || : ;;
+            powershell) need test_pwsh "${ALGODOWN_TEST_PWSH:-pwsh}" || : ;;
+            zig) need test_zig "${ALGODOWN_TEST_ZIG:-zig}" || : ;;
+            r) need test_rscript "${ALGODOWN_TEST_RSCRIPT:-Rscript}" || : ;;
+            matlab) need test_octave "${ALGODOWN_TEST_OCTAVE:-octave-cli}" octave || : ;;
+            gdscript) need test_godot "${ALGODOWN_TEST_GODOT:-godot}" || : ;;
             glsl)
-                if need test_glslang "${MDCODE_TEST_GLSLANG:-glslangValidator}"; then cc=$(find_tool "$cc"); fi
+                if need test_glslang "${ALGODOWN_TEST_GLSLANG:-glslangValidator}"; then cc=$(find_tool "$cc"); fi
                 ;;
             hlsl)
-                test_dxc=$(command -v "${MDCODE_TEST_DXC:-dxc}" || :)
-                if [ -n "$test_dxc" ] || need test_glslang "${MDCODE_TEST_GLSLANG:-glslangValidator}"; then
+                test_dxc=$(command -v "${ALGODOWN_TEST_DXC:-dxc}" || :)
+                if [ -n "$test_dxc" ] || need test_glslang "${ALGODOWN_TEST_GLSLANG:-glslangValidator}"; then
                     cc=$(find_tool "$cc")
                 fi
                 ;;
             asm) cc=$(find_tool "$cc") ;;
             mojo)
-                if need test_mojo "${MDCODE_TEST_MOJO:-mojo}"; then
+                if need test_mojo "${ALGODOWN_TEST_MOJO:-mojo}"; then
                     # A pixi or conda install finds its standard library through MODULAR_HOME.
                     mojo_home=$(dirname -- "$(dirname -- "$test_mojo")")/share/max
                     if [ ! -d "$mojo_home" ]; then mojo_home=; fi

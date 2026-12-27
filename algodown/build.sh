@@ -20,11 +20,11 @@ destination=$2
 shift 2
 case "$destination" in /*) ;; *) destination=$PWD/$destination ;; esac
 cc=${CC:-cc}
-# MDCODE_SANITIZE=address,undefined (any -fsanitize= list) builds the compiler and packs instrumented, with
+# ALGODOWN_SANITIZE=address,undefined (any -fsanitize= list) builds the compiler and packs instrumented, with
 # debug info, and stops at the first report.
 sanitize_flags=
-if [ -n "${MDCODE_SANITIZE:-}" ]; then
-    sanitize_flags="-fsanitize=$MDCODE_SANITIZE -fno-sanitize-recover=all -fno-omit-frame-pointer -g -O1"
+if [ -n "${ALGODOWN_SANITIZE:-}" ]; then
+    sanitize_flags="-fsanitize=$ALGODOWN_SANITIZE -fno-sanitize-recover=all -fno-omit-frame-pointer -g -O1"
 fi
 
 case "$component" in
@@ -59,7 +59,7 @@ trap 'if [ -n "$temporary" ]; then unlink "$temporary"; fi
       fi' EXIT
 
 prepare() {
-    temporary=$(mktemp "$destination/.mdcode.XXXXXXXX")
+    temporary=$(mktemp "$destination/.algodown.XXXXXXXX")
 }
 
 install_file() {
@@ -69,7 +69,7 @@ install_file() {
 
 prepare_embed() {
     if [ -z "$runtime" ]; then
-        runtime=$(mktemp -d "$destination/.mdcode-runtime.XXXXXXXX")
+        runtime=$(mktemp -d "$destination/.algodown-runtime.XXXXXXXX")
         "$cc" -std=c11 -pedantic -Wall -Wextra -Werror "$root/core/embed.c" -o "$runtime/embed"
     fi
 }
@@ -78,14 +78,14 @@ prepare_embed() {
 # `headers` writes them alone, for builds of the core outside this script (the parser fuzzers).
 write_headers() {
     prepare_embed
-    "$runtime/embed" md_import_numeric_source "$root/core/runtime/import_numeric.mdcode" > "$1/source.h"
-    "$runtime/embed" md_import_format_source "$root/core/runtime/import_format.mdcode" >> "$1/source.h"
-    "$runtime/embed" md_import_notation_source "$root/core/runtime/import_notation.mdcode" >> "$1/source.h"
-    "$runtime/embed" md_import_time_source "$root/core/runtime/import_time.mdcode" >> "$1/source.h"
-    "$runtime/embed" md_import_list_source "$root/core/runtime/import_list.mdcode" >> "$1/source.h"
-    "$runtime/embed" md_optional_source "$root/core/runtime/optional.mdcode" > "$1/value_source.h"
+    "$runtime/embed" md_import_numeric_source "$root/core/runtime/import_numeric.md" > "$1/source.h"
+    "$runtime/embed" md_import_format_source "$root/core/runtime/import_format.md" >> "$1/source.h"
+    "$runtime/embed" md_import_notation_source "$root/core/runtime/import_notation.md" >> "$1/source.h"
+    "$runtime/embed" md_import_time_source "$root/core/runtime/import_time.md" >> "$1/source.h"
+    "$runtime/embed" md_import_list_source "$root/core/runtime/import_list.md" >> "$1/source.h"
+    "$runtime/embed" md_optional_source "$root/core/runtime/optional.md" > "$1/value_source.h"
     "$runtime/embed" md_tensor_source "$root/core/runtime/tensors.md" > "$1/tensor_source.h"
-    "$runtime/embed" md_tuple_source "$root/core/runtime/tuple.mdcode" >> "$1/value_source.h"
+    "$runtime/embed" md_tuple_source "$root/core/runtime/tuple.md" >> "$1/value_source.h"
     # The standard library: each stdlib/<name>.md, and the table stdlib.c reads them from (sorted by name).
     : > "$1/stdlib_source.h"
     table='static const struct { const char *name; const char *text; } md_stdlib_modules[] = {'
@@ -117,12 +117,6 @@ if [ "$component" = compiler ]; then
         "$root/core/english.c" "$root/core/mathtex.c" "$root/core/ir.c" "$root/core/kit.c" \
         -ldl -lm -o "$temporary"
     install_file algodown
-    # mdcode, mdc and md are the same command. A link finds the packs beside algodown; a file system without links
-    # gets a copy.
-    for name in mdcode mdc md; do
-        rm -f "$destination/$name"
-        ln -s algodown "$destination/$name" 2>/dev/null || cp "$destination/algodown" "$destination/$name"
-    done
     exit 0
 fi
 

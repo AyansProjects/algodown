@@ -35,4 +35,3 @@ This writes nothing in the repository. It passes only if every generated file is
 
 Keep the `algodown` executable, `packs/algodown-<target>.so` for your targets, `LICENSE` and
 `THIRD_PARTY_NOTICES.md`. Pin a release: [alpha releases may break compatibility](../README.md#limitations).
-The [other names](../algodown/README.md#other-names), `mdcode`, `mdc` and `md`, are optional.

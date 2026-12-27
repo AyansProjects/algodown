@@ -9,7 +9,7 @@ round-trip form.
 
 ## Functions
 
-```mdcode
+```algodown
 def gcd(a: int, b: int) -> int:
     while b != 0:
         r = a % b
@@ -45,7 +45,7 @@ def repeat(s: str, n: int) -> str:
 
 ## Main
 
-```mdcode
+```algodown
 print(gcd(84, 36), gcd(17, 5))
 print(collatz_steps(27))
 print(7 // 2, -7 // 2, 7 % 3, -7 % 3, 2 ** 10)

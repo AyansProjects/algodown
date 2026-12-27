@@ -4,7 +4,7 @@ project: parallel
 
 ## Functions
 
-```mdcode
+```algodown
 def sum_squares(stop: int, workers: int) -> int:
     total = 11
     scale = 3
@@ -15,7 +15,7 @@ def sum_squares(stop: int, workers: int) -> int:
 
 ## Main
 
-```mdcode
+```algodown
 print(sum_squares(10001, 3))
 print(sum_squares(10001, 1))
 

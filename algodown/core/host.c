@@ -1,7 +1,7 @@
 #if defined(__APPLE__) && defined(__clang__)
 #if __has_feature(address_sanitizer)
 #define _DARWIN_C_SOURCE 1
-#define MDCODE_KEEP_IMAGES 1
+#define ALGODOWN_KEEP_IMAGES 1
 #endif
 #endif
 #define _POSIX_C_SOURCE 200809L
@@ -433,7 +433,7 @@ void *md_host_library(const char *path, char *error, size_t capacity) {
     return library;
 #else
     int flags = RTLD_NOW | RTLD_LOCAL;
-#ifdef MDCODE_KEEP_IMAGES
+#ifdef ALGODOWN_KEEP_IMAGES
     /* Darwin ASan can leave global redzones mapped in shadow memory after
      * dlclose. Keep instrumented images mapped so the next pack cannot reuse
      * those addresses. We still balance every dlopen with a dlclose. */
@@ -447,9 +447,9 @@ void *md_host_library(const char *path, char *error, size_t capacity) {
 
 MdLoadGenerator md_host_generator(void *library) {
 #if defined(_WIN32)
-    FARPROC entry = GetProcAddress(library, MDCODE_GENERATOR_ENTRY);
+    FARPROC entry = GetProcAddress(library, ALGODOWN_GENERATOR_ENTRY);
 #else
-    void *entry = dlsym(library, MDCODE_GENERATOR_ENTRY);
+    void *entry = dlsym(library, ALGODOWN_GENERATOR_ENTRY);
 #endif
     MdLoadGenerator function = NULL;
     _Static_assert(sizeof(entry) == sizeof(function), "unsupported dynamic loader ABI");
@@ -459,9 +459,9 @@ MdLoadGenerator md_host_generator(void *library) {
 
 MdEmitSource md_host_source_emitter(void *library) {
 #if defined(_WIN32)
-    FARPROC entry = GetProcAddress(library, MDCODE_SOURCE_ENTRY);
+    FARPROC entry = GetProcAddress(library, ALGODOWN_SOURCE_ENTRY);
 #else
-    void *entry = dlsym(library, MDCODE_SOURCE_ENTRY);
+    void *entry = dlsym(library, ALGODOWN_SOURCE_ENTRY);
 #endif
     MdEmitSource function = NULL;
     _Static_assert(sizeof(entry) == sizeof(function), "unsupported dynamic loader ABI");
@@ -471,9 +471,9 @@ MdEmitSource md_host_source_emitter(void *library) {
 
 MdEmitLibrary md_host_library_emitter(void *library) {
 #if defined(_WIN32)
-    FARPROC entry = GetProcAddress(library, MDCODE_LIBRARY_ENTRY);
+    FARPROC entry = GetProcAddress(library, ALGODOWN_LIBRARY_ENTRY);
 #else
-    void *entry = dlsym(library, MDCODE_LIBRARY_ENTRY);
+    void *entry = dlsym(library, ALGODOWN_LIBRARY_ENTRY);
 #endif
     MdEmitLibrary function = NULL;
     _Static_assert(sizeof(entry) == sizeof(function), "unsupported dynamic loader ABI");
@@ -483,9 +483,9 @@ MdEmitLibrary md_host_library_emitter(void *library) {
 
 MdLoadBackend md_host_backend(void *library) {
 #if defined(_WIN32)
-    FARPROC entry = GetProcAddress(library, MDCODE_BACKEND_ENTRY);
+    FARPROC entry = GetProcAddress(library, ALGODOWN_BACKEND_ENTRY);
 #else
-    void *entry = dlsym(library, MDCODE_BACKEND_ENTRY);
+    void *entry = dlsym(library, ALGODOWN_BACKEND_ENTRY);
 #endif
     MdLoadBackend function = NULL;
     _Static_assert(sizeof(entry) == sizeof(function), "unsupported dynamic loader ABI");
@@ -955,7 +955,7 @@ char *md_host_temp_directory(void) {
     if (!length || length > MAX_PATH) return NULL;
     for (unsigned attempt = 0; attempt < 100; ++attempt) {
         wchar_t path[MAX_PATH + 40];
-        swprintf(path, sizeof path / sizeof *path, L"%lsmdcode-%lu-%lu-%u", base, (unsigned long)GetCurrentProcessId(),
+        swprintf(path, sizeof path / sizeof *path, L"%lsalgodown-%lu-%lu-%u", base, (unsigned long)GetCurrentProcessId(),
                  (unsigned long)GetTickCount(), attempt);
         if (CreateDirectoryW(path, NULL)) return md_host_utf8(path);
         if (GetLastError() != ERROR_ALREADY_EXISTS) return NULL;
@@ -969,7 +969,7 @@ char *md_host_temp_directory(void) {
     static unsigned made;
     for (unsigned attempt = 0; attempt < 100; ++attempt) {
         MdBuf name = {0};
-        md_buf_printf(&name, "%.*s/mdcode-%ld-%u", (int)length, base, (long)getpid(), made++);
+        md_buf_printf(&name, "%.*s/algodown-%ld-%u", (int)length, base, (long)getpid(), made++);
         char *path = md_buf_detach(&name);
         if (!path) return NULL;
         if (mkdir(path, 0700) == 0) return path;

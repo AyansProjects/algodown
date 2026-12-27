@@ -39,7 +39,7 @@ if [ -e "$destination" ] || [ -L "$destination" ]; then
 fi
 parent=$(dirname -- "$destination")
 mkdir -p "$parent"
-workspace=$(mktemp -d "$parent/.mdcode-package.XXXXXXXX")
+workspace=$(mktemp -d "$parent/.algodown-package.XXXXXXXX")
 trap 'rm -rf "$workspace"' EXIT
 
 payload=$workspace/payload
@@ -49,7 +49,7 @@ targets=$(sh "$root/algodown/build.sh" targets)
 sh "$root/algodown/build.sh" compiler "$payload"
 sh "$root/algodown/build.sh" generators "$payload/packs" $targets
 if [ "$development" = no ]; then
-    MDCODE_PACK_DIR="$payload/packs" "$payload/algodown" targets --require-installed
+    ALGODOWN_PACK_DIR="$payload/packs" "$payload/algodown" targets --require-installed
 fi
 cp "$root/LICENSE" "$payload/LICENSE"
 # The compiler and the packs hold code ported from other projects; their notices ship in every archive.
@@ -61,7 +61,7 @@ cp "$root/CHANGELOG.md" "$payload/CHANGELOG.md"
 # archive: fixed times, modes, owner and order, and no name or time in the gzip header.
 export COPYFILE_DISABLE=1
 find "$payload" -type f -exec chmod 644 {} +
-chmod 755 "$payload" "$payload/packs" "$payload/algodown" "$payload/mdcode" "$payload/mdc" "$payload/md" "$payload/packs/"*
+chmod 755 "$payload" "$payload/packs" "$payload/algodown" "$payload/packs/"*
 TZ=UTC find "$payload" -exec touch -h -t 202601010000 {} +
 if tar --version 2>/dev/null | grep -q 'GNU tar'; then
     owner='--owner=0 --group=0 --numeric-owner --format=ustar'
@@ -82,8 +82,8 @@ for target in $targets; do
     archive "$name-generator-$target" $notices "packs/algodown-$target.so"
     packs="$packs packs/algodown-$target.so"
 done
-archive "$name-core" algodown mdcode mdc md $notices README.md CHANGELOG.md
-archive "$name-all" algodown mdcode mdc md $notices README.md CHANGELOG.md $packs
+archive "$name-core" algodown $notices README.md CHANGELOG.md
+archive "$name-all" algodown $notices README.md CHANGELOG.md $packs
 cp "$root/algodown/sbom.spdx.json" "$assets/sbom.spdx.json"
 
 (

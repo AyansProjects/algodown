@@ -19,15 +19,15 @@
  * The output is written as GNU assembly. For Windows it is then translated line by line into the dialect of
  * Microsoft's armasm64 or ml64 (MASM), the assemblers every Visual Studio install has.
  *
- * Test builds can choose the output with MDCODE_ASM_ARM64 or MDCODE_ASM_X86_64, and MDCODE_ASM_MACHO,
- * MDCODE_ASM_ELF or MDCODE_ASM_COFF. */
+ * Test builds can choose the output with ALGODOWN_ASM_ARM64 or ALGODOWN_ASM_X86_64, and ALGODOWN_ASM_MACHO,
+ * ALGODOWN_ASM_ELF or ALGODOWN_ASM_COFF. */
 #include "../../core/pack.h"
 
 #include <errno.h>
 
-#if defined(MDCODE_ASM_X86_64)
+#if defined(ALGODOWN_ASM_X86_64)
 #define ASM_ARCH 2
-#elif defined(MDCODE_ASM_ARM64)
+#elif defined(ALGODOWN_ASM_ARM64)
 #define ASM_ARCH 1
 #elif defined(__aarch64__) || defined(__arm64__) || defined(_M_ARM64)
 #define ASM_ARCH 1
@@ -37,11 +37,11 @@
 #define ASM_ARCH 0
 #endif
 
-#if defined(MDCODE_ASM_MACHO)
+#if defined(ALGODOWN_ASM_MACHO)
 #define ASM_FORMAT 1
-#elif defined(MDCODE_ASM_ELF)
+#elif defined(ALGODOWN_ASM_ELF)
 #define ASM_FORMAT 2
-#elif defined(MDCODE_ASM_COFF)
+#elif defined(ALGODOWN_ASM_COFF)
 #define ASM_FORMAT 3
 #elif defined(__APPLE__)
 #define ASM_FORMAT 1
@@ -3880,11 +3880,11 @@ static bool emit(const MdProgram *program, const MdOutput *destination) {
 #endif
 }
 
-MDCODE_GENERATOR_EXPORT const MdGenerator *MDCODE_GENERATOR_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdGenerator *ALGODOWN_GENERATOR_SYMBOL(void) {
 #if ASM_FORMAT == 3
-    static const MdGenerator generator = {MDCODE_GENERATOR_ABI, "asm", ".asm", emit, true, false};
+    static const MdGenerator generator = {ALGODOWN_GENERATOR_ABI, "asm", ".asm", emit, true, false};
 #else
-    static const MdGenerator generator = {MDCODE_GENERATOR_ABI, "asm", ".s", emit, true, false};
+    static const MdGenerator generator = {ALGODOWN_GENERATOR_ABI, "asm", ".s", emit, true, false};
 #endif
     return &generator;
 }

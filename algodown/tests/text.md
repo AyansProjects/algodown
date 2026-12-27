@@ -4,7 +4,7 @@ project: text
 
 ## Host Functions
 
-```mdcode
+```algodown
 def announce(label: str) -> None:
     print(label)
 
@@ -16,7 +16,7 @@ def maybe_word(give_word: bool) -> str | None:
 
 ## Main
 
-```mdcode
+```algodown
 word = "hé🙂"
 word += "!"
 print(word, len(word))

@@ -4,7 +4,7 @@ Algodown is released under the [MIT License](LICENSE). Parts of the compiler are
 the open-source projects below. Their copyright and licence notices follow, as their licences require. They
 ship with every release archive beside `LICENSE`.
 
-These notices cover the compiler (`algodown`, `algodown.exe` and the same program under its other names) and its sources.
+These notices cover the compiler (`algodown` or `algodown.exe`) and its sources.
 
 | Name | Source | Version | Licence | Files taken | Modifications made | Attribution text | Licence verification date | Licence verification location |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

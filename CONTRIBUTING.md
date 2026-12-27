@@ -46,7 +46,7 @@ Code written with AI assistants is welcome and held to the same standard. You ar
 
 Run these after changing a parser, the checker or a backend.
 
-- **Sanitizers.** `MDCODE_SANITIZE=address,undefined sh algodown/tests/conformance.sh`
+- **Sanitizers.** `ALGODOWN_SANITIZE=address,undefined sh algodown/tests/conformance.sh`
 - **Parser fuzzing.** `sh algodown/tests/fuzz/parsers.sh`, with a clang that has libFuzzer. An input that finds a bug is
   kept in `algodown/tests/parser/regressions/` as a test.
 - **Differential tests.** [`differential.sh`](algodown/tests/fuzz/differential.sh) compares targets on random programs.
@@ -68,5 +68,5 @@ issues labelled `good first issue`, or `pack: <target>` for a language you know.
 ## Not in this release
 
 The source still holds early code for Data documents and deployment. If you change it, run
-`python3 algodown/tests/data/parity.py pandas sqlite` for Data documents, and
+`python3 algodown/tests/data/parity.py pandas sqlite` for Data documents (it needs pandas), and
 `python3 algodown/tests/deployment.py` with the packs installed for deployment.

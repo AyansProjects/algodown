@@ -13,7 +13,7 @@ Numeric device functions with a host wrapper that formats a result.
 
 ## Functions
 
-```mdcode
+```algodown
 def forward(a: int, b: int) -> int:
     return gcd(a, b) + OFFSET
 
@@ -60,14 +60,14 @@ def powered(n: int) -> int:
 
 ## Host Functions
 
-```mdcode
+```algodown
 def describe_twice(n: int) -> str:
     return "twice is " + str(twice(n))
 ```
 
 ## Main
 
-```mdcode
+```algodown
 print(forward(84, 36), floors(-7, 2), floors(7, -2), floors(-9, 3))
 print(stepped(0, 10, 1), stepped(1, 12, 3), stepped(10, -5, -4), stepped(3, 3, 1))
 print(countdown(9), countdown(4))

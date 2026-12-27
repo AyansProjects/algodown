@@ -1,5 +1,5 @@
-#ifndef MDCODE_NATIVE_TARGETS_H
-#define MDCODE_NATIVE_TARGETS_H
+#ifndef ALGODOWN_NATIVE_TARGETS_H
+#define ALGODOWN_NATIVE_TARGETS_H
 
 #include <stdbool.h>
 #include <string.h>

@@ -198,7 +198,7 @@ stable sorting. The companion script separately checks the out-of-range
 literal, invalid sharing, set restrictions, reassignment, uncaught errors,
 overflow, zero divisors and profile selection.
 
-````mdcode
+````algodown
 ---
 project: behavior
 ---
@@ -209,7 +209,7 @@ project: behavior
 |---|---|---|
 | n | int | 0 |
 
-```mdcode
+```algodown
 def mark(self, digit: int) -> int:
     self.n = self.n * 10 + digit
     return digit
@@ -223,7 +223,7 @@ def mark(self, digit: int) -> int:
 
 ## Functions
 
-```mdcode
+```algodown
 def bump(x: int) -> int:
     if x == 9223372036854775807:
         raise Error("overflow")
@@ -240,7 +240,7 @@ def read(x: int | None) -> int:
 
 ## Main
 
-```mdcode
+```algodown
 hi = 9223372036854775807
 lo = -hi - 1
 print(lo, bump(hi - 1))

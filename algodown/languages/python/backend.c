@@ -1,4 +1,4 @@
-/* mdcode core -> Python: the reference semantics (the other backends match what this prints). A port of the
+/* Algodown core -> Python: the reference semantics (the other backends match what this prints). A port of the
  * reference compiler's languages/python/backend.py. What is written here must mean the same to every Python since
  * 3.9: type variables are typing.TypeVar, not `[T]` (3.12), and `match` on an enum is if/elif, not `match` (3.10).
  * What only a later version needs goes in a module, runtime/mdc_python_<major>_<minor>.py (version_modules). */
@@ -1174,7 +1174,7 @@ static bool emit_module(const IrModule *m, const char *spec_name, const MdFiles 
     return bk_emit(out, run, &c);
 }
 
-MDCODE_GENERATOR_EXPORT bool MDCODE_LIBRARY_SYMBOL(const IrModule *m, const char *spec_name, const MdFiles *out) {
+ALGODOWN_GENERATOR_EXPORT bool ALGODOWN_LIBRARY_SYMBOL(const IrModule *m, const char *spec_name, const MdFiles *out) {
     return emit_module(m, spec_name, out);
 }
 
@@ -1238,9 +1238,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 
 static const char *const TAGS[] = {"py", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "python", "Python", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "python", "Python", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives,data", "#", TAGS,
         NULL, NULL, NULL, true, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

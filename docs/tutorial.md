@@ -10,7 +10,6 @@ choose, the **target**.
 You need a terminal, a text editor and a C11 compiler available as `cc`. The first example also uses Python 3 and
 Node.js. On Windows, use the [Windows guide](../algodown/README.md#windows) for the build commands. If you installed a
 [release](install.md), skip the two `build.sh` commands and use its `algodown` in place of `algodown/build/algodown`.
-`mdcode`, `mdc` and `md` are [other names](../algodown/README.md#other-names) for the same command.
 
 Run every command from the repository root, the folder that holds `docs/` and `algodown/`. Nothing is installed on your
 system: everything goes in `algodown/build/`.
@@ -46,7 +45,7 @@ the comment ending in `15_count_even.md:35`. It names the step in the spec that 
 Save this as `hello.md` in the repository root, as plain UTF-8 text. The lines between `---` name the project, and
 `## Main` holds the steps that run. A step ends with a period.
 
-````mdcode
+````algodown
 ---
 project: hello
 ---
@@ -85,7 +84,7 @@ You can write the same Main section as fenced code. It prints the same output.
 ````markdown
 ## Main
 
-```mdcode
+```algodown
 name = "Algodown"
 print(f"Hello, {name}!")
 print(7 // 2, 7 / 2, 2 ** 10, round(2.5))
@@ -126,7 +125,7 @@ Types have their own sections. A table declares a class's fields and rules,
 and a subheading introduces each method. Save this as `zoo.md` in the
 repository root.
 
-````mdcode
+````algodown
 ---
 project: zoo
 ---

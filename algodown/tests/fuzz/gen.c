@@ -2,13 +2,13 @@
  *
  *   gen SEED DIRECTORY [--drop ID,ID,...]
  *
- * From SEED it builds one random, well-typed program in the subset mdcode supports, and writes it three ways:
+ * From SEED it builds one random, well-typed program in the subset Algodown supports, and writes it three ways:
  *
- *   DIRECTORY/english.md   the spec written in English steps (the form mdcode is meant to be read in)
- *   DIRECTORY/code.md      the same spec with fenced mdcode blocks
- *   DIRECTORY/oracle.py    the fenced code as plain Python, after a prelude that defines mdcode's own names
+ *   DIRECTORY/english.md   the spec written in English steps (the form Algodown is meant to be read in)
+ *   DIRECTORY/code.md      the same spec with fenced algodown blocks
+ *   DIRECTORY/oracle.py    the fenced code as plain Python, after a prelude that defines Algodown's own names
  *
- * CPython runs oracle.py; it doesn't share mdcode's checker, so it is an independent reference. Both specs must
+ * CPython runs oracle.py; it doesn't share Algodown's checker, so it is an independent reference. Both specs must
  * print exactly what CPython prints, on every target. It prints the number of statements in Main (their IDs are
  * 0 to N - 1, in document order); --drop leaves those statements out, and with them every later statement that
  * reads a variable one of them declared, which is how the shrinker makes a failing program small.
@@ -16,7 +16,7 @@
  * Generated programs stay inside defined behaviour: every int that is stored is below 1000 in magnitude (the
  * generator tracks a bound on each expression and wraps with `% 1000` before storing), divisors are never zero,
  * indexes are reduced modulo the length of a list that is known to be non-empty, loops are bounded, `sqrt` takes
- * an absolute value, and nothing uses the transcendental functions (mdcode's `elementary` module, not CPython's
+ * an absolute value, and nothing uses the transcendental functions (Algodown's `elementary` module, not CPython's
  * `math`, is the reference for those). Uncaught errors happen only on purpose, as the last statement. */
 #include <stdarg.h>
 #include <stdbool.h>
@@ -923,7 +923,7 @@ static Stmt *declare(Where *w) {
     if ((t == T_LINT || t == T_LSTR) && chance(15)) e = ex(sf("[]"), sf("[]"), 1);
     if ((t == T_LINT || t == T_LSTR || t == T_DICT || t == T_SET) && e.use_count == 1 &&
         strcmp(e.py, vars[e.uses[0]].name) == 0) {
-        /* Storing an existing collection needs copy(): mdcode never shares one implicitly. */
+        /* Storing an existing collection needs copy(): Algodown never shares one implicitly. */
         e.py = sf("copy(%s)", e.py);
         e.en = sf("(a copy of %s)", e.en);
     }
@@ -1661,7 +1661,7 @@ static void render_function_en(Buf *b, int f) {
 }
 
 static const char *const PRELUDE =
-    "# The oracle: the fenced mdcode as Python, after a prelude for mdcode's own names.\n"
+    "# The oracle: the fenced algodown as Python, after a prelude for Algodown's own names.\n"
     "import math\n"
     "import sys\n"
     "from dataclasses import dataclass, field\n"
@@ -1720,10 +1720,10 @@ static const char *const PRELUDE =
 static const char *const TYPES_CODE =
     "## Enum: Mode\n\n- FAST\n- SLOW\n- OFF\n\n"
     "## Record: Point\n\n| field | type |\n|-------|------|\n| x | int |\n| y | int |\n\n"
-    "```mdcode\ndef norm1(self) -> int:\n    return abs(self.x) + abs(self.y)\n```\n\n"
+    "```algodown\ndef norm1(self) -> int:\n    return abs(self.x) + abs(self.y)\n```\n\n"
     "## Class: Counter\n\n| field | type | default |\n|-------|------|---------|\n| total | int | 0 |\n"
     "| items | list[str] | [] |\n\n"
-    "```mdcode\ndef add(self, s: str) -> None:\n    self.items.append(s[:3])\n"
+    "```algodown\ndef add(self, s: str) -> None:\n    self.items.append(s[:3])\n"
     "    self.total = (self.total + len(s)) % 1000\n```\n\n";
 
 static const char *const TYPES_ENGLISH =
@@ -1782,13 +1782,13 @@ int main(int argc, char **argv) {
     Buf code = {0}, english = {0}, py = {0};
 
     /* The fenced spec. */
-    putf(&code, "---\nproject: %s\n---\n\n# Fuzz program %llu\n\n%s## Functions\n\n```mdcode\n", project,
+    putf(&code, "---\nproject: %s\n---\n\n# Fuzz program %llu\n\n%s## Functions\n\n```algodown\n", project,
          (unsigned long long)seed, TYPES_CODE);
     for (int f = 0; f < FUNC_COUNT; ++f) {
         if (f) put(&code, "\n");
         render_function_py(&code, f, 0);
     }
-    put(&code, "```\n\n## Main\n\n```mdcode\n");
+    put(&code, "```\n\n## Main\n\n```algodown\n");
     render_py_body(&code, main_clause, 0);
     put(&code, "```\n");
 
@@ -1807,7 +1807,7 @@ int main(int argc, char **argv) {
     }
     put(&py, "def main():\n");
     render_py_body(&py, main_clause, 4);
-    /* An uncaught Error ends the program as mdcode's do; anything else is the oracle's own failure (exit 3). */
+    /* An uncaught Error ends the program as Algodown's do; anything else is the oracle's own failure (exit 3). */
     put(&py, "\ntry:\n    main()\nexcept Error as error:\n    sys.stdout.flush()\n"
              "    print(\"error: \" + error.message, file=sys.stderr)\n    sys.exit(1)\n"
              "except Exception as error:\n    sys.stdout.flush()\n"

@@ -13,7 +13,7 @@
   },
   "packages": [
     {
-      "SPDXID": "SPDXRef-mdcode",
+      "SPDXID": "SPDXRef-algodown",
       "name": "algodown",
       "versionInfo": "0.1.0-alpha.1",
       "downloadLocation": "NOASSERTION",
@@ -83,25 +83,25 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-mdcode"
+      "relatedSpdxElement": "SPDXRef-algodown"
     },
     {
-      "spdxElementId": "SPDXRef-mdcode",
+      "spdxElementId": "SPDXRef-algodown",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-markdown-it-py"
     },
     {
-      "spdxElementId": "SPDXRef-mdcode",
+      "spdxElementId": "SPDXRef-algodown",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-cpython"
     },
     {
-      "spdxElementId": "SPDXRef-mdcode",
+      "spdxElementId": "SPDXRef-algodown",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-unicode-ucd"
     },
     {
-      "spdxElementId": "SPDXRef-mdcode",
+      "spdxElementId": "SPDXRef-algodown",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-humanize"
     },

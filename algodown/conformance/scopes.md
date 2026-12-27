@@ -4,7 +4,7 @@ project: scopes
 
 ## Functions
 
-```mdcode
+```algodown
 def f(xs: list[int]) -> int:
     total = 0
     for x in xs:
@@ -29,7 +29,7 @@ def f(xs: list[int]) -> int:
 
 ## Main
 
-```mdcode
+```algodown
 d = {"a": 1}
 for k, v in d.items():
     print(k, v)

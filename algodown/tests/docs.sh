@@ -12,14 +12,14 @@ for page in docs/*.md; do
 done
 printf 'docs/llms.txt index passed.\n'
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-docs.XXXXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-docs.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/algodown"
 for source in "$root/algodown/"*; do
     test "${source##*/}" = build || ln -s "$source" "$work/algodown/"
 done
 ln -s "$root/docs" "$work/docs"
-unset MDCODE_PACK_DIR MDCODE_EXTERNAL_PACK_DIR
+unset ALGODOWN_PACK_DIR ALGODOWN_EXTERNAL_PACK_DIR
 
 run_quick_start() {
     awk -v heading="$2" '
@@ -47,10 +47,10 @@ extract_fence() {
 run_quick_start README.md '## Build from source' 'Even numbers: 3
 Even numbers: 3
 Even numbers: 3'
-MDCODE_COMPILER="$work/algodown/build/algodown" sh algodown/tests/release-claims.sh
-MDCODE_COMPILER="$work/algodown/build/algodown" sh algodown/tests/english-grammar.sh
-MDCODE_COMPILER="$work/algodown/build/algodown" sh algodown/tests/semantics.sh
-MDCODE_COMPILER="$work/algodown/build/algodown" python3 -B algodown/tests/diagnostics.py
+ALGODOWN_COMPILER="$work/algodown/build/algodown" sh algodown/tests/release-claims.sh
+ALGODOWN_COMPILER="$work/algodown/build/algodown" sh algodown/tests/english-grammar.sh
+ALGODOWN_COMPILER="$work/algodown/build/algodown" sh algodown/tests/semantics.sh
+ALGODOWN_COMPILER="$work/algodown/build/algodown" python3 -B algodown/tests/diagnostics.py
 run_quick_start algodown/README.md '## Linux and macOS' 'Hello, world!'
 
 extract_fence docs/for-agents.md '## Runnable template' '````' markdown > "$work/spec.md"
@@ -64,7 +64,7 @@ for example in hello zoo; do
         hello) heading='## 1. A first program' ;;
         zoo) heading='## 2. Classes, records and interfaces' ;;
     esac
-    extract_fence "$tutorial" "$heading" '````' mdcode > "$work/$example.md"
+    extract_fence "$tutorial" "$heading" '````' algodown > "$work/$example.md"
     test -s "$work/$example.md"
     expected=$(extract_fence "$tutorial" "$heading" '```' output)
     test -n "$expected"

@@ -1,20 +1,20 @@
-#ifndef MDCODE_NATIVE_GENERATOR_H
-#define MDCODE_NATIVE_GENERATOR_H
+#ifndef ALGODOWN_NATIVE_GENERATOR_H
+#define ALGODOWN_NATIVE_GENERATOR_H
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
 /* A generator reads the checked program for the duration of emit(). */
-#define MDCODE_GENERATOR_ABI 12u
-#define MDCODE_GENERATOR_SYMBOL mdcode_generator_v12
-#define MDCODE_QUOTE_IMPL(symbol) #symbol
-#define MDCODE_QUOTE(symbol) MDCODE_QUOTE_IMPL(symbol)
-#define MDCODE_GENERATOR_ENTRY MDCODE_QUOTE(MDCODE_GENERATOR_SYMBOL)
+#define ALGODOWN_GENERATOR_ABI 12u
+#define ALGODOWN_GENERATOR_SYMBOL algodown_generator_v12
+#define ALGODOWN_QUOTE_IMPL(symbol) #symbol
+#define ALGODOWN_QUOTE(symbol) ALGODOWN_QUOTE_IMPL(symbol)
+#define ALGODOWN_GENERATOR_ENTRY ALGODOWN_QUOTE(ALGODOWN_GENERATOR_SYMBOL)
 #if defined(_WIN32)
-#define MDCODE_GENERATOR_EXPORT __declspec(dllexport)
+#define ALGODOWN_GENERATOR_EXPORT __declspec(dllexport)
 #else
-#define MDCODE_GENERATOR_EXPORT
+#define ALGODOWN_GENERATOR_EXPORT
 #endif
 
 typedef enum {
@@ -133,7 +133,7 @@ typedef struct {
 typedef const MdGenerator *(*MdLoadGenerator)(void);
 
 /* Optional entry point for source-aware scalar packs. The v12 tables stay unchanged. */
-#define MDCODE_SOURCE_ENTRY "mdcode_emit_source_v1"
+#define ALGODOWN_SOURCE_ENTRY "algodown_emit_source_v1"
 /* update_lines, when supplied, is indexed only at MD_PARALLEL_SUM statements. */
 typedef bool (*MdEmitSource)(const MdProgram *, const MdOutput *, const char *spec, const size_t *update_lines);
 
@@ -142,9 +142,9 @@ typedef bool (*MdEmitSource)(const MdProgram *, const MdOutput *, const char *sp
  * A backend generates the whole language from the checked module (core/ir.h): classes, generics, collections,
  * lambdas, errors and natives. A pack exports it beside its generator; the compiler uses it for every program the
  * checker accepts and keeps the generator above for the scalar programs only it reads. */
-#define MDCODE_BACKEND_ABI 5u
-#define MDCODE_BACKEND_SYMBOL mdcode_backend_v1
-#define MDCODE_BACKEND_ENTRY MDCODE_QUOTE(MDCODE_BACKEND_SYMBOL)
+#define ALGODOWN_BACKEND_ABI 5u
+#define ALGODOWN_BACKEND_SYMBOL algodown_backend_v1
+#define ALGODOWN_BACKEND_ENTRY ALGODOWN_QUOTE(ALGODOWN_BACKEND_SYMBOL)
 
 struct IrModule;
 struct IrFunc;
@@ -161,8 +161,8 @@ typedef struct {
 
 /* Optional full-backend entry. Older packs keep the same v5 table and fail
  * closed when a library is requested. */
-#define MDCODE_LIBRARY_SYMBOL mdcode_emit_library_v1
-#define MDCODE_LIBRARY_ENTRY MDCODE_QUOTE(MDCODE_LIBRARY_SYMBOL)
+#define ALGODOWN_LIBRARY_SYMBOL algodown_emit_library_v1
+#define ALGODOWN_LIBRARY_ENTRY ALGODOWN_QUOTE(ALGODOWN_LIBRARY_SYMBOL)
 typedef bool (*MdEmitLibrary)(const struct IrModule *, const char *spec_name, const MdFiles *);
 
 /* How to build and run a generated program inside its folder: NULL-terminated argument lists (the first item is

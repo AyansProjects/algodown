@@ -683,14 +683,28 @@ classdef Mdc
             s = char(s);
             r = NaN;
             if ~isempty(regexp(s, '^[ \t\r\n]*[+-]?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?[ \t\r\n]*$', 'once'))
-                r = str2double(strtrim(s));
-                if isinf(r)
-                    r = sscanf(strtrim(s), '%f');   % Octave can give Inf for a number that rounds to zero
+                t = strtrim(s);
+                r = str2double(t);
+                if isinf(r) && Mdc.below_one(t)
+                    r = 1 / r;   % Octave gives Inf for a number that rounds to zero: keep its sign
                 end
             end
             if isnan(r) || isinf(r)
                 Mdc.panic(['invalid float: ''', s, '''']);
             end
+        end
+
+        function r = below_one(t)
+            % whether a number written as parse_float reads it, and not zero, is between -1 and 1
+            k = find(t == 'e' | t == 'E', 1);
+            ex = 0;
+            if ~isempty(k)
+                ex = str2double(t(k + 1:end));
+                t = t(1:k - 1);
+            end
+            point = find([t, '.'] == '.', 1);
+            first = find(t >= '1' & t <= '9', 1);
+            r = point - first - (first < point) + ex < 0;
         end
 
         % ------------------------------------------------------------ strings (characters are code points)

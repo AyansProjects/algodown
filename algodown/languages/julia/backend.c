@@ -1,4 +1,4 @@
-/* mdcode core -> Julia 1.9+: a port of the reference compiler's languages/julia/backend.py.
+/* Algodown core -> Julia 1.9+: a port of the reference compiler's languages/julia/backend.py.
  *
  * `int` is Int (64-bit), `float` Float64, lists Vectors (the spec's 0-based indexes go through `Mdc.at`), dicts
  * `OrderedDict`s from the runtime (insertion ordered, like Python's), sets Sets, `None` `nothing`. Classes are
@@ -798,9 +798,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 static const char *const RESERVED_ENTRY[] = {"main", NULL};
 static const char *const TAGS[] = {"jl", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "julia", "Julia", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "julia", "Julia", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "#", TAGS,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

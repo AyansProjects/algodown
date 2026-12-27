@@ -12,7 +12,7 @@ import tempfile
 
 here = Path(__file__).resolve().parent
 root = here.parents[2]
-compiler = Path(os.environ.get("MDCODE_COMPILER", root / "algodown/build/algodown")).resolve()
+compiler = Path(os.environ.get("ALGODOWN_COMPILER", root / "algodown/build/algodown")).resolve()
 engines = sys.argv[1:] or ["pandas", "sqlite"]
 meters = here / "meters/spec.md"
 hvac = here / "hvac/spec.md"
@@ -81,7 +81,7 @@ def check_cases(work, engine):
     measured = result(meters)
     compare(engine, measured, readings, answers, 1, 2)
     assert measured["lines"]["per_person"] == meters.read_text(encoding="utf-8").split("2. Add")[0].count("\n") + 1
-    invoke("test", meters, "-o", work, MDCODE_ENGINE=engine)
+    invoke("test", meters, "-o", work, ALGODOWN_ENGINE=engine)
     pairs = schema("a b nearest hundreds cents ratio remainder bounded score between either both selected missing equal",
                    "nnnnnnnnnbbbnbb")
     T, F, N = True, False, None
@@ -176,7 +176,7 @@ def check_cases(work, engine):
     if not source.exists():
         make = work / "make_data.py"
         make.write_bytes((hvac.parent / "make_data.py").read_bytes())
-        subprocess.run([os.environ.get("MDCODE_DATA_PYTHON", sys.executable), make],
+        subprocess.run([os.environ.get("ALGODOWN_DATA_PYTHON", sys.executable), make],
                        check=True, stdout=subprocess.DEVNULL)
     rows = []
     with source.open(encoding="utf-8", newline="") as f:
@@ -246,7 +246,7 @@ project: tables
             raw = subprocess.check_output(
                 [sys.executable, program, "--spec-path", spec, "--dataset", dataset,
                  "--engine", engine, "--json"],
-                env=dict(os.environ, MDCODE_ENGINE="invalid"),
+                env=dict(os.environ, ALGODOWN_ENGINE="invalid"),
                 encoding="utf-8", stderr=subprocess.PIPE)
             return json.loads(raw)
         compare(engine, read("weekdays"), schema("day open_now name stock index", "tbsii"),
@@ -258,7 +258,7 @@ project: tables
 
 def main():
     test_comparator()
-    with tempfile.TemporaryDirectory(prefix="mdcode données ") as name:
+    with tempfile.TemporaryDirectory(prefix="algodown données ") as name:
         work = Path(name)
         spec = work / "bad.md"
         text = meters.read_text(encoding="utf-8")

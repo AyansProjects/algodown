@@ -3,8 +3,8 @@
 /* CommonMark block structure with GFM tables: a C port of markdown-it's block rules (the "commonmark" preset with
  * "table" enabled), giving the same tree as markdown-it's SyntaxTreeNode. Inline markup is not parsed: an inline
  * node carries its raw source text, which is all the compiler reads. */
-#ifndef MDCODE_MARKDOWN_H
-#define MDCODE_MARKDOWN_H
+#ifndef ALGODOWN_MARKDOWN_H
+#define ALGODOWN_MARKDOWN_H
 
 #include "util.h"
 

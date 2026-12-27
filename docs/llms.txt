@@ -20,7 +20,7 @@ Review generated and native code before you run it.
 
 - [Install](install.md): release archives for Windows, Linux and macOS.
 - [Tutorial](tutorial.md): a first program, step by step.
-- [Compiler guide](../algodown/README.md): build commands, the command's other names, toolchains and Python importing.
+- [Compiler guide](../algodown/README.md): build commands, toolchains and Python importing.
 - [Targets](targets.md): tiers, language versions, features and exit status.
 
 ## Check the details

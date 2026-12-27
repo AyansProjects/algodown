@@ -1,6 +1,6 @@
 /* For scalar generators whose language prints its own report when a program stops, such as a stack trace. */
-#ifndef MDCODE_SCALAR_STOP_H
-#define MDCODE_SCALAR_STOP_H
+#ifndef ALGODOWN_SCALAR_STOP_H
+#define ALGODOWN_SCALAR_STOP_H
 
 #include "generator.h"
 

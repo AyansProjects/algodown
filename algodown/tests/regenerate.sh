@@ -3,16 +3,16 @@
 #
 #   sh algodown/tests/regenerate.sh
 #
-# Set MDCODE_COMPILER to use a compiler and packs that are already built (MDCODE_PACK_DIR if the packs are not
+# Set ALGODOWN_COMPILER to use a compiler and packs that are already built (ALGODOWN_PACK_DIR if the packs are not
 # beside it); otherwise both are built in a temporary folder. Writes nothing in the repository.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 cd "$root"
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-regenerate.XXXXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-regenerate.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
-compiler=${MDCODE_COMPILER:-}
+compiler=${ALGODOWN_COMPILER:-}
 if [ -z "$compiler" ]; then
-    unset MDCODE_PACK_DIR
+    unset ALGODOWN_PACK_DIR
     sh algodown/build.sh compiler "$work"
     sh algodown/build.sh generators "$work/packs" c go javascript matlab python rust typescript
     compiler=$work/algodown

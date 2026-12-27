@@ -13,7 +13,7 @@ at `2i + 1` and `2i + 2`. Adding and removing take `O(log n)`, because an item o
 |-------|-----------|---------|
 | items | list[int] | []      |
 
-```mdcode
+```algodown
 def push(self, x: int) -> None:
     self.items.append(x)
     i = len(self.items) - 1
@@ -63,7 +63,7 @@ def swap(self, a: int, b: int) -> None:
 
 Push everything, pop everything: `O(n log n)`.
 
-```mdcode
+```algodown
 def heap_sort(xs: list[int]) -> list[int]:
     heap = MinHeap()
     for x in xs:
@@ -76,7 +76,7 @@ def heap_sort(xs: list[int]) -> list[int]:
 The `k` largest items with a heap of size `k`: the smallest of the current top `k` sits on top, ready to be
 replaced. `O(n log k)`, and it works on a stream too long to keep.
 
-```mdcode
+```algodown
 def k_largest(xs: list[int], k: int) -> list[int]:
     heap = MinHeap()
     for x in xs:
@@ -95,7 +95,7 @@ def k_largest(xs: list[int], k: int) -> list[int]:
 The median of a stream after each new number, with two heaps: the lower half (stored negated, so the min-heap
 acts as a max-heap) and the upper half, kept within one item of each other.
 
-```mdcode
+```algodown
 def running_median(xs: list[int]) -> list[float]:
     lower = MinHeap()
     upper = MinHeap()
@@ -121,7 +121,7 @@ def running_median(xs: list[int]) -> list[float]:
 Merge several sorted lists: a heap holds the next item of each list, encoded as `value * 100 + list number`
 so the heap of ints can say which list it came from.
 
-```mdcode
+```algodown
 def merge_sorted_lists(lists: list[list[int]]) -> list[int]:
     heap = MinHeap()
     next_index = [0 for _ in lists]
@@ -141,7 +141,7 @@ def merge_sorted_lists(lists: list[list[int]]) -> list[int]:
 
 ## Main
 
-```mdcode
+```algodown
 heap = MinHeap()
 for x in [5, 3, 8, 1, 9, 2]:
     heap.push(x)

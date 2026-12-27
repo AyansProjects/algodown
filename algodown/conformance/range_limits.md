@@ -10,7 +10,7 @@ at run time; a zero step stops the program with an error. A range that ends
 at the smallest int going up, or at the largest going down, is empty unless
 it starts past that end, which no int can.
 
-```mdcode
+```algodown
 def steps(start: int, stop: int, step: int) -> str:
     seen = ""
     for i in range(start, stop, step):
@@ -20,7 +20,7 @@ def steps(start: int, stop: int, step: int) -> str:
 
 ## Main
 
-```mdcode
+```algodown
 top = 9223372036854775807
 low = -9223372036854775807 - 1
 seen = ""

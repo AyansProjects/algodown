@@ -13,14 +13,14 @@ project: python_versions
 |---|---|
 | v | T |
 
-```mdcode
+```algodown
 def get(self) -> T:
     return self.v
 ```
 
 ## Class: OptBox extends Box[int | None]
 
-```mdcode
+```algodown
 def empty(self) -> bool:
     return self.v is None
 ```
@@ -53,7 +53,7 @@ def empty(self) -> bool:
 
 ## Functions
 
-```mdcode
+```algodown
 def pick(k: int) -> Mode:
     print("picked")
     return Mode.SLOW if k > 0 else Mode.FAST
@@ -61,7 +61,7 @@ def pick(k: int) -> Mode:
 
 ## Main
 
-```mdcode
+```algodown
 print(Same(1) == Same(1), Same("q"), Box(3).get())
 d = {"a": 1, "#": 2}
 xs = ["p", "q"]

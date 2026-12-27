@@ -3,8 +3,8 @@
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 cd "$root"
-compiler=${MDCODE_COMPILER:-algodown/build/algodown}
-work=$(mktemp -d "${TMPDIR:-/tmp}/mdcode-grammar.XXXXXXXX")
+compiler=${ALGODOWN_COMPILER:-algodown/build/algodown}
+work=$(mktemp -d "${TMPDIR:-/tmp}/algodown-grammar.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 accept=0
 reject=0
@@ -23,12 +23,12 @@ reject_spec() {
     reject=$((reject + 1))
 }
 awk -v dir="$work" '
-    /^````mdcode$/ { dest = dir "/document " ++n ".md"; next }
+    /^````algodown$/ { dest = dir "/document " ++n ".md"; next }
     /^````$/ && dest { close(dest); dest = ""; next }
     dest { print > dest }
     END { if (dest || n < 2) exit 1 }
 ' algodown/schema/grammar.md
-find docs/examples -type f \( -name '*.md' -o -name '*.mdcode' -o -name '*.mdc' \) ! -name README.md > "$work/paths"
+find docs/examples -type f \( -name '*.md' -o -name '*.mdc' \) ! -name README.md > "$work/paths"
 # Only these four generated documents are package metadata. Check each
 # explicitly so a missing changelog or a new, unclassified spec cannot slip by.
 for target in go python rust typescript; do

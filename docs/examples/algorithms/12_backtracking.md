@@ -9,7 +9,7 @@ choice and try the next. The search tree is huge in theory, but pruning keeps it
 
 ## Function: queens_safe
 
-```mdcode
+```algodown
 def queens_safe(cols: list[int], col: int) -> bool:
     row = len(cols)
     for r in range(row):
@@ -22,7 +22,7 @@ def queens_safe(cols: list[int], col: int) -> bool:
 
 Place one queen per row; `cols[r]` is the column of the queen in row `r`. Collects every solution.
 
-```mdcode
+```algodown
 def place_queens(n: int, cols: Mut[list[int]], solutions: Mut[list[list[int]]]) -> None:
     if len(cols) == n:
         solutions.append(copy(cols))
@@ -36,7 +36,7 @@ def place_queens(n: int, cols: Mut[list[int]], solutions: Mut[list[list[int]]]) 
 
 ## Function: n_queens
 
-```mdcode
+```algodown
 def n_queens(n: int) -> list[list[int]]:
     cols: list[int] = []
     solutions: list[list[int]] = []
@@ -46,7 +46,7 @@ def n_queens(n: int) -> list[list[int]]:
 
 ## Function: board
 
-```mdcode
+```algodown
 def board(cols: list[int]) -> list[str]:
     return ["".join(["Q" if c == col else "." for c in range(len(cols))]) for col in cols]
 ```
@@ -55,7 +55,7 @@ def board(cols: list[int]) -> list[str]:
 
 Every combination of the numbers that adds up to `target`, each number used at most once.
 
-```mdcode
+```algodown
 def subset_sums(xs: list[int], target: int, start: int, chosen: Mut[list[int]], out: Mut[list[list[int]]]) -> None:
     if target == 0:
         out.append(copy(chosen))
@@ -71,7 +71,7 @@ def subset_sums(xs: list[int], target: int, start: int, chosen: Mut[list[int]], 
 
 All ways to choose `k` of the numbers `1..n`, in order.
 
-```mdcode
+```algodown
 def combinations(n: int, k: int, start: int, chosen: Mut[list[int]], out: Mut[list[list[int]]]) -> None:
     if len(chosen) == k:
         out.append(copy(chosen))
@@ -87,7 +87,7 @@ def combinations(n: int, k: int, start: int, chosen: Mut[list[int]], out: Mut[li
 Every balanced string of `n` pairs of parentheses: add `(` while some are left, `)` while it would still
 match.
 
-```mdcode
+```algodown
 def parentheses(open_left: int, close_left: int, prefix: str, out: Mut[list[str]]) -> None:
     if open_left == 0 and close_left == 0:
         out.append(prefix)
@@ -100,7 +100,7 @@ def parentheses(open_left: int, close_left: int, prefix: str, out: Mut[list[str]
 
 ## Function: sudoku_ok
 
-```mdcode
+```algodown
 def sudoku_ok(g: list[list[int]], r: int, c: int, v: int) -> bool:
     for i in range(9):
         if g[r][i] == v or g[i][c] == v:
@@ -118,7 +118,7 @@ def sudoku_ok(g: list[list[int]], r: int, c: int, v: int) -> bool:
 
 Fill the first empty cell with each digit that fits, and recurse; undo on failure.
 
-```mdcode
+```algodown
 def solve_sudoku(g: Mut[list[list[int]]]) -> bool:
     for r in range(9):
         for c in range(9):
@@ -137,7 +137,7 @@ def solve_sudoku(g: Mut[list[list[int]]]) -> bool:
 
 Is the word spelled by a path of neighbouring cells, each used once? Mark a cell while it is on the path.
 
-```mdcode
+```algodown
 def word_from(grid: Mut[list[list[str]]], word: str, k: int, r: int, c: int) -> bool:
     if k == len(word):
         return True
@@ -162,7 +162,7 @@ def word_in_grid(letters: list[str], word: str) -> bool:
 
 ## Main
 
-```mdcode
+```algodown
 print("solutions to n queens for n = 1..8:", [len(n_queens(n)) for n in range(1, 9)])
 first = n_queens(6)[0]
 print("first 6-queens solution:", first)

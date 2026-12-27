@@ -27,7 +27,7 @@ right structure, so each function here says why it works (or when it doesn't).
 The most meetings one room can host: always take the meeting that ends first. Finishing early leaves the
 most room for the rest.
 
-```mdcode
+```algodown
 def activity_selection(meetings: list[Interval]) -> list[Interval]:
     chosen: list[Interval] = []
     free_from = -1
@@ -42,7 +42,7 @@ def activity_selection(meetings: list[Interval]) -> list[Interval]:
 
 Sort by start; each interval either overlaps the last merged one (extend it) or starts a new one.
 
-```mdcode
+```algodown
 def merge_intervals(intervals: list[Interval]) -> list[Interval]:
     out: list[Interval] = []
     for iv in sorted(intervals, key=lambda iv: iv.start):
@@ -59,7 +59,7 @@ def merge_intervals(intervals: list[Interval]) -> list[Interval]:
 When items can be cut (flour, not laptops), take the best value per kilo first. (For whole items greedy
 fails; see the dynamic programming knapsack.)
 
-```mdcode
+```algodown
 def fractional_knapsack(items: list[Item], capacity: float) -> float:
     total = 0.0
     room = capacity
@@ -77,7 +77,7 @@ def fractional_knapsack(items: list[Item], capacity: float) -> float:
 Largest coin first. Correct for euro and dollar coins, but not for every coin system: with coins 1, 3 and 4,
 greedy pays 6 as 4 + 1 + 1, while 3 + 3 is shorter.
 
-```mdcode
+```algodown
 def greedy_coins(coins: list[int], amount: int) -> list[int]:
     out: list[int] = []
     left = amount
@@ -93,7 +93,7 @@ def greedy_coins(coins: list[int], amount: int) -> list[int]:
 Each number is the longest jump from that position; can you reach the end? Track the farthest reachable
 index.
 
-```mdcode
+```algodown
 def can_jump(jumps: list[int]) -> bool:
     farthest = 0
     for i in range(len(jumps)):
@@ -108,7 +108,7 @@ def can_jump(jumps: list[int]) -> bool:
 Trains arrive and depart; how many platforms does the station need? Sweep the sorted times, counting trains
 present.
 
-```mdcode
+```algodown
 def min_platforms(arrivals: list[int], departures: list[int]) -> int:
     a = sorted(arrivals)
     d = sorted(departures)
@@ -132,7 +132,7 @@ def min_platforms(arrivals: list[int], departures: list[int]) -> int:
 Each child needs a cookie of at least their greed; give the smallest cookie that satisfies the least greedy
 child first.
 
-```mdcode
+```algodown
 def assign_cookies(greed: list[int], cookies: list[int]) -> int:
     g = sorted(greed)
     c = sorted(cookies)
@@ -145,7 +145,7 @@ def assign_cookies(greed: list[int], cookies: list[int]) -> int:
 
 ## Main
 
-```mdcode
+```algodown
 meetings = [Interval(1, 4), Interval(3, 5), Interval(0, 6), Interval(5, 7), Interval(3, 9), Interval(5, 9),
             Interval(6, 10), Interval(8, 11), Interval(8, 12), Interval(2, 14), Interval(12, 16)]
 print("meetings:", [(m.start, m.end) for m in activity_selection(meetings)])

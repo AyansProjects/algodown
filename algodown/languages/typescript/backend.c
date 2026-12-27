@@ -1,5 +1,5 @@
-/* mdcode core -> TypeScript (runs directly on Node 22.18+, which strips the types). A port of the reference compiler's
- * languages/typescript/backend.py; with MDCODE_JS defined it is the JavaScript pack (languages/javascript): the
+/* Algodown core -> TypeScript (runs directly on Node 22.18+, which strips the types). A port of the reference compiler's
+ * languages/typescript/backend.py; with ALGODOWN_JS defined it is the JavaScript pack (languages/javascript): the
  * same code without the types.
  *
  * `int` is a bigint (exact and unbounded, like Python), `float` a number, `dict` a Map (insertion ordered),
@@ -13,7 +13,7 @@
 
 #include "runtime_files.h"
 
-#if defined(MDCODE_JS)
+#if defined(ALGODOWN_JS)
 #define TYPED false
 #define EXT "js"
 #define PACK_NAME "javascript"
@@ -388,7 +388,7 @@ static DEx e_(Dyn *d, const IrNode *x) {
         }
         const char *op = IS(x->op, "==") ? "===" : IS(x->op, "!=") ? "!==" : x->op;
         const char *l = e(d, x->left, p + 1);
-        /* TypeScript can narrow scalar values to distinct literals, even when mdcode allows their comparison. */
+        /* TypeScript can narrow scalar values to distinct literals, even when Algodown allows their comparison. */
         if (TYPED && (IS(op, "===") || IS(op, "!==")) &&
             (ir_teq(lt, T_INT) || ir_teq(lt, T_FLOAT) || ir_teq(lt, T_BOOL) || ir_teq(lt, T_STR)))
             l = DF(d, "(%s as %s)", l, t(d, lt));
@@ -842,7 +842,7 @@ static void cls(Dyn *d, const IrClass *c) {
 static void glue(MdArena *A, const IrStrs *funcs, const IrStrs *dests, IrStrs *out) {
     if (!dests->count) return;
     const char *dst = dests->items[0];
-#if defined(MDCODE_JS)
+#if defined(ALGODOWN_JS)
     bool ok = md_ends_with(dst, ".js") || md_ends_with(dst, ".mjs");
 #else
     bool ok = md_ends_with(dst, ".ts");
@@ -941,13 +941,13 @@ static bool emit_module(const IrModule *m, const char *spec_name, const MdFiles 
     return dyn_emit(m, spec_name, out, setup, write);
 }
 
-#ifndef MDCODE_JS
+#ifndef ALGODOWN_JS
 static void write_library(Dyn *d, const MdFiles *out) {
     bk_file(out, DF(d, "%s.ts", d->m->name), module(d, true));
     dyn_runtime_file(out, md_runtime_files, MD_RUNTIME_FILE_COUNT, "mdc.ts");
 }
 
-MDCODE_GENERATOR_EXPORT bool MDCODE_LIBRARY_SYMBOL(const IrModule *m, const char *spec_name, const MdFiles *out) {
+ALGODOWN_GENERATOR_EXPORT bool ALGODOWN_LIBRARY_SYMBOL(const IrModule *m, const char *spec_name, const MdFiles *out) {
     return dyn_emit(m, spec_name, out, setup, write_library);
 }
 #endif
@@ -956,7 +956,7 @@ static const char *native_sig_text(Dyn *d, const IrFunc *f) { return DF(d, "func
 
 static char *native_sig(const IrModule *m, const IrFunc *f) { return dyn_native_sig(m, f, setup, native_sig_text); }
 
-#if defined(MDCODE_JS)
+#if defined(ALGODOWN_JS)
 #define NO_NODE "no JavaScript runtime on PATH (install Node.js 18+)"
 #define OLD_NODE "JavaScript needs Node 18+"
 #define NODE_RUNS(major, minor) ((major) >= 18)
@@ -988,7 +988,7 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
     const char *tool = bk_keep(node ? node : "node");
     free(node);
     const char *file = bk_keepf("%s/%s." EXT, out_dir, project);
-#if defined(MDCODE_JS)
+#if defined(ALGODOWN_JS)
     return (MdRunCommands){NULL, NULL, bk_argv(tool, file, NULL), NULL};
 #else
     return (MdRunCommands){NULL, NULL, bk_argv(tool, "--no-warnings", file, NULL), NULL};
@@ -996,7 +996,7 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 }
 
 static const char *const RESERVED_ENTRY[] = {"main", "run", NULL};
-#if defined(MDCODE_JS)
+#if defined(ALGODOWN_JS)
 static const char *const TAGS[] = {"js", "mjs", NULL};
 #define TITLE "JavaScript"
 #else
@@ -1004,9 +1004,9 @@ static const char *const TAGS[] = {"ts", NULL};
 #define TITLE "TypeScript"
 #endif
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, PACK_NAME, TITLE, "0.1.0",
+        ALGODOWN_BACKEND_ABI, PACK_NAME, TITLE, "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "//", TAGS,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

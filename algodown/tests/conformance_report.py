@@ -154,7 +154,7 @@ def report(options):
     fixtures = sorted((ROOT / "algodown/conformance").glob("*.md"))
     fixtures += [ROOT / "algodown/tests" / f"{name}.md" for name in ("flow", "gpu", "parallel")]
     heavy = {name: threading.Lock() for name in ("matlab", "kotlin", "scala")}   # one at a time each
-    with tempfile.TemporaryDirectory(prefix="mdcode-report-", ignore_cleanup_errors=True) as work:
+    with tempfile.TemporaryDirectory(prefix="algodown-report-", ignore_cleanup_errors=True) as work:
         def job(pair):
             result = attempt(pair)
             if result not in ("passed", "unsupported", "generated"):

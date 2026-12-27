@@ -24,7 +24,7 @@ themselves: `dotnet` may restore packages, and the Scala command may download it
 `## Native:` code may too. To compile without starting any of them, use `build`.
 
 A pack is a shared library that runs inside the compiler. Install packs only from people you trust, and point
-`MDCODE_PACK_DIR` and `MDCODE_EXTERNAL_PACK_DIR` only at folders that others can't write to.
+`ALGODOWN_PACK_DIR` and `ALGODOWN_EXTERNAL_PACK_DIR` only at folders that others can't write to.
 
 ## List every native block and host call
 

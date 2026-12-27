@@ -4,7 +4,7 @@ project: numerical_vectors
 
 # Check one operation at a time
 
-The answers in vectors.tsv were computed independently of mdcode. The five
+The answers in vectors.tsv were computed independently of Algodown. The five
 measurements distinguish a sequential sum from an adjacent-pair tree.
 
 ## Functions

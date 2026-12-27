@@ -108,11 +108,13 @@ static const char *strip_front_matter(MdArena *arena, const char *text, MdSpec *
         char *cut = comment ? md_strndup(arena, value, (size_t)(comment - value)) : md_strdup(arena, value);
         char *setting = md_strip(arena, cut);
         if (md_version_key(key)) {
-            if (md_map_has(meta, "algodown") || md_map_has(meta, "mdcode"))
+            if (md_map_has(meta, "algodown"))
                 md_errors_add(errors, md_error(MD_VERSION_REPEATED, i + 2, NULL));
             else if (!md_equal(setting, MD_SOURCE_VERSION))
                 md_errors_add(errors, md_coded_error(MD_DIAG_VERSION, MD_VERSION_ERROR, i + 2, "use a compiler that supports this document version"));
         }
+        if (md_equal(key, MD_OLD_NAME))
+            md_errors_add(errors, md_coded_error(MD_DIAG_VERSION, MD_OLD_VERSION_KEY, i + 2, MD_OLD_VERSION_HINT));
         if ((md_equal(key, "runs on") || md_equal(key, "runs_on")) &&
             (md_map_has(meta, "runs on") || md_map_has(meta, "runs_on")))
             md_errors_add(errors, md_error("duplicate runs on setting", i + 2, NULL));
@@ -376,10 +378,12 @@ static void core_node(Parser *p, const MdNode *node, size_t start, size_t line) 
         const char *info = node->info ? node->info : "";
         const char *word = first_word(p->arena, info, NULL);
         const char *target = word ? md_native_tag(md_lowercase(p->arena, word)) : NULL;
-        if (word && md_equal(word, "mdcode")) {
+        if (word && md_equal(word, "algodown")) {
             md_vec_push(&sec->code, ((MdCode){start + 2, node->content}));
+        } else if (word && md_equal(word, MD_OLD_NAME)) {
+            fail(p, md_coded_error(MD_DIAG_FENCE, MD_OLD_FENCE, line, MD_OLD_FENCE_HINT));
         } else if (word && md_equal(word, "weft")) {
-            fail(p, md_coded_error(MD_DIAG_FENCE, "```weft is the old tag of code blocks", line, "write ```mdcode"));
+            fail(p, md_coded_error(MD_DIAG_FENCE, "```weft is the old tag of code blocks", line, MD_OLD_FENCE_HINT));
         } else if (md_equal(sec->kind, "native") && target) {
             md_vec_push(&sec->native, ((MdNativeCode){target, start + 2, node->content}));
         } else if (md_equal(sec->kind, "native")) {
@@ -387,8 +391,8 @@ static void core_node(Parser *p, const MdNode *node, size_t start, size_t line) 
             fail(p, md_error(md_format(p->arena, "`%s` is not a target language", *shown ? shown : "an untagged block"),
                              line, pack_list_hint(p->arena)));
         } else {
-            fail(p, md_coded_error(MD_DIAG_FENCE, md_format(p->arena, "code in a %s section goes in a ```mdcode block", sec->kind), line,
-                             "write ```mdcode, or ```python notebook for notebook-only code"));
+            fail(p, md_coded_error(MD_DIAG_FENCE, md_format(p->arena, "code in a %s section goes in an ```algodown block", sec->kind), line,
+                             "write ```algodown, or ```python notebook for notebook-only code"));
         }
     } else if (node->type == MD_N_TABLE) {
         Rows rows = {0};

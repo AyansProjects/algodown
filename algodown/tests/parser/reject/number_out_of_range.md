@@ -4,6 +4,6 @@ project: example
 
 ## Main
 
-```mdcode
+```algodown
 print(float("1e400"))
 ```

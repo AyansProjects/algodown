@@ -1,4 +1,4 @@
-/* The standard library, written in mdcode itself: the reference compiler's stdlib/__init__.py.
+/* The standard library, written in Algodown itself: the reference compiler's stdlib/__init__.py.
  *
  * Each module is a spec in algodown/stdlib (`linalg.md`, ...), embedded into the compiler when it is built. A spec opts
  * in with `use: linalg, matlab` in its front matter; only the library functions the program calls (and the ones those

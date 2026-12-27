@@ -1,7 +1,7 @@
 /* The checker: a spec's general-purpose sections to the typed program (ir.h), with the rules that make one program
  * mean the same thing in every target language. A C port of the reference compiler's core/check.py. */
-#ifndef MDCODE_CHECK_H
-#define MDCODE_CHECK_H
+#ifndef ALGODOWN_CHECK_H
+#define ALGODOWN_CHECK_H
 
 #include "ir.h"
 #include "spec.h"

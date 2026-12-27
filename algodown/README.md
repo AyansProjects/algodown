@@ -5,7 +5,7 @@ alone. Generating needs the target's pack, and running needs the target's own to
 the [tutorial](../docs/tutorial.md).
 
 - [Linux and macOS](#linux-and-macos) · [Windows](#windows)
-- [Commands](#commands) · [Other names](#other-names) · [Files and tools](#files-and-tools)
+- [Commands](#commands) · [Add it to your PATH](#add-it-to-your-path) · [Files and tools](#files-and-tools)
 - [Port existing code](#port-existing-code)
 - [How the compiler is organised](#how-the-compiler-is-organised) · [Add a generator](#add-a-generator)
 
@@ -148,10 +148,9 @@ first-party inventory.
 preserves originals. Compare the output with the source program and inspect
 the import report. See [porting existing code](#port-existing-code).
 
-### Other names
+### Add it to your PATH
 
-`mdcode`, `mdc` and `md` are the same command as `algodown`, with the same options. The build and the release archives
-put all four in one folder. Keep them there, beside `packs`, and add that folder to your `PATH`:
+Keep `algodown` beside `packs`, as the build and the release archives do, and add that folder to your `PATH`:
 
 ```sh
 export PATH="$PWD/algodown/build:$PATH"
@@ -163,12 +162,7 @@ $env:PATH = "$PWD\algodown\build;$env:PATH"
 algodown run docs\examples\01_hello_world.md --target powershell -o algodown\build\hello
 ```
 
-Both last until you close the terminal. Some shells already have an `md` that makes folders, and it comes first:
-
-- **Windows:** PowerShell and Command Prompt both do. Type `md.exe`, or use `algodown`.
-- **Oh My Zsh:** it sets `md` to `mkdir -p`. Run `unalias md`, or use `algodown`.
-
-There, `md run spec.md` tries to make folders instead of running your spec.
+Both last until you close the terminal.
 
 ## Files and tools
 
@@ -202,7 +196,7 @@ versions](../docs/targets.md#language-versions).
 | `zig` | Tier 2 | `main.zig`, `mdc.zig` | Zig 0.17.1 |
 | `r` | Tier 2 | `count_even.R`, `mdc.R` | Rscript 4.6.2 |
 | `matlab` | Tier 1 | `Program.m`, `main.m`, `Mdc.m`, `MdcDict.m`, `MdcEnum.m`, `MdcList.m`, `MdcObject.m`, `MdcSet.m` | GNU Octave 11.3.0 |
-| `gdscript` | Tier 2 | `main.gd`, `mdc.gd` | Godot 4.7.2 |
+| `gdscript` | Tier 2 | `main.gd`, `mdc.gd` | Godot 4.8 |
 | `mojo` | Tier 2 | `main.mojo`, `mdc.mojo` | Mojo 1.2.0 |
 | `glsl` | Experimental | `count_even.c`, `count_even_shader.h`, `mdc.h`, `mdc.c`, `count_even.glsl`, `count_even.comp` | glslangValidator 16.7.0 + Apple Clang 21.0.0 |
 | `hlsl` | Experimental | `count_even.c`, `count_even_shader.h`, `mdc.h`, `mdc.c`, `count_even.hlsli`, `count_even.hlsl` | glslangValidator 16.7.0 (int substitution) + Apple Clang 21.0.0 |
@@ -227,8 +221,8 @@ def double(value: int) -> int:
 print(double(21))
 PY
 algodown/build/algodown import algodown/build/example.py --from python -o algodown/build/imported
-algodown/build/algodown check algodown/build/imported/specs/example.mdcode
-algodown/build/algodown run algodown/build/imported/specs/example.mdcode --target c -o algodown/build/imported-c
+algodown/build/algodown check algodown/build/imported/specs/example.md
+algodown/build/algodown run algodown/build/imported/specs/example.md --target c -o algodown/build/imported-c
 ```
 
 `algodown run` and `algodown test` take specs that the full backends build.
@@ -241,10 +235,10 @@ Choose a fresh output directory outside the source tree. `--from python`
 is optional. For a folder, the importer visits Python files recursively and
 preserves their relative paths. It writes:
 
-- `specs/` with one checked `.mdcode` file per module with eligible code.
+- `specs/` with one checked `.md` file per module with eligible code.
 - `original/` with exact copies of the input Python files.
 - `import_report.md` with counts, source lines, and reasons for retaining code.
-- `bundle.mdcode` when `--bundle` is supplied.
+- `bundle.md` when `--bundle` is supplied.
 
 The importer handles scalar top-level statements and a conventional
 `if __name__ == "__main__":` guard. Functions need `int`, `float`, `bool`,
@@ -320,7 +314,7 @@ an error at the spec's line, with a hint where possible.
 
 `generator.h` defines the local generator ABI, version 12. The compiler checks
 the program before it loads the requested pack from the `packs` directory
-beside the executable. Set `MDCODE_PACK_DIR` to use another directory. The
+beside the executable. Set `ALGODOWN_PACK_DIR` to use another directory. The
 generator reads the checked program and writes through the `MdOutput` the
 compiler passes to `emit()`:
 
@@ -336,8 +330,8 @@ Use a pack built for the same machine and ABI. Include a negative test
 for failed generation and check the previous output before replacing it.
 
 To add a target, build a shared library named `algodown-<target>.so` that
-exports `MDCODE_GENERATOR_SYMBOL` (`mdcode_generator_v12`) and returns a descriptor for that target.
-Install it in the directory named by `MDCODE_EXTERNAL_PACK_DIR`. Run
+exports `ALGODOWN_GENERATOR_SYMBOL` (`algodown_generator_v12`) and returns a descriptor for that target.
+Install it in the directory named by `ALGODOWN_EXTERNAL_PACK_DIR`. Run
 `algodown targets` to see the installed name. Windows loading was not run.
 Use a new name for a third-party pack. Built-in target names are reserved.
 The [conformance script](tests/conformance.sh) verifies this workflow with
@@ -346,7 +340,7 @@ a separately built sample pack.
 ### Backends
 
 Each first-party pack also exports a backend: `MdBackend` in `generator.h`,
-backend ABI version 5, symbol `mdcode_backend_v1`. The backend reads the whole
+backend ABI version 5, symbol `algodown_backend_v1`. The backend reads the whole
 checked module from `core/ir.h`. The backend writes files through
 `MdFiles`, which carries the following callbacks.
 

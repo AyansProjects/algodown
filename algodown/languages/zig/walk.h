@@ -16,8 +16,8 @@
  * (zig_analyse) gives every local its Zig name and knows how each one is used before the code is written.
  *
  * Every hook the Mojo pack replaces goes through Zg.ops, so the shared walk uses Mojo's version there. */
-#ifndef MDCODE_ZIG_WALK_H
-#define MDCODE_ZIG_WALK_H
+#ifndef ALGODOWN_ZIG_WALK_H
+#define ALGODOWN_ZIG_WALK_H
 
 #include "../../core/dynamic.h"
 
@@ -724,7 +724,7 @@ ZF void zan_param(ZAn *an, const char *name) {
     }
 }
 
-/* params: the mdcode names; extra: names declared before the body (a lambda's captures). */
+/* params: the Algodown names; extra: names declared before the body (a lambda's captures). */
 ZF ZAn *zan_begin(Dyn *d, const IrStrs *params, const IrList *body, MdMap *taken, const char *self_cls,
                       const IrStrs *extra) {
     ZAn *an = md_alloc(d->A, sizeof *an);

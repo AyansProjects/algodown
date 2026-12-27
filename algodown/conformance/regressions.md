@@ -11,7 +11,7 @@ Cases that once printed differently in some language.
 
 ## Abstract class: Shape
 
-```mdcode
+```algodown
 @abstract
 def area(self) -> float: ...
 
@@ -25,7 +25,7 @@ def __str__(self) -> str:
 |-------|-------|
 | side  | float |
 
-```mdcode
+```algodown
 def area(self) -> float:
     return self.side * self.side
 ```
@@ -51,7 +51,7 @@ A subclass must check its base class's field rules too.
 | owner | str  |         |
 | cents | int  | 0       |
 
-```mdcode
+```algodown
 def deposit(self, n: int):
     self.cents += n
 ```
@@ -65,7 +65,7 @@ constructor's copy).
 |-------|-------|---------|
 | rate  | float | 0.02    |
 
-```mdcode
+```algodown
 def add_interest(self, months: int):
     for _ in range(months):
         self.cents = self.cents + int(self.cents * self.rate / 12)
@@ -82,7 +82,7 @@ Changing a field of an object read out of a dict or list (`stock[k].qty += 1`).
 
 ## Functions
 
-```mdcode
+```algodown
 def norm(xs: list[float]) -> float:
     """Named like a Go runtime helper."""
     return sqrt(sum([x * x for x in xs]))
@@ -109,7 +109,7 @@ def run(x: int) -> int:
 
 ## Main
 
-```mdcode
+```algodown
 grid = [[1.0, 2.0], [3.0, 4.0]]
 dup = copy(grid)
 dup[0][0] = 99.0

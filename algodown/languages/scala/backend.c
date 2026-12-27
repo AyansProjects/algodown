@@ -1,4 +1,4 @@
-/* mdcode core -> Scala 3: `Main.scala` plus the runtime `Mdc.scala`, built with scalac and run with the `scala`
+/* Algodown core -> Scala 3: `Main.scala` plus the runtime `Mdc.scala`, built with scalac and run with the `scala`
  * runner (no sbt). A port of the reference compiler's languages/scala/backend.py.
  *
  * Classes are Scala classes, interfaces traits, records case classes, enums Scala 3 enums, generics generics,
@@ -1123,9 +1123,9 @@ static const char *const RESERVED_ENTRY[] = {"main", "run", "Main", NULL};
 static const char *const TAGS[] = {"sc", NULL};
 static const char *const COMPILED_WITH[] = {".scala", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "scala", "Scala", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "scala", "Scala", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "//", TAGS,
         RESERVED_ENTRY, NULL, COMPILED_WITH, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

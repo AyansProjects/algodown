@@ -1,11 +1,11 @@
 /* Derived from CPython, Copyright (c) 2001 Python Software Foundation; All Rights Reserved. Python Software
  * Foundation License Version 2: see THIRD_PARTY_NOTICES.md at the repository root, which also summarises the
  * changes made. */
-/* Python's abstract syntax tree, as the `ast` module defines it (Python 3.13), for the code in ```mdcode blocks.
+/* Python's abstract syntax tree, as the `ast` module defines it (Python 3.13), for the code in ```algodown blocks.
  * Field names follow `ast` so code ported from the reference compiler reads the same: `n.left` is n->left.
  * Positions are CPython's: 1-based lines, 0-based UTF-8 byte columns, the end exclusive. */
-#ifndef MDCODE_PYAST_H
-#define MDCODE_PYAST_H
+#ifndef ALGODOWN_PYAST_H
+#define ALGODOWN_PYAST_H
 
 #include "errors.h"
 

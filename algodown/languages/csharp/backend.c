@@ -1,4 +1,4 @@
-/* mdcode core -> C# (.NET 9+): `Program.cs`, the runtime `Mdc.cs` and a `{name}.csproj`, built with `dotnet build`.
+/* Algodown core -> C# (.NET 9+): `Program.cs`, the runtime `Mdc.cs` and a `{name}.csproj`, built with `dotnet build`.
  * A port of the reference compiler's languages/csharp/backend.py.
  *
  * Classes, abstract classes, interfaces and generics map one to one (methods are `virtual`/`override`), records
@@ -1175,9 +1175,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 static const char *const RESERVED_ENTRY[] = {"main", "run", NULL};
 static const char *const TAGS[] = {"cs", "c#", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "csharp", "C#", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "csharp", "C#", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "//", TAGS,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

@@ -1,4 +1,4 @@
-/* mdcode core -> PHP 8.1+: a port of the reference compiler's languages/php/backend.py.
+/* Algodown core -> PHP 8.1+: a port of the reference compiler's languages/php/backend.py.
  *
  * `int` is a PHP int (64-bit), `float` a float, strings UTF-8 (indexed by code point through the runtime). Lists,
  * dicts and sets are runtime objects (`MdcList`, `MdcDict`, `MdcSet`) used with `[]`, `count()` and `foreach`;
@@ -712,9 +712,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 
 static const char *const RESERVED_ENTRY[] = {"main", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "php", "PHP", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "php", "PHP", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "//", NULL,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

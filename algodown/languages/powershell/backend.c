@@ -1,4 +1,4 @@
-/* mdcode core -> Windows PowerShell 5.1 and PowerShell 7.5+: a port of the reference compiler's languages/powershell/backend.py.
+/* Algodown core -> Windows PowerShell 5.1 and PowerShell 7.5+: a port of the reference compiler's languages/powershell/backend.py.
  *
  * `int` is an Int64 (literals `5L`), `float` a Double, strings .NET strings (indexed by code point through the
  * runtime), lists `List[object]`, dicts `OrderedDictionary[object,object]` (insertion ordered), sets
@@ -1195,9 +1195,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 static const char *const RESERVED_ENTRY[] = {"main", NULL};
 static const char *const TAGS[] = {"ps1", "pwsh", "ps", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "powershell", "PowerShell", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "powershell", "PowerShell", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "#", TAGS,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

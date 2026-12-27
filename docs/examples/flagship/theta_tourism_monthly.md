@@ -31,7 +31,7 @@ series name, the horizon from 1 to 24 and the forecast.
 
 ## Functions
 
-```mdcode
+```algodown
 def seasonal_factors(y: list[float]) -> list[float]:
     ratios: list[float] = []
     counts: list[int] = []
@@ -96,7 +96,7 @@ def forecast(name: str, y: list[float]) -> None:
 
 ## Main
 
-```mdcode
+```algodown
 for line in read_text("training.csv").split("\n"):
     if line != "":
         fields = line.split(",")

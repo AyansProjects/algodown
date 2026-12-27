@@ -1,4 +1,4 @@
-/* mdcode core -> HLSL (Shader Model 6, 64-bit ints and doubles): the program's number functions as
+/* Algodown core -> HLSL (Shader Model 6, 64-bit ints and doubles): the program's number functions as
  * `<name>.hlsli`, checked by compiling `<name>.hlsl` (a compute shader that includes it). `## Main` runs on the
  * CPU in C (see ../glsl/gpu.c). A port of the reference compiler's languages/hlsl/backend.py.
  *
@@ -61,9 +61,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 
 static const char *const TAGS[] = {NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "hlsl", "HLSL", "0.1.0", GPU_FEATURES, "//", TAGS, RESERVED_ENTRY, NULL, NULL, false,
+        ALGODOWN_BACKEND_ABI, "hlsl", "HLSL", "0.1.0", GPU_FEATURES, "//", TAGS, RESERVED_ENTRY, NULL, NULL, false,
         emit_module, gpu_native_sig, rejects, available, commands, NULL};
     return &backend;
 }

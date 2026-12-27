@@ -1,4 +1,4 @@
-/* mdcode core -> C++20: `{name}.cpp` plus the header-only runtime `mdc.hpp`. A port of the reference compiler's
+/* Algodown core -> C++20: `{name}.cpp` plus the header-only runtime `mdc.hpp`. A port of the reference compiler's
  * languages/cpp/backend.py.
  *
  * Classes are reference types (`std::shared_ptr`, virtual methods); records are value `struct`s; interfaces are
@@ -174,7 +174,7 @@ static DEx dx(const char *s, int p) { return (DEx){s, p}; }
 
 /* ------------------------------------------------------------------------------------------------ evaluation order */
 
-/* mdcode evaluates operands and arguments from left to right, once each (docs/semantics.md). C++ leaves the order of
+/* Algodown evaluates operands and arguments from left to right, once each (docs/semantics.md). C++ leaves the order of
  * a call's arguments and of most operators' operands unspecified (C++17 orders `a.f(b)`, `a[b]`, `&&`, `?:` and braced
  * lists, and `a = b` from the right). Where the order could show, the earlier operands are stored first, in source
  * order, in a lambda called at once: `[&] { auto mdc_t1 = f(1); return g(mdc_t1, f(2)); }()`. A list, dict or set
@@ -1255,9 +1255,9 @@ static const char *const RESERVED_ENTRY[] = {"main", "run", NULL};
 static const char *const TAGS[] = {"c++", "cxx", NULL};
 static const char *const COMPILED_WITH[] = {".cpp", ".cc", ".cxx", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "cpp", "C++", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "cpp", "C++", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives,fast,parallel_sum", "//", TAGS,
         RESERVED_ENTRY, NULL, COMPILED_WITH, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

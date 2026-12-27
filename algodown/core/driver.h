@@ -1,6 +1,6 @@
 /* `algodown check`, `build` and `run` for the whole language (driver.c). */
-#ifndef MDCODE_DRIVER_H
-#define MDCODE_DRIVER_H
+#ifndef ALGODOWN_DRIVER_H
+#define ALGODOWN_DRIVER_H
 
 #include "errors.h"
 

@@ -25,7 +25,7 @@ Settle the closest unsettled vertex, then try to improve its neighbours through 
 is `O(V²)`; a heap (see [heaps](15_heaps.md)) makes it `O(E log V)`. Returns the distances and, for each
 vertex, the one before it on a shortest path.
 
-```mdcode
+```algodown
 def dijkstra(vertices: list[str], edges: list[Edge], start: str) -> tuple[dict[str, int], dict[str, str]]:
     dist: dict[str, int] = {}
     previous: dict[str, str] = {}
@@ -52,7 +52,7 @@ def dijkstra(vertices: list[str], edges: list[Edge], start: str) -> tuple[dict[s
 
 Walk the `previous` links back from the goal.
 
-```mdcode
+```algodown
 def path_to(previous: dict[str, str], start: str, goal: str) -> list[str]:
     path = [goal]
     v = goal
@@ -70,7 +70,7 @@ def path_to(previous: dict[str, str], start: str, goal: str) -> list[str]:
 Relax every edge `V - 1` times; if a further round still improves something, there is a negative cycle.
 `O(V·E)`.
 
-```mdcode
+```algodown
 def bellman_ford(vertices: list[str], edges: list[Edge], start: str) -> dict[str, int]:
     dist: dict[str, int] = {}
     for v in vertices:
@@ -90,7 +90,7 @@ def bellman_ford(vertices: list[str], edges: list[Edge], start: str) -> dict[str
 
 All pairs: allow vertex `k` as a stop on the way, for `k` = 0, 1, 2, ... `O(V³)`.
 
-```mdcode
+```algodown
 def floyd_warshall(n: int, edges: list[tuple[int, int, int]]) -> list[list[int]]:
     d = [[0 if i == j else INFINITY for j in range(n)] for i in range(n)]
     for a, b, w in edges:
@@ -105,7 +105,7 @@ def floyd_warshall(n: int, edges: list[tuple[int, int, int]]) -> list[list[int]]
 
 ## Function: show
 
-```mdcode
+```algodown
 def show(value: int) -> str:
     text = "inf" if value >= INFINITY else str(value)
     return " " * (5 - len(text)) + text
@@ -113,7 +113,7 @@ def show(value: int) -> str:
 
 ## Main
 
-```mdcode
+```algodown
 towns = ["Amber", "Birch", "Cedar", "Dune", "Elm"]
 roads = [
     Edge("Amber", "Birch", 4), Edge("Amber", "Cedar", 2), Edge("Cedar", "Birch", 1),

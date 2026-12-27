@@ -14,7 +14,7 @@ NaN never is.
 
 ## Main
 
-```mdcode
+```algodown
 xs = [1e+16, 1.0, -1e+16]
 total = 0.0
 for x in xs:

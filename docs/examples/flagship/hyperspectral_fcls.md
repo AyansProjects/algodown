@@ -35,7 +35,7 @@ of 40 pixels. The solver reads two numeric CSV files in the working directory.
 
 ## Functions
 
-```mdcode
+```algodown
 def parse_row(line: str, width: int) -> list[float]:
     fields = line.split(",")
     assert len(fields) == width, "unexpected band or material count"
@@ -128,7 +128,7 @@ def estimate(e0: list[float], e1: list[float], e2: list[float], e3: list[float])
 
 ## Main
 
-```mdcode
+```algodown
 e0: list[float] = []
 e1: list[float] = []
 e2: list[float] = []

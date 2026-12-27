@@ -1,6 +1,6 @@
 /* Placement and extra output files. This interface performs no deployment. */
-#ifndef MDCODE_DEPLOY_H
-#define MDCODE_DEPLOY_H
+#ifndef ALGODOWN_DEPLOY_H
+#define ALGODOWN_DEPLOY_H
 #include "check.h"
 #include "generator.h"
 

@@ -1,4 +1,4 @@
-/* mdcode core -> Lua 5.4+: a port of the reference compiler's languages/lua/backend.py.
+/* Algodown core -> Lua 5.4+: a port of the reference compiler's languages/lua/backend.py.
  *
  * `int` is a Lua integer (64-bit), `float` a float; `//` and `%` already floor like Python. Lists are tables that
  * carry their length (`xs.n`, so they can hold nil) and are indexed from 0 through the runtime; dicts keep
@@ -769,9 +769,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 
 static const char *const RESERVED_ENTRY[] = {"main", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "lua", "Lua", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "lua", "Lua", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "--", NULL,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

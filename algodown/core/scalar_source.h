@@ -1,7 +1,7 @@
 /* Include after the scalar pack's Emitter and put(). Keep the filename local to
  * one invocation, including recursive block emission, without extending MdProgram. */
-#ifndef MDCODE_SCALAR_SOURCE_H
-#define MDCODE_SCALAR_SOURCE_H
+#ifndef ALGODOWN_SCALAR_SOURCE_H
+#define ALGODOWN_SCALAR_SOURCE_H
 
 #include <stdio.h>
 
@@ -13,14 +13,14 @@ typedef struct {
 
 static bool emit_program(const MdProgram *program, const MdOutput *destination);
 
-MDCODE_GENERATOR_EXPORT bool mdcode_emit_source_v1(const MdProgram *program, const MdOutput *destination,
+ALGODOWN_GENERATOR_EXPORT bool algodown_emit_source_v1(const MdProgram *program, const MdOutput *destination,
                                                   const char *spec, const size_t *update_lines) {
     SourceProgram source = {*program, spec, update_lines};
     return emit_program(&source.program, destination);
 }
 
 static bool emit(const MdProgram *program, const MdOutput *destination) {
-    return mdcode_emit_source_v1(program, destination, "spec.md", NULL);
+    return algodown_emit_source_v1(program, destination, "spec.md", NULL);
 }
 
 static void source_ref(Emitter *out, const MdProgram *program, size_t line) {

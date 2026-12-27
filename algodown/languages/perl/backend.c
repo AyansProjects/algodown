@@ -1,4 +1,4 @@
-/* mdcode core -> Perl 5.34+: a port of the reference compiler's languages/perl/backend.py.
+/* Algodown core -> Perl 5.34+: a port of the reference compiler's languages/perl/backend.py.
  *
  * `int` and `float` are Perl numbers, strings Perl strings (`use utf8`, so lengths and indexes count code points),
  * lists array refs, dicts `Mdc::Dict` objects (insertion ordered), sets `Mdc::Set`, `None` undef. Classes are
@@ -980,9 +980,9 @@ static MdRunCommands commands(const MdHost *host, const char *out_dir, const cha
 static const char *const RESERVED_ENTRY[] = {"main", NULL};
 static const char *const TAGS[] = {"pl", NULL};
 
-MDCODE_GENERATOR_EXPORT const MdBackend *MDCODE_BACKEND_SYMBOL(void) {
+ALGODOWN_GENERATOR_EXPORT const MdBackend *ALGODOWN_BACKEND_SYMBOL(void) {
     static const MdBackend backend = {
-        MDCODE_BACKEND_ABI, "perl", "Perl", "0.1.0",
+        ALGODOWN_BACKEND_ABI, "perl", "Perl", "0.1.0",
         "classes,inheritance,generics,enums,lists,dicts,sets,tuples,optionals,lambdas,errors,natives", "#", TAGS,
         RESERVED_ENTRY, NULL, NULL, false, emit_module, native_sig, NULL, available, commands, NULL};
     return &backend;

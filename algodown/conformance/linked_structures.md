@@ -34,7 +34,7 @@ more than one line, which every language must keep as a comment.
 |-------|-----------|---------|
 | items | list[int] | []      |
 
-```mdcode
+```algodown
 def push(self, x: int) -> None:
     self.items.append(x)
 
@@ -46,7 +46,7 @@ def pop(self) -> int:
 
 ## Functions
 
-```mdcode
+```algodown
 def walk(head: Node | None) -> list[int]:
     out: list[int] = []
     node = head
@@ -105,7 +105,7 @@ def next_greater(xs: list[int]) -> list[int]:
 
 ## Main
 
-```mdcode
+```algodown
 head: Node | None = None
 for v in [3, 2, 1]:
     head = Node(v, head)

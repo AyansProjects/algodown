@@ -65,8 +65,7 @@ export PATH="$PWD/algodown/build:$PATH"
 algodown run docs/examples/15_count_even.md --target python -o algodown/build/count-even-demo/python
 ```
 
-The same command also answers to `mdcode`, `mdc` and `md`. See [other names](algodown/README.md#other-names).
-In a spec, `mdcode` is also the tag for [fenced code](docs/language.md), as in ` ```mdcode `.
+In a spec, `algodown` is also the tag for [fenced code](docs/language.md), as in ` ```algodown `.
 
 Then follow the [tutorial](docs/tutorial.md).
 
