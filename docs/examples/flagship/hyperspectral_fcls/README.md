@@ -17,10 +17,10 @@ From the repository root, use a POSIX shell, a C11 compiler available as
 This command writes a separate report and keeps the [recorded one](results.json).
 
 ```sh
-python3 -B mdcode/tests/hyperspectral_fcls.py --evidence mdcode/build/fcls-local.json
+python3 -B algodown/tests/hyperspectral_fcls.py --evidence algodown/build/fcls-local.json
 ```
 
-The [runner](../../../../mdcode/tests/hyperspectral_fcls.py) builds a fresh
+The [runner](../../../../algodown/tests/hyperspectral_fcls.py) builds a fresh
 compiler and three packs. In a temporary folder it generates the data, checks it
 against the hashes in [metadata.json](metadata.json), and generates the source files,
 which must match this checkout byte for byte.
@@ -58,10 +58,10 @@ Compare the two rows before looking at the aggregate scores.
 
 | Implementation | Abundance RMSE | Mean angle (rad) | Worst sum error | Minimum fraction | Wall time (s) |
 |---|---:|---:|---:|---:|---:|
-| Generated Python | 0.00633822 | 0.03047176 | 2.22 × 10⁻¹⁶ | 0 | 0.430 |
-| Generated MATLAB code under GNU Octave | 0.00633822 | 0.03047176 | 2.22 × 10⁻¹⁶ | 0 | 72.307 |
-| Generated C | 0.00633822 | 0.03047176 | 2.22 × 10⁻¹⁶ | 0 | 0.201 |
-| Handwritten NumPy | 0.00633822 | 0.03047176 | 2.22 × 10⁻¹⁶ | 0 | 0.223 |
+| Generated Python | 0.00633822 | 0.03047176 | 2.22 × 10⁻¹⁶ | 0 | 0.526 |
+| Generated MATLAB code under GNU Octave | 0.00633822 | 0.03047176 | 2.22 × 10⁻¹⁶ | 0 | 138.840 |
+| Generated C | 0.00633822 | 0.03047176 | 2.22 × 10⁻¹⁶ | 0 | 0.107 |
+| Handwritten NumPy | 0.00633822 | 0.03047176 | 2.22 × 10⁻¹⁶ | 0 | 0.299 |
 | Acceptance limits | ≤ 0.05 | ≤ 0.05 | ≤ 10⁻⁶ | ≥ −10⁻⁹ | No limit |
 
 The maximum absolute difference between any two generated results was
@@ -69,11 +69,14 @@ The maximum absolute difference between any two generated results was
 NumPy implementation was about 3.47 × 10⁻¹⁵. The measurements still contain
 noise, so identical estimates can differ from the true fractions.
 
-Each time is a single local wall-clock measurement on macOS ARM64 with
-other tests running. It includes process startup, reading the CSVs and
+Each time is a single local wall-clock measurement on Linux x64 under
+WSL 2. It includes process startup, reading the CSVs and
 writing results. Compilation and scoring are excluded. The NumPy baseline
 finished sooner than the generated Python on this run. GNU Octave executed
 the scalar loops. No timing is a performance guarantee.
+
+An earlier run on macOS ARM64 printed the same estimates byte for byte in all
+four programs.
 
 On Windows x64, MATLAB R2026a ran the same generated MATLAB code on the same
 two CSVs. Its 2000 rows were byte for byte those of the generated Python and C
@@ -92,7 +95,7 @@ two CSVs. Its 2000 rows were byte for byte those of the generated Python and C
 - **Agreement** uses the largest absolute difference at any matching pixel
   and material, separately for every pair of implementations.
 
-The [mdcode spec](../hyperspectral_fcls.md) precomputes the Gram matrix.
+The [Algodown spec](../hyperspectral_fcls.md) precomputes the Gram matrix.
 The [NumPy baseline](baseline_numpy.py) calculates the residual directly
 for all pixels together and projects using sorted prefix sums. Both use a
 uniform start, step size $1/\|E\|_F^2$ and exactly 500 projected gradient
@@ -124,7 +127,7 @@ The data is generated, not stored. The generator writes these files.
 All CSVs are headerless. To generate only the data, choose a new directory.
 
 ```sh
-python3 -B docs/examples/flagship/hyperspectral_fcls/generate_data.py mdcode/build/fcls-scene
+python3 -B docs/examples/flagship/hyperspectral_fcls/generate_data.py algodown/build/fcls-scene
 ```
 
 This controlled example assumes known spectra and linear mixing. It cannot

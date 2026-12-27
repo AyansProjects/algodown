@@ -1,8 +1,8 @@
 # Security model
 
-- **mdcode is not a sandbox.** Generated code runs with full host privileges: a program you run with
-  `mdcode run` or `mdcode test` can do anything your account can do. Run only specs you trust or have read.
-- **`## Native:` code is target-specific and breaks portability.** mdcode copies it into the program as
+- **Algodown is not a sandbox.** Generated code runs with full host privileges: a program you run with
+  `algodown run` or `algodown test` can do anything your account can do. Run only specs you trust or have read.
+- **`## Native:` code is target-specific and breaks portability.** Algodown copies it into the program as
   written. It does not check what that code does. A linked native file must be inside the spec's folder: `build`
   refuses a symbolic link or junction that leads out of it.
 - **Telemetry: `none`.** There are no update checks either.
@@ -19,7 +19,7 @@
 | `run`, `test` | the target's pack | the target's compiler or interpreter, then the generated program |
 | `import` | nothing | nothing. The Python source is read, not run |
 
-The tools that `run` and `test` start are yours, and mdcode does not control them. Some can use the network by
+The tools that `run` and `test` start are yours, and Algodown does not control them. Some can use the network by
 themselves: `dotnet` may restore packages, and the Scala command may download its parts. Your spec's own
 `## Native:` code may too. To compile without starting any of them, use `build`.
 
@@ -31,14 +31,14 @@ A pack is a shared library that runs inside the compiler. Install packs only fro
 Build the spec for the target you intend to run. This starts nothing. Then search the generated files:
 
 ```sh
-mdcode build SPEC --target python -o review
+algodown build SPEC --target python -o review
 grep -rnEi ': Native: |read_?text|write_?text|file_?exists|read_?line|arguments *\(' review
 ```
 
 On Windows:
 
 ```powershell
-mdcode build SPEC --target python -o review
+algodown build SPEC --target python -o review
 Get-ChildItem review -Recurse -File | Select-String ': Native: |read_?text|write_?text|file_?exists|read_?line|arguments *\('
 ```
 

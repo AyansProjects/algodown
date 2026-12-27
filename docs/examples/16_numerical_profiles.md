@@ -52,8 +52,8 @@ independent pairs concurrently when built with OpenMP.
 From the repository root with the C and C++ packs installed, run
 
 ```sh
-mdcode/build/mdcode test docs/examples/16_numerical_profiles.md --target c cpp
-mdcode/build/mdcode test docs/examples/16_numerical_profiles.md --target c cpp --profile fast
+algodown/build/algodown test docs/examples/16_numerical_profiles.md --target c cpp
+algodown/build/algodown test docs/examples/16_numerical_profiles.md --target c cpp --profile fast
 ```
 
 See [Numerical profiles](../language.md#numerical-profiles) for a multiply-add

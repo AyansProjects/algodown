@@ -1,5 +1,5 @@
 // Source: sensor_core.md
-package mdcode_sensor_core_test
+package algodown_sensor_core_test
 
 import (
 	"encoding/csv"
@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"testing"
 
-	sensor "mdcode-sensor-core"
+	sensor "algodown-sensor-core"
 )
 
 var coefficients = []float64{-0.35, 1.02, 0.0004}

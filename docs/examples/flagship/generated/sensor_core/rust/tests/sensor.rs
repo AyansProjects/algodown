@@ -1,5 +1,5 @@
 // Source: sensor_core.md
-use mdcode_sensor_core::Score;
+use algodown_sensor_core::Score;
 
 const COEFFICIENTS: &[f64] = &[-0.35, 1.02, 0.0004];
 

@@ -1,18 +1,18 @@
 # Third-party notices
 
-mdcode is released under the [MIT License](LICENSE). Parts of the compiler are ported from, or generated from,
+Algodown is released under the [MIT License](LICENSE). Parts of the compiler are ported from, or generated from,
 the open-source projects below. Their copyright and licence notices follow, as their licences require. They
 ship with every release archive beside `LICENSE`.
 
-These notices cover the compiler (`mdcode`, `mdcode.exe`) and its sources.
+These notices cover the compiler (`algodown`, `algodown.exe` and the same program under its other names) and its sources.
 
 | Name | Source | Version | Licence | Files taken | Modifications made | Attribution text | Licence verification date | Licence verification location |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| markdown-it-py | [executablebooks/markdown-it-py](https://github.com/executablebooks/markdown-it-py) | 4.x | MIT | The block parser, `rules_block/` | Ported to C in `mdcode/core/markdown.c` and `markdown.h` | Copyright (c) 2020 ExecutableBookProject | Not verified again at the source | [Notice below](#markdown-it-py-and-markdown-it) |
+| markdown-it-py | [executablebooks/markdown-it-py](https://github.com/executablebooks/markdown-it-py) | 4.x | MIT | The block parser, `rules_block/` | Ported to C in `algodown/core/markdown.c` and `markdown.h` | Copyright (c) 2020 ExecutableBookProject | Not verified again at the source | [Notice below](#markdown-it-py-and-markdown-it) |
 | markdown-it | [markdown-it/markdown-it](https://github.com/markdown-it/markdown-it) | As ported by markdown-it-py 4.x | MIT | None directly | See markdown-it-py | Copyright (c) 2014 Vitaly Puzrin, Alex Kocharin. | Not verified again at the source | [Notice below](#markdown-it-py-and-markdown-it) |
-| CPython | [python/cpython](https://github.com/python/cpython) | 3.13 | PSF-2.0 | `Grammar/python.gram`, the tokenizer, `Lib/ast.py` and `unicodedata` tables | Ported to C in `mdcode/core/pyparse.c`, `pyunparse.c`, `pyast.h` and `pyunicode.c`. See [the summary](#cpython) | Copyright (c) 2001 Python Software Foundation; All Rights Reserved | 2026-12-21 | [Notice below](#cpython), compared with `LICENSE.txt` in an installed CPython 3.14.9 |
-| Unicode Character Database | [unicode.org/ucd](https://www.unicode.org/ucd/) | 15.1.0 | Unicode-3.0 | Character properties | Turned into range tables in `mdcode/core/pyunicode.c` | Copyright © 1991-2023 Unicode, Inc. | Not verified again at the source | [Notice below](#unicode-character-database) |
-| humanize | [python-humanize/humanize](https://github.com/python-humanize/humanize) | 4.12.3 | MIT | Format patterns | Turned into recognition templates in `mdcode/core/import_python_format_patterns.h` | Copyright (c) 2010-2020 Jason Moiron and Contributors | Not verified again at the source | [Notice below](#humanize) |
+| CPython | [python/cpython](https://github.com/python/cpython) | 3.13 | PSF-2.0 | `Grammar/python.gram`, the tokenizer, `Lib/ast.py` and `unicodedata` tables | Ported to C in `algodown/core/pyparse.c`, `pyunparse.c`, `pyast.h` and `pyunicode.c`. See [the summary](#cpython) | Copyright (c) 2001 Python Software Foundation; All Rights Reserved | 2026-12-21 | [Notice below](#cpython), compared with `LICENSE.txt` in an installed CPython 3.14.9 |
+| Unicode Character Database | [unicode.org/ucd](https://www.unicode.org/ucd/) | 15.1.0 | Unicode-3.0 | Character properties | Turned into range tables in `algodown/core/pyunicode.c` | Copyright © 1991-2023 Unicode, Inc. | Not verified again at the source | [Notice below](#unicode-character-database) |
+| humanize | [python-humanize/humanize](https://github.com/python-humanize/humanize) | 4.12.3 | MIT | Format patterns | Turned into recognition templates in `algodown/core/import_python_format_patterns.h` | Copyright (c) 2010-2020 Jason Moiron and Contributors | Not verified again at the source | [Notice below](#humanize) |
 
 ## Local verification tools
 
@@ -32,7 +32,7 @@ The sensor package's Python wheel is built with these installed tools. No files 
 ## Hyperspectral verification
 
 The [independent baseline](docs/examples/flagship/hyperspectral_fcls/baseline_numpy.py)
-and [scoring program](mdcode/tests/hyperspectral_fcls.py) use NumPy.
+and [scoring program](algodown/tests/hyperspectral_fcls.py) use NumPy.
 The scene generator uses the Python standard library. The generated
 solvers do not import NumPy.
 
@@ -44,11 +44,11 @@ solvers do not import NumPy.
 
 | Name | Source | Version or DOI | Licence | Files taken | Modifications made | Attribution text | Licence verification date | Licence verification location |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Tourism Monthly Dataset | [Monash Time Series Forecasting Archive on Zenodo](https://zenodo.org/records/4656096) | 10.5281/zenodo.4656096 (version 3) | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) | `tourism_monthly_dataset.tsf` in `tourism_monthly_dataset.zip` | Selected 50 series, kept observed values, replaced dates with month indices and marked the final 24 months in [tourism_monthly_50.csv](docs/examples/flagship/theta_tourism_monthly/tourism_monthly_50.csv) | Tourism Monthly Dataset, Godahewa et al., Monash Time Series Forecasting Archive, Zenodo DOI 10.5281/zenodo.4656096, licensed under CC BY 4.0. Subset extracted and reformatted for mdcode examples. | 2026-12-14 | [Zenodo record, metadata.license.id](https://zenodo.org/api/records/4656096) |
+| Tourism Monthly Dataset | [Monash Time Series Forecasting Archive on Zenodo](https://zenodo.org/records/4656096) | 10.5281/zenodo.4656096 (version 3) | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) | `tourism_monthly_dataset.tsf` in `tourism_monthly_dataset.zip` | Selected 50 series, kept observed values, replaced dates with month indices and marked the final 24 months in [tourism_monthly_50.csv](docs/examples/flagship/theta_tourism_monthly/tourism_monthly_50.csv) | Tourism Monthly Dataset, Godahewa et al., Monash Time Series Forecasting Archive, Zenodo DOI 10.5281/zenodo.4656096, licensed under CC BY 4.0. Subset extracted and reformatted for Algodown examples. | 2026-12-14 | [Zenodo record, metadata.license.id](https://zenodo.org/api/records/4656096) |
 
 ## markdown-it-py and markdown-it
 
-`mdcode/core/markdown.c` is a C port of markdown-it-py's block parser (`rules_block/`) with the
+`algodown/core/markdown.c` is a C port of markdown-it-py's block parser (`rules_block/`) with the
 "commonmark" preset and tables enabled. markdown-it-py is itself a Python port of markdown-it.
 
 ```text
@@ -102,17 +102,17 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 ## CPython
 
-`mdcode/core/pyparse.c` and `mdcode/core/pyast.h` follow CPython 3.13's tokenizer, `Grammar/python.gram` and the
-`ast` module. `mdcode/core/pyunparse.c` is a C port of `ast.unparse()` (`Lib/ast.py`, `_Unparser`).
-`mdcode/core/pyunicode.c` holds character tables generated from CPython's `unicodedata` module.
+`algodown/core/pyparse.c` and `algodown/core/pyast.h` follow CPython 3.13's tokenizer, `Grammar/python.gram` and the
+`ast` module. `algodown/core/pyunparse.c` is a C port of `ast.unparse()` (`Lib/ast.py`, `_Unparser`).
+`algodown/core/pyunicode.c` holds character tables generated from CPython's `unicodedata` module.
 
 Summary of the changes made to Python, as clause 3 of the PSF License asks:
 
-- The code is rewritten in C11 as part of mdcode's compiler. No interpreter or runtime from Python is included.
-- The tokenizer and parser build mdcode's own syntax tree, with the node names, positions and error messages of
+- The code is rewritten in C11 as part of Algodown's compiler. No interpreter or runtime from Python is included.
+- The tokenizer and parser build Algodown's own syntax tree, with the node names, positions and error messages of
   CPython's `ast` module.
 - The unparser is a C port of `_Unparser` for that tree.
-- The character tables keep only the properties mdcode tests (for example, which code points
+- The character tables keep only the properties Algodown tests (for example, which code points
   `str.isprintable()` accepts), stored as inclusive code point ranges.
 
 ```text
@@ -339,7 +339,7 @@ PERFORMANCE OF THIS SOFTWARE.
 
 ## Unicode Character Database
 
-`mdcode/core/pyunicode.c` holds character property ranges derived from Unicode 15.1.0 data.
+`algodown/core/pyunicode.c` holds character property ranges derived from Unicode 15.1.0 data.
 
 ```text
 UNICODE LICENSE V3
@@ -385,7 +385,7 @@ authorization of the copyright holder.
 
 ## humanize
 
-`mdcode/core/import_python_format_patterns.h` holds recognition templates derived from humanize 4.12.3. The same
+`algodown/core/import_python_format_patterns.h` holds recognition templates derived from humanize 4.12.3. The same
 notice is kept in that file.
 
 ```text

@@ -1,6 +1,6 @@
-# mdcode
+# Algodown (A!)
 
-mdcode turns one Markdown algorithm specification into tested code in multiple languages.
+Algodown turns one Markdown algorithm specification into tested code in multiple languages.
 
 This alpha is for pure-logic algorithm and library cores. It is not a general-purpose application language, not a sandbox, and not production-certified.
 
@@ -11,7 +11,7 @@ This alpha is for pure-logic algorithm and library cores. It is not a general-pu
 ````markdown
 ---
 project: count_even
-mdcode: 0.1
+algodown: 0.1
 language: c
 ---
 
@@ -41,22 +41,32 @@ needs no C compiler. On Windows, a first program runs with nothing else installe
 ## Build from source
 
 You need a C11 compiler. This example also runs a Python and a JavaScript program, so it needs Python 3 and Node.js.
-On Windows, follow the [Windows guide](mdcode/README.md#windows).
+On Windows, follow the [Windows guide](algodown/README.md#windows).
 
 ```sh
-sh mdcode/build.sh compiler mdcode/build
-sh mdcode/build.sh generators mdcode/build/packs c python javascript
+sh algodown/build.sh compiler algodown/build
+sh algodown/build.sh generators algodown/build/packs c python javascript
 for target in c python javascript; do
-    mdcode/build/mdcode run docs/examples/15_count_even.md --target "$target" \
-        -o "mdcode/build/count-even-demo/$target"
+    algodown/build/algodown run docs/examples/15_count_even.md --target "$target" \
+        -o "algodown/build/count-even-demo/$target"
 done
 ```
 
 Compare all three with the answer in the spec:
 
 ```sh
-mdcode/build/mdcode test docs/examples/15_count_even.md --target c python javascript -o mdcode/build/check-even
+algodown/build/algodown test docs/examples/15_count_even.md --target c python javascript -o algodown/build/check-even
 ```
+
+Put the folder on your `PATH` to type just `algodown` anywhere in this terminal:
+
+```sh
+export PATH="$PWD/algodown/build:$PATH"
+algodown run docs/examples/15_count_even.md --target python -o algodown/build/count-even-demo/python
+```
+
+The same command also answers to `mdcode`, `mdc` and `md`. See [other names](algodown/README.md#other-names).
+In a spec, `mdcode` is also the tag for [fenced code](docs/language.md), as in ` ```mdcode `.
 
 Then follow the [tutorial](docs/tutorial.md).
 
@@ -125,7 +135,7 @@ The [generated code](docs/examples/flagship/generated/) is committed so that you
 - **Generated code runs with your full privileges.** Read the [security model](docs/security-model.md), and review
   `## Native:` code before you run a spec.
 - **A few targets differ at the edges.** The [known issues](docs/known-issues.md) list each one.
-- **The ecosystem is small.** See [how mdcode compares](docs/comparison.md) before you choose it.
+- **The ecosystem is small.** See [how Algodown compares](docs/comparison.md) before you choose it.
 
 ## Not in this release
 
@@ -139,16 +149,16 @@ The [generated code](docs/examples/flagship/generated/) is committed so that you
 
 - **Learn:** [tutorial](docs/tutorial.md) · [examples](docs/examples/README.md) · [diagnostic gallery](docs/diagnostics.md)
 - **Look up:** [language](docs/language.md) · [English grammar](docs/english-grammar.md) · [semantics](docs/semantics.md) ·
-  [targets](docs/targets.md) · [compiler guide](mdcode/README.md)
+  [targets](docs/targets.md) · [compiler guide](algodown/README.md)
 - **Decide:** [comparison](docs/comparison.md) · [known issues](docs/known-issues.md) ·
   [security model](docs/security-model.md) · [fork or vendor](docs/fork-and-vendor.md)
 - **For AI agents:** [guide](docs/for-agents.md) · [llms.txt](docs/llms.txt)
 
 ## Contributing
 
-You are welcome to help mdcode grow: a new target, a library function, a fix, a test or a clearer page. Start with the
+You are welcome to help Algodown grow: a new target, a library function, a fix, a test or a clearer page. Start with the
 [contribution guide](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Report vulnerabilities
-through [SECURITY.md](SECURITY.md). To cite mdcode, use [CITATION.cff](CITATION.cff).
+through [SECURITY.md](SECURITY.md). To cite Algodown, use [CITATION.cff](CITATION.cff).
 
 ## License
 

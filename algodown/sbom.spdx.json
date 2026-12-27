@@ -1,0 +1,114 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "algodown-0.1.0-alpha.1",
+  "documentNamespace": "https://github.com/AyansProjects/algodown/spdx/0.1.0-alpha.1",
+  "creationInfo": {
+    "created": "2026-12-21T00:00:00Z",
+    "creators": [
+      "Person: Ayan Chatterjee"
+    ],
+    "comment": "Algodown links no third-party library. The packages below are the projects whose code or data was ported into its C sources."
+  },
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-mdcode",
+      "name": "algodown",
+      "versionInfo": "0.1.0-alpha.1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT AND PSF-2.0 AND Unicode-3.0",
+      "licenseDeclared": "MIT AND PSF-2.0 AND Unicode-3.0",
+      "copyrightText": "Copyright (c) 2026 Ayan Chatterjee",
+      "comment": "The compiler and its generator packs."
+    },
+    {
+      "SPDXID": "SPDXRef-markdown-it-py",
+      "name": "markdown-it-py",
+      "versionInfo": "4.x",
+      "downloadLocation": "https://github.com/executablebooks/markdown-it-py",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "comment": "Ported to algodown/core/markdown.c and markdown.h. Itself a port of markdown-it."
+    },
+    {
+      "SPDXID": "SPDXRef-markdown-it",
+      "name": "markdown-it",
+      "versionInfo": "NOASSERTION",
+      "downloadLocation": "https://github.com/markdown-it/markdown-it",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "comment": "The project markdown-it-py is ported from."
+    },
+    {
+      "SPDXID": "SPDXRef-cpython",
+      "name": "CPython",
+      "versionInfo": "3.13",
+      "downloadLocation": "https://github.com/python/cpython",
+      "filesAnalyzed": false,
+      "licenseConcluded": "PSF-2.0",
+      "licenseDeclared": "PSF-2.0",
+      "copyrightText": "NOASSERTION",
+      "comment": "Ported to algodown/core/pyparse.c, pyunparse.c, pyast.h and pyunicode.c."
+    },
+    {
+      "SPDXID": "SPDXRef-unicode-ucd",
+      "name": "Unicode Character Database",
+      "versionInfo": "15.1.0",
+      "downloadLocation": "https://www.unicode.org/ucd/",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Unicode-3.0",
+      "licenseDeclared": "Unicode-3.0",
+      "copyrightText": "NOASSERTION",
+      "comment": "Tables in algodown/core/pyunicode.c."
+    },
+    {
+      "SPDXID": "SPDXRef-humanize",
+      "name": "humanize",
+      "versionInfo": "4.12.3",
+      "downloadLocation": "https://github.com/python-humanize/humanize",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "comment": "Patterns in algodown/core/import_python_format_patterns.h."
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-mdcode"
+    },
+    {
+      "spdxElementId": "SPDXRef-mdcode",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-markdown-it-py"
+    },
+    {
+      "spdxElementId": "SPDXRef-mdcode",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-cpython"
+    },
+    {
+      "spdxElementId": "SPDXRef-mdcode",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-unicode-ucd"
+    },
+    {
+      "spdxElementId": "SPDXRef-mdcode",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-humanize"
+    },
+    {
+      "spdxElementId": "SPDXRef-markdown-it-py",
+      "relationshipType": "DESCENDANT_OF",
+      "relatedSpdxElement": "SPDXRef-markdown-it"
+    }
+  ]
+}

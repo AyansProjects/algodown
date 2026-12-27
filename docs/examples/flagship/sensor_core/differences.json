@@ -1,11 +1,11 @@
 {
  "example": "sensor_core",
- "date": "2026-12-21",
- "os": "Windows-10-10.0.26300-SP0",
- "architecture": "AMD64",
- "cpu_model": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+ "date": "2026-12-27",
+ "os": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+ "architecture": "x86_64",
+ "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
  "vectors": 1000,
- "reproduction_command": "python3 mdcode/tests/sensor_differences.py --compiler mdcode/build/mdcode",
+ "reproduction_command": "python3 algodown/tests/sensor_differences.py --compiler algodown/build/algodown",
  "max_abs_difference_from_vectors": {
   "python": 4.440892098500626e-15,
   "typescript": 4.440892098500626e-15,

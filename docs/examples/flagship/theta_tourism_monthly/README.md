@@ -14,11 +14,11 @@ as `cc`, Python 3.10 or later, Go 1.22 or later and Node.js.
 This command writes a separate report and keeps the [recorded one](results.json).
 
 ```sh
-python3 -B mdcode/tests/theta_tourism_monthly.py --evidence mdcode/build/theta-local.json
+python3 -B algodown/tests/theta_tourism_monthly.py --evidence algodown/build/theta-local.json
 ```
 
 Check the exit code before reading the report. An older report can survive
-a failed run. The [runner](../../../../mdcode/tests/theta_tourism_monthly.py)
+a failed run. The [runner](../../../../algodown/tests/theta_tourism_monthly.py)
 checks the [CSV](tourism_monthly_50.csv) against its recorded SHA256, builds
 the compiler and three packs, and compares fresh output with the inspection
 copies. Each program reads only the training observations. The runner
@@ -26,10 +26,11 @@ keeps the answers separate until scoring.
 
 ## Read the results
 
-In the [macOS ARM64 run](results.json),
+In the [recorded run](results.json) on Linux x64 under WSL 2,
 each program wrote 1,200 forecasts. The largest absolute difference between
 any two programs was **0**. Each pair must agree at every series and horizon
 within the larger of `1e-9` and `1e-6 × max(|a|, |b|)`.
+An earlier run on macOS ARM64 printed the same forecasts byte for byte.
 On Windows x64 the three programs gave the same scores and again differed by **0**.
 The runner itself needs a POSIX shell.
 
@@ -76,12 +77,12 @@ orders series names by ASCII bytes, keeping the first 50 with at least
 120 months. For example, `T10` precedes `T2`. It keeps the original value
 strings and writes one row per month with LF endings.
 
-If you already have the ZIP, put it in `mdcode/build/` and run this offline.
+If you already have the ZIP, put it in `algodown/build/` and run this offline.
 
 ```sh
 example=docs/examples/flagship/theta_tourism_monthly
-python3 -B "$example/fetch_data.py" --archive mdcode/build/tourism_monthly_dataset.zip --output mdcode/build/rebuilt.csv
-cmp mdcode/build/rebuilt.csv "$example/tourism_monthly_50.csv"
+python3 -B "$example/fetch_data.py" --archive algodown/build/tourism_monthly_dataset.zip --output algodown/build/rebuilt.csv
+cmp algodown/build/rebuilt.csv "$example/tourism_monthly_50.csv"
 ```
 
 Only the following alternative contacts Zenodo. It checks the DOI, title,
@@ -90,14 +91,14 @@ the ZIP, then checks the downloaded bytes before extracting the data.
 
 ```sh
 example=docs/examples/flagship/theta_tourism_monthly
-mkdir -p mdcode/build
-python3 -B "$example/fetch_data.py" --download --output mdcode/build/rebuilt.csv
-cmp mdcode/build/rebuilt.csv "$example/tourism_monthly_50.csv"
+mkdir -p algodown/build
+python3 -B "$example/fetch_data.py" --download --output algodown/build/rebuilt.csv
+cmp algodown/build/rebuilt.csv "$example/tourism_monthly_50.csv"
 ```
 
 ## Attribution
 
-Tourism Monthly Dataset, Godahewa et al., Monash Time Series Forecasting Archive, Zenodo DOI 10.5281/zenodo.4656096, licensed under CC BY 4.0. Subset extracted and reformatted for mdcode examples.
+Tourism Monthly Dataset, Godahewa et al., Monash Time Series Forecasting Archive, Zenodo DOI 10.5281/zenodo.4656096, licensed under CC BY 4.0. Subset extracted and reformatted for Algodown examples.
 
 [Data licence](https://creativecommons.org/licenses/by/4.0/) ·
 [Third-party notices](../../../../THIRD_PARTY_NOTICES.md#tourism-monthly-forecasting-example) ·

@@ -1,6 +1,6 @@
 ---
 project: sensor_core
-mdcode: 0.1
+algodown: 0.1
 ---
 
 # Calibrate a temperature sensor

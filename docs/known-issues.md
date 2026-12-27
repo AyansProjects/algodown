@@ -9,7 +9,7 @@ See the [target tiers](../README.md#target-tiers).
 |---|---|---|
 | `javascript` | Input and files need Node 20.16 (or 22.3 in version 22). Everything else runs on Node 18. | Use a newer Node |
 | `matlab` | `matlab -batch` gives a program no arguments and no standard input. | Read a text file instead |
-| `matlab` | With a Home license, MATLAB prints a notice before the output, so `mdcode test` reports a difference. | Compare the output yourself |
+| `matlab` | With a Home license, MATLAB prints a notice before the output, so `algodown test` reports a difference. | Compare the output yourself |
 | `java` | On Windows, arguments outside the system code page arrive as `?`. | Read them from a file |
 | `c` | A program that converts numbers with `text` and is generated without the full runtime gives MSVC warning C4702 at `/W4`. The program is right; it fails to build only if you add `/WX`. | Leave out `/WX` |
 
@@ -34,7 +34,7 @@ See the [target tiers](../README.md#target-tiers).
 
 ## Platforms
 
-What was run, and where. "All fixtures" means the [conformance fixtures](../mdcode/conformance/) that apply.
+What was run, and where. "All fixtures" means the [conformance fixtures](../algodown/conformance/) that apply.
 
 | System | Ran | Not run |
 |---|---|---|
@@ -42,8 +42,9 @@ What was run, and where. "All fixtures" means the [conformance fixtures](../mdco
 | Windows 11 x64 | All fixtures on 23 targets, on 23 December | `swift`, `objc`, `mojo` |
 | Linux x86_64, under WSL | C, C++, Python, Bash, Perl and assembly, on 23 December | The other targets |
 
-The Windows and Linux runs were before the changes of 24 December to position checks and error messages.
+The Windows and Linux runs were before the changes of 24 December to position checks and error messages, and those of
+26 December to the command name, text searches and Windows arguments.
 
-Public CI has not run. A Linux archive works only with the glibc it was built on or later: one built on
+Public CI has not passed yet. A Linux archive works only with the glibc it was built on or later: one built on
 Ubuntu 20.04 ran on five distributions, and one built on
 Ubuntu 22.04 does not start on 20.04.

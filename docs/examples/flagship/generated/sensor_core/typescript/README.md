@@ -1,4 +1,4 @@
-# mdcode-sensor-core · typescript
+# algodown-sensor-core · typescript
 
 Version `0.1.0-alpha.1`. Generated from `sensor_core.md`.
 
@@ -14,7 +14,7 @@ from 25.0 and 95% of the previous score. An alert requires ten consecutive
 scores above 0.75. A score of 0.75 or below resets the count.
 
 Use Node 24 or newer. Import `Score` from `./sensor_core.ts` in the
-source tree or from `mdcode-sensor-core` in a built package.
+source tree or from `algodown-sensor-core` in a built package.
 Pass two `number[]` arrays. Read `v0`, `v1` and `v2` on the result.
 A thrown `MdcError` carries the error in `message`.
 
@@ -34,5 +34,5 @@ The tests read `test_vectors.csv` and check both numeric columns to an
 absolute tolerance of 1e-9 and each alert exactly. Code is MIT licensed.
 The synthetic CSV is dedicated to the public domain under CC0-1.0.
 
-The mdcode runtime is MIT licensed. User programs and generated code belong to
+The Algodown runtime is MIT licensed. User programs and generated code belong to
 the user, subject to third-party notices where they apply.

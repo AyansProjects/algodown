@@ -6,10 +6,10 @@
 
 These rules govern programs in the alpha. They apply equally to [numbered English](english-grammar.md)
 and fenced code after translation. The [executable fixture](#executable-fixture) and
-[negative cases](../mdcode/tests/semantics.sh) are part of the contract. The fixture
+[negative cases](../algodown/tests/semantics.sh) are part of the contract. The fixture
 passed locally on macOS, Windows and, for C, Linux, with GNU Octave or MATLAB for `matlab`.
 
-The [additional C checks](../mdcode/tests/semantics.sh) cover combining
+The [additional C checks](../algodown/tests/semantics.sh) cover combining
 marks, tuple equality, class references inside copied lists, user-defined
 equality, optional narrowing in the alternative branch and fatal faults.
 
@@ -60,7 +60,7 @@ gives NaN. NaN compares unequal even to itself and makes ordered comparisons
 false. Use `inf`, `-inf` and `nan` for their printed forms. Do not rely on
 a NaN payload. The explicit zero-divisor rule takes priority over floating
 arithmetic. Library domain errors such as `log(-1.0)` stop execution.
-See the [floating-point cases](../mdcode/conformance/floating_point.md).
+See the [floating-point cases](../algodown/conformance/floating_point.md).
 
 **Numbers from text.** `int(text)` and `float(text)` (`as a whole number`,
 `as a number`) read a number written as school mathematics writes it, the
@@ -86,7 +86,7 @@ each combining mark separately. The string `aé😀` has length 3. English
 `character 2` and fenced index `[1]` both select `é`. Fenced negative indices
 count back from the end, starting at −1. English ranges include the final
 position. Fenced slices exclude the upper bound. See the
-[English fixture](english-grammar.md#expressions-in-use) and [I/O fixture](../mdcode/conformance/input_output.md).
+[English fixture](english-grammar.md#expressions-in-use) and [I/O fixture](../algodown/conformance/input_output.md).
 
 **Text order and display.** Compare strings lexicographically by Unicode
 code point, with the shorter string first when one is a prefix. This rule
@@ -98,7 +98,7 @@ Printing a string directly gives its text. For `repr` and strings inside
 containers, use single quotes unless only a double quote avoids escaping.
 Escape backslash, the chosen quote, newline, carriage return and tab.
 Private-use characters such as U+E000 remain literal. See the
-[executable boundary cases](../mdcode/tests/portable_values.md).
+[executable boundary cases](../algodown/tests/portable_values.md).
 
 **Order.** Lists and tuples preserve element order. Dictionaries traverse
 keys in insertion order. Updating an existing key keeps its position.
@@ -115,8 +115,8 @@ Do not implicitly share a mutable list or dictionary by assigning it to
 another name. Use `copy` to obtain independent container storage. Copying
 a container does not clone class instances. A function must declare a
 parameter it changes with `Changes` or `Mut[...]`. The caller sees those
-changes. See [nested copies](../mdcode/conformance/regressions.md)
-and [linked objects](../mdcode/conformance/linked_structures.md).
+changes. See [nested copies](../algodown/conformance/regressions.md)
+and [linked objects](../algodown/conformance/linked_structures.md).
 
 **Equality.** Compare numbers by numeric value, strings by code-point
 sequence and booleans by truth value. Lists and tuples must have the same
@@ -124,7 +124,7 @@ length and equal corresponding elements. Records compare fields by value.
 Dictionaries compare key/value associations independent of insertion order.
 Sets compare membership. Class equality defaults to identity. If the
 type defines an accepted equality operator, use that operator.
-See [operator cases](../mdcode/conformance/generic_calls_and_operators.md).
+See [operator cases](../algodown/conformance/generic_calls_and_operators.md).
 
 ## Control and failures
 
@@ -134,7 +134,7 @@ and supplied positional arguments from left to right, once each.
 A conditional evaluates the condition first and only the selected branch.
 Chained comparisons stop on failure and evaluate a shared operand once.
 In the fixture, the digits accumulated by `mark` must be `1236`.
-See the [evaluation order cases](../mdcode/conformance/evaluation_order.md).
+See the [evaluation order cases](../algodown/conformance/evaluation_order.md).
 
 **Range loops.** `for i in range(start, stop, step)` evaluates its bounds once,
 in that order, before the first step. A zero step stops the program with
@@ -142,8 +142,8 @@ in that order, before the first step. A zero step stops the program with
 lasts until the next step, which takes the range's next value. Changing a
 variable used as a bound does not change the range. A range near the end of
 int64 ends where Python's does: no step wraps around. See the
-[range loop cases](../mdcode/conformance/range_loops.md) and the
-[cases at the int64 limits](../mdcode/conformance/range_limits.md).
+[range loop cases](../algodown/conformance/range_loops.md) and the
+[cases at the int64 limits](../algodown/conformance/range_limits.md).
 
 **Error propagation.** A raised `Error` abandons the current computation
 and propagates through calls to the nearest enclosing handler. Run that
@@ -151,7 +151,7 @@ handler once, then resume after the whole construct. An uncaught `Error`
 must report its message on standard error and exit with status 1.
 Fatal faults, including integer overflow, division by zero, failed assertions, invalid indices
 and absent keys, bypass these handlers and stop the program.
-See [nested handlers](../mdcode/conformance/try_and_constants.md).
+See [nested handlers](../algodown/conformance/try_and_constants.md).
 
 **Optionals.** An optional is either absent (`nothing` or `None`) or a value
 of its declared type. Test presence before using the underlying type.
@@ -168,7 +168,7 @@ round separately. Preserve the written order of an ordinary summation loop.
 The name describes the sequence of operations, without promising exact real
 arithmetic. Compare ordinary test output byte for byte in either profile.
 See the [rounding example](language.md#when-the-two-profiles-differ)
-and the [numerical test suite](../mdcode/tests/profiles.sh).
+and the [numerical test suite](../algodown/tests/profiles.sh).
 
 ## Permitted differences
 
@@ -305,7 +305,7 @@ False True
 With the compiler and packs built, run from the repository root.
 
 ```sh
-sh mdcode/tests/semantics.sh --tier1
-sh mdcode/tests/profiles.sh
+sh algodown/tests/semantics.sh --tier1
+sh algodown/tests/profiles.sh
 ```
 

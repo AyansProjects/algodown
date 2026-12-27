@@ -1,6 +1,6 @@
 ---
 project: count_even
-mdcode: 0.1
+algodown: 0.1
 language: c
 ---
 
@@ -14,16 +14,16 @@ From the repository root on Linux or macOS, build the compiler and choose a
 generator. The spec requests C. `--target bash` selects Bash for that build.
 
 ```sh
-sh mdcode/build.sh compiler mdcode/build
-sh mdcode/build.sh generators mdcode/build/packs c bash
-mdcode/build/mdcode check docs/examples/15_count_even.md
+sh algodown/build.sh compiler algodown/build
+sh algodown/build.sh generators algodown/build/packs c bash
+algodown/build/algodown check docs/examples/15_count_even.md
 
-mdcode/build/mdcode build docs/examples/15_count_even.md -o mdcode/build/count-c
-cc -std=c11 mdcode/build/count-c/count_even.c mdcode/build/count-c/mdc.c -lm -o mdcode/build/count-c/count_even
-mdcode/build/count-c/count_even
+algodown/build/algodown build docs/examples/15_count_even.md -o algodown/build/count-c
+cc -std=c11 algodown/build/count-c/count_even.c algodown/build/count-c/mdc.c -lm -o algodown/build/count-c/count_even
+algodown/build/count-c/count_even
 
-mdcode/build/mdcode build docs/examples/15_count_even.md --target bash -o mdcode/build/count-bash
-bash mdcode/build/count-bash/count_even.sh
+algodown/build/algodown build docs/examples/15_count_even.md --target bash -o algodown/build/count-bash
+bash algodown/build/count-bash/count_even.sh
 ```
 
 ## Main

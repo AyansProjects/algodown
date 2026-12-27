@@ -25,9 +25,9 @@ project: positions
 ```
 ````
 
-Read the [source grammar](../mdcode/schema/grammar.md) for document structure
+Read the [source grammar](../algodown/schema/grammar.md) for document structure
 and [semantics](semantics.md) for values and errors. The [language](language.md#english-steps) page
-pairs common phrases with fenced equivalents. The [language checks](../mdcode/tests/english-grammar.sh)
+pairs common phrases with fenced equivalents. The [language checks](../algodown/tests/english-grammar.sh)
 run the complete examples below and compare rejected inputs with the diagnostic text.
 
 ## Reading the grammar
@@ -257,7 +257,7 @@ requires an error value such as `Error("message")`. The longer form
   pair of backticks followed by the terminal period. Fenced indexing
   remains zero-based inside a code span.
 - An inline maths span is a nonempty expression between dollar signs.
-  The [maths parser](../mdcode/core/mathtex.c) accepts decimal numbers,
+  The [maths parser](../algodown/core/mathtex.c) accepts decimal numbers,
   single-letter names, grouping in parentheses or braces, subscripts
   with `_`, powers with `^`, unary signs, sums, products by juxtaposition
   or `*`, `\cdot` or `\times`, division by `/` or `\frac`, remainders
@@ -279,19 +279,19 @@ requires an error value such as `Error("message")`. The longer form
 
 ## Scalar compatibility syntax
 
-The last productions cover a second route through the [scalar reader](../mdcode/core/frontend.c).
+The last productions cover a second route through the [scalar reader](../algodown/core/frontend.c).
 The compiler tries it when the full grammar rejects a document. It takes
 numbered steps under Main only, starting at the left margin, with one step
 to a line. Use a period marker and a single italic identifier for an
 assignment. Text in quotes has no placeholders. Its expressions use scalar literals,
 variables, calls, tuple selections, parentheses and arithmetic, comparisons
-and logical operators from the [fenced grammar](../mdcode/schema/grammar.md#fenced-alternative).
+and logical operators from the [fenced grammar](../algodown/schema/grammar.md#fenced-alternative).
 The scalar reader also recognizes bare variable references, `True`, `False`,
 `None` and the English spellings `true`, `false`, `=`, `≠`, `≤`, `≥`, `×`,
 `mod` and `^`. Keep to the full grammar above for portable steps.
 
 Generate with `build -o DIRECTORY` and compile the emitted C file directly.
-The [English test](../mdcode/tests/english-grammar.sh) checks the result
+The [English test](../algodown/tests/english-grammar.sh) checks the result
 `3 1 49 14` using this exact source.
 
 ```scalar
@@ -538,7 +538,7 @@ one, two x, be y say "▷"
 
 For each case, use the filename after `reject` in the source fence.
 Put the following six lines before the numbered input, including a blank
-line after the heading. The first step is always line 7. Run `mdcode check FILE`.
+line after the heading. The first step is always line 7. Run `algodown check FILE`.
 Each command must return 1. The diagnostic blocks include all standard error,
 including hints and the final count.
 
@@ -828,9 +828,9 @@ places.md:7:1: error: in "3.14 to two decimals": didn't expect `to two decimals`
 
 ## Keeping the grammar in sync
 
-Run `sh mdcode/tests/english-grammar.sh` after building the compiler and
-C pack. It compares the grammar block with the [source grammar](../mdcode/schema/grammar.md),
+Run `sh algodown/tests/english-grammar.sh` after building the compiler and
+C pack. It compares the grammar block with the [source grammar](../algodown/schema/grammar.md),
 checks the reviewed parser revisions, runs the examples in a temporary
 directory and compares the rejected phrasings byte for byte. Review the
 grammar and fixtures before updating a parser fingerprint. Run
-`sh mdcode/tests/grammar.sh` for the broader source corpus.
+`sh algodown/tests/grammar.sh` for the broader source corpus.

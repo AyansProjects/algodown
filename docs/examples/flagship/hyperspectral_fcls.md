@@ -1,6 +1,6 @@
 ---
 project: hyperspectral_fcls
-mdcode: 0.1
+algodown: 0.1
 profile: exact
 ---
 

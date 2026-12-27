@@ -4,7 +4,7 @@ You need neither a C compiler nor this repository. **The `0.1.0-alpha.1` archive
 they are, [build from source](../README.md#build-from-source). The download commands below will work once the release exists.
 If you already have an archive and its `SHA256SUMS`, open a terminal in their folder and skip only the download.
 
-Each archive holds the compiler and every language pack. Unpack it where you like. To remove mdcode, delete the
+Each archive holds the compiler and every language pack. Unpack it where you like. To remove Algodown, delete the
 folder: nothing else on your system changes.
 
 ## Windows
@@ -12,13 +12,13 @@ folder: nothing else on your system changes.
 Windows 10 or 11, x64. Paste this into PowerShell:
 
 ```powershell
-$name = 'mdcode-v0.1.0-alpha.1-windows-x64-all.zip'
+$name = 'algodown-v0.1.0-alpha.1-windows-x64-all.zip'
 ```
 
 Download the archive:
 
 ```powershell
-$from = 'https://github.com/AyansProjects/mdcode/releases/download/v0.1.0-alpha.1'
+$from = 'https://github.com/AyansProjects/algodown/releases/download/v0.1.0-alpha.1'
 Invoke-WebRequest "$from/$name" -OutFile $name
 Invoke-WebRequest "$from/SHA256SUMS" -OutFile SHA256SUMS
 ```
@@ -28,7 +28,7 @@ Check the archive and unpack it. This stops if the file is not the one that was 
 ```powershell
 $expected = ((Select-String $name SHA256SUMS -SimpleMatch).Line -split ' ')[0]
 if ((Get-FileHash $name).Hash -ne $expected) { throw 'The download is damaged. Delete it and try again.' }
-Expand-Archive $name -DestinationPath mdcode
+Expand-Archive $name -DestinationPath algodown
 ```
 
 Write a first spec and run it. Windows already has everything the `powershell` target needs.
@@ -46,12 +46,12 @@ project: first
    1. Increase *total* by *i*.
 3. Print "Total:", *total*.
 '@ | Set-Content first.md -Encoding UTF8
-.\mdcode\mdcode.exe run first.md --target powershell
+.\algodown\algodown.exe run first.md --target powershell
 ```
 
 The last line is `Total: 10`.
 
-`mdcode.exe` is not signed, so Windows may warn before it starts it. Check the download as above before you
+`algodown.exe` is not signed, so Windows may warn before it starts it. Check the download as above before you
 allow it.
 
 ## Linux
@@ -59,13 +59,13 @@ allow it.
 x86_64 with glibc:
 
 ```sh
-name=mdcode-v0.1.0-alpha.1-linux-x64-all.tar.gz
+name=algodown-v0.1.0-alpha.1-linux-x64-all.tar.gz
 ```
 
 Download the archive:
 
 ```sh
-from=https://github.com/AyansProjects/mdcode/releases/download/v0.1.0-alpha.1
+from=https://github.com/AyansProjects/algodown/releases/download/v0.1.0-alpha.1
 curl -fLO "$from/$name"
 curl -fLO "$from/SHA256SUMS"
 ```
@@ -73,7 +73,7 @@ curl -fLO "$from/SHA256SUMS"
 Check the archive and unpack it:
 
 ```sh
-grep "$name" SHA256SUMS | sha256sum -c - && mkdir mdcode && tar -xzf "$name" -C mdcode
+grep "$name" SHA256SUMS | sha256sum -c - && mkdir algodown && tar -xzf "$name" -C algodown
 ```
 
 Write a first spec and run it. The `bash` target needs only Bash 3.2 or later and `awk`.
@@ -91,20 +91,25 @@ project: first
    1. Increase *total* by *i*.
 3. Print "Total:", *total*.
 SPEC
-./mdcode/mdcode run first.md --target bash
+./algodown/algodown run first.md --target bash
 ```
 
 The last line is `Total: 10`.
 
 ## macOS
 
-Apple silicon. Follow the Linux steps with `name=mdcode-v0.1.0-alpha.1-darwin-arm64-all.tar.gz`, and check it with
+Apple silicon. Follow the Linux steps with `name=algodown-v0.1.0-alpha.1-darwin-arm64-all.tar.gz`, and check it with
 `shasum -a 256 -c -` in place of `sha256sum -c -`. The example runs on the Bash 3.2 that comes with macOS. These
 steps have not been run on macOS from a release archive.
+
+## Other names
+
+`mdcode`, `mdc` and `md` in the same folder are the same command as `algodown`. Some shells, including PowerShell,
+already use `md` to make a folder, so [read how to use them](../algodown/README.md#other-names) first.
 
 ## Next
 
 - To run a spec in another language, install that language's own tools. See the [language
   versions](targets.md#language-versions) and the [known issues](known-issues.md).
-- Read [what mdcode runs on your computer](security-model.md) before you run someone else's spec.
+- Read [what Algodown runs on your computer](security-model.md) before you run someone else's spec.
 - Go on with the [tutorial](tutorial.md#1-a-first-program).

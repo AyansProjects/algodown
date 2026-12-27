@@ -8,21 +8,21 @@ import subprocess
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 SPEC = HERE.with_suffix(".md")
-NAME = "mdcode-sensor-core"
+NAME = "algodown-sensor-core"
 VERSION = "0.1.0-alpha.1"
 TARGETS = {
     "python": ("test_sensor.py", "python3 -m unittest -v test_sensor", """Import `Score` from `sensor_core`.
 Pass two lists of floats. Unpack the returned tuple into three lists.
 Catch `sensor_core.MdcError` and read its `message`."""),
     "typescript": ("sensor.test.mjs", "node build.mjs && node --test sensor.test.mjs", """Use Node 24 or newer. Import `Score` from `./sensor_core.ts` in the
-source tree or from `mdcode-sensor-core` in a built package.
+source tree or from `algodown-sensor-core` in a built package.
 Pass two `number[]` arrays. Read `v0`, `v1` and `v2` on the result.
 A thrown `MdcError` carries the error in `message`."""),
-    "go": ("sensor_test.go", "go test -count=1 -v ./...", """Import `sensor "mdcode-sensor-core"`. Call `sensor.Score` with
+    "go": ("sensor_test.go", "go test -count=1 -v ./...", """Import `sensor "algodown-sensor-core"`. Call `sensor.Score` with
 two `[]float64` slices. Check the returned error before using
 `V0()`, `V1()` and `V2()` on the result. Read the error with `err.Error()`.
 Go names the module in `go.mod`. The untagged version is in `manifest.json`."""),
-    "rust": ("tests/sensor.rs", "cargo test --offline -- --nocapture --test-threads=1", """Import `mdcode_sensor_core::Score`. Pass two `&[f64]` slices.
+    "rust": ("tests/sensor.rs", "cargo test --offline -- --nocapture --test-threads=1", """Import `algodown_sensor_core::Score`. Pass two `&[f64]` slices.
 On `Ok`, use the vectors in `v0`, `v1` and `v2`. On `Err`, read the
 string in `message`."""),
 }
@@ -125,7 +125,7 @@ The tests read `test_vectors.csv` and check both numeric columns to an
 absolute tolerance of 1e-9 and each alert exactly. Code is MIT licensed.
 The synthetic CSV is dedicated to the public domain under CC0-1.0.
 
-The mdcode runtime is MIT licensed. User programs and generated code belong to
+The Algodown runtime is MIT licensed. User programs and generated code belong to
 the user, subject to third-party notices where they apply.""")
     print(f"Generated {target} package at {out}", flush=True)
 

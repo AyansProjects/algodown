@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mdcode:schema:diagnostics:1",
+  "title": "algodown check --json",
+  "description": "One-based Unicode character positions. The end column is exclusive. Edits refer to the diagnostic's file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "diagnostics"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "file",
+          "line",
+          "col_start",
+          "col_end",
+          "severity",
+          "message",
+          "hint",
+          "edits"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "col_start": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "col_end": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "severity": {
+            "const": "error"
+          },
+          "message": {
+            "type": "string"
+          },
+          "hint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "edits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "line",
+                "col_start",
+                "col_end",
+                "replacement"
+              ],
+              "properties": {
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "col_start": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "col_end": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "replacement": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,3 +1,3 @@
-module mdcode-sensor-core
+module algodown-sensor-core
 
 go 1.18

@@ -30,11 +30,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - run: sh mdcode/tests/docs.sh
+      - run: sh algodown/tests/docs.sh
       - name: Source grammar
         run: |
-          sh mdcode/build.sh compiler "$RUNNER_TEMP/compiler"
-          MDCODE_COMPILER="$RUNNER_TEMP/compiler/mdcode" sh mdcode/tests/grammar.sh
+          sh algodown/build.sh compiler "$RUNNER_TEMP/compiler"
+          MDCODE_COMPILER="$RUNNER_TEMP/compiler/algodown" sh algodown/tests/grammar.sh
 
   conformance:
     # Tier 1 must run. Other targets run where the runner has their tools, and the log names the ones skipped.
@@ -63,11 +63,11 @@ jobs:
       - name: Install GNU Octave
         run: ${{ matrix.octave }}
       - name: Generate for every target
-        run: sh mdcode/tests/conformance.sh --emit-to "$RUNNER_TEMP/generated"
+        run: sh algodown/tests/conformance.sh --emit-to "$RUNNER_TEMP/generated"
       - name: Run Tier 1
-        run: sh mdcode/tests/conformance.sh --run-from "$RUNNER_TEMP/generated" c go java javascript matlab python rust typescript
+        run: sh algodown/tests/conformance.sh --run-from "$RUNNER_TEMP/generated" c go java javascript matlab python rust typescript
       - name: Run every target whose tools are here
-        run: sh mdcode/tests/conformance.sh --run-from "$RUNNER_TEMP/generated"
+        run: sh algodown/tests/conformance.sh --run-from "$RUNNER_TEMP/generated"
 
   windows:
     runs-on: windows-latest
@@ -79,15 +79,15 @@ jobs:
         run: |
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VS=%%i"
           call "%VS%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
-          pwsh -NoProfile -File mdcode\tests\windows.ps1 || exit /b 1
-          pwsh -NoProfile -File mdcode\tests\packages.ps1 || exit /b 1
+          pwsh -NoProfile -File algodown\tests\windows.ps1 || exit /b 1
+          pwsh -NoProfile -File algodown\tests\packages.ps1 || exit /b 1
 
   packages:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
-      - run: sh mdcode/tests/packages.sh
+      - run: sh algodown/tests/packages.sh
 
   flagship:
     # The three worked examples: the committed code is regenerated and compared, then built, run and scored.
@@ -111,13 +111,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends octave
       - name: Regenerate the committed code
-        run: sh mdcode/tests/regenerate.sh
+        run: sh algodown/tests/regenerate.sh
       - name: Mixed pixels
-        run: python3 -B mdcode/tests/hyperspectral_fcls.py --evidence reports/hyperspectral_fcls.json
+        run: python3 -B algodown/tests/hyperspectral_fcls.py --evidence reports/hyperspectral_fcls.json
       - name: Tourism forecasts
-        run: python3 -B mdcode/tests/theta_tourism_monthly.py --evidence reports/theta_tourism_monthly.json
+        run: python3 -B algodown/tests/theta_tourism_monthly.py --evidence reports/theta_tourism_monthly.json
       - name: Sensor drift and the tutorial
-        run: PYTHON=python3 sh mdcode/tests/flagship.sh --evidence reports/sensor_core.json
+        run: PYTHON=python3 sh algodown/tests/flagship.sh --evidence reports/sensor_core.json
       - uses: actions/upload-artifact@v6
         with:
           name: flagship-reports

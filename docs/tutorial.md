@@ -1,17 +1,19 @@
 # Tutorial
 
 You have a calculation. You want to explain it, run it, and get the same answer in more than one language. With
-mdcode you write the explanation, the steps and the expected answer in one Markdown file, called a **spec**. The
-**compiler** checks it. A **pack** writes source code in the language you choose, the **target**.
+Algodown you write the explanation, the steps and the expected answer in one Markdown file, called a **spec**. Its name
+normally ends in `.md`. The **compiler** checks it. A **pack** writes source code in the language you
+choose, the **target**.
 
 ## Get ready
 
 You need a terminal, a text editor and a C11 compiler available as `cc`. The first example also uses Python 3 and
-Node.js. On Windows, use the [Windows guide](../mdcode/README.md#windows) for the build commands. If you installed a
-[release](install.md), skip the two `build.sh` commands and use its `mdcode` in place of `mdcode/build/mdcode`.
+Node.js. On Windows, use the [Windows guide](../algodown/README.md#windows) for the build commands. If you installed a
+[release](install.md), skip the two `build.sh` commands and use its `algodown` in place of `algodown/build/algodown`.
+`mdcode`, `mdc` and `md` are [other names](../algodown/README.md#other-names) for the same command.
 
-Run every command from the repository root, the folder that holds `docs/` and `mdcode/`. Nothing is installed on your
-system: everything goes in `mdcode/build/`.
+Run every command from the repository root, the folder that holds `docs/` and `algodown/`. Nothing is installed on your
+system: everything goes in `algodown/build/`.
 
 ## Count even numbers in C, Python and JavaScript
 
@@ -20,11 +22,11 @@ loop visits 1 through 6 and counts each number whose remainder is zero when divi
 targets.
 
 ```sh
-sh mdcode/build.sh compiler mdcode/build
-sh mdcode/build.sh generators mdcode/build/packs c python javascript
+sh algodown/build.sh compiler algodown/build
+sh algodown/build.sh generators algodown/build/packs c python javascript
 for target in c python javascript; do
-    mdcode/build/mdcode run docs/examples/15_count_even.md --target "$target" \
-        -o "mdcode/build/count-even/$target"
+    algodown/build/algodown run docs/examples/15_count_even.md --target "$target" \
+        -o "algodown/build/count-even/$target"
 done
 ```
 
@@ -36,7 +38,7 @@ Even numbers: 3
 Even numbers: 3
 ```
 
-The three numbers are 2, 4 and 6. Look at the generated files in `mdcode/build/count-even/`. In the C program, find
+The three numbers are 2, 4 and 6. Look at the generated files in `algodown/build/count-even/`. In the C program, find
 the comment ending in `15_count_even.md:35`. It names the step in the spec that the line came from.
 
 ## 1. A first program
@@ -55,25 +57,25 @@ This prose is documentation. The `## Main` section below is the program.
 
 ## Main
 
-1. Let *name* be "mdcode".
+1. Let *name* be "Algodown".
 2. Print "Hello, {*name*}!".
 3. Print ⌊7 / 2⌋, 7 / 2, 2 ^ 10, round(2.5).
 ````
 
 ```output
-Hello, mdcode!
+Hello, Algodown!
 3 3.5 1024 2
 ```
 
 Check the spec, generate C, then compile and run it.
 
 ```sh
-sh mdcode/build.sh compiler mdcode/build
-mdcode/build/mdcode check hello.md
-sh mdcode/build.sh generators mdcode/build/packs c
-mdcode/build/mdcode build hello.md --target c -o mdcode/build/tutorial
-cc -std=c11 mdcode/build/tutorial/hello.c mdcode/build/tutorial/mdc.c -lm -o mdcode/build/tutorial/hello
-mdcode/build/tutorial/hello
+sh algodown/build.sh compiler algodown/build
+algodown/build/algodown check hello.md
+sh algodown/build.sh generators algodown/build/packs c
+algodown/build/algodown build hello.md --target c -o algodown/build/tutorial
+cc -std=c11 algodown/build/tutorial/hello.c algodown/build/tutorial/mdc.c -lm -o algodown/build/tutorial/hello
+algodown/build/tutorial/hello
 ```
 
 `⌊7 / 2⌋` gives `3`, `/` alone gives `3.5`, and `round(2.5)` rounds to the even number `2`.
@@ -84,7 +86,7 @@ You can write the same Main section as fenced code. It prints the same output.
 ## Main
 
 ```mdcode
-name = "mdcode"
+name = "Algodown"
 print(f"Hello, {name}!")
 print(7 // 2, 7 / 2, 2 ** 10, round(2.5))
 ```
@@ -98,7 +100,7 @@ Add the answer you expect to the end of `hello.md`:
 ## Output
 
 ```text
-Hello, mdcode!
+Hello, Algodown!
 3 3.5 1024 2
 ```
 ````
@@ -106,7 +108,7 @@ Hello, mdcode!
 Then compare the program with it. Build more packs and name more targets to compare them all.
 
 ```sh
-mdcode/build/mdcode test hello.md --target c -o mdcode/build/hello-test
+algodown/build/algodown test hello.md --target c -o algodown/build/hello-test
 ```
 
 Now change only the greeting in step 1 and test again. The spec is still valid, but the test fails, because the
@@ -114,7 +116,7 @@ answer no longer matches. Decide which one you meant and make the two agree.
 
 ### Fix a mistake
 
-Change `*name*` in step 2 to `*nme*` and run `mdcode/build/mdcode check hello.md`. The error names the line and the
+Change `*name*` in step 2 to `*nme*` and run `algodown/build/algodown check hello.md`. The error names the line and the
 column and suggests the spelling. The [diagnostic gallery](diagnostics.md) shows ten common mistakes with their
 corrections.
 
@@ -225,21 +227,21 @@ refused: Animal: legs must be <= 8
 Check and run the example with the compiler and C pack from the quick start.
 
 ```sh
-mdcode/build/mdcode check zoo.md
-mdcode/build/mdcode run zoo.md --target c -o mdcode/build/zoo
+algodown/build/algodown check zoo.md
+algodown/build/algodown run zoo.md --target c -o algodown/build/zoo
 ```
 
 ## If you get stuck
 
 | What you see | Check first |
 |---|---|
-| The shell can't find `mdcode/build/mdcode` | Your folder, and the first error of the compiler build |
-| A generator is not installed | `mdcode/build/mdcode targets`, then build the missing pack |
+| The shell can't find `algodown/build/algodown` | Your folder, and the first error of the compiler build |
+| A generator is not installed | `algodown/build/algodown targets`, then build the missing pack |
 | The program won't run | The target's own tools. A pack writes source; the target's tools run it |
 
 ## Next
 
 - Read the [language](language.md) page, and more [examples](examples/README.md) with written answers.
 - Choose among the [targets](targets.md).
-- [Port existing Python code](../mdcode/README.md#port-existing-code).
-- See [what mdcode runs on your computer](security-model.md) before you run someone else's spec.
+- [Port existing Python code](../algodown/README.md#port-existing-code).
+- See [what Algodown runs on your computer](security-model.md) before you run someone else's spec.

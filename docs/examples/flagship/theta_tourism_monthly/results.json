@@ -1,39 +1,39 @@
 {
   "example": "theta_tourism_monthly",
-  "date": "2026-12-14",
-  "commit_sha": "68eadcae95539a6cf2273ab0b0fcdf50db06133a4e28f520120124c97710db5a",
+  "date": "2026-12-27",
+  "commit_sha": "492c92abf4bf0fd3d970abcfae250a252607fd0b471daefee72fd992426d6c14",
   "source_state": "working tree, HEAD alone does not identify these inputs",
   "compiler_version": "0.1.0-alpha.1 candidate (release plan, untagged local build)",
-  "compiler_sha256": "71b22884709f9c87be67a999b2e6e78e2090660504a914b299c0ab5c76f2b12c",
+  "compiler_sha256": "306ee5dcd0baa357b7265bc0a09cd6f4213ba3229e9141c6584354dd9b691f43",
   "pack_sha256": {
-    "mdcode-go.so": "e21aaedf17b7a8b1e2c86f9106588f88a8b7d5b7e4c39da92fd4771e3683e657",
-    "mdcode-javascript.so": "190607eb41927266a4248fb6ebaba296f7494d7a778fc0845d99a82297a9a048",
-    "mdcode-python.so": "a9d430449032f5ea07d61502c86e8c0b35a127fa84869cb0a1d787be27e44fa1"
+    "algodown-go.so": "b1106dd4f9488107f6b93d58ca3ed20fca318b3c0a161ba0f9d3d7ae5c084867",
+    "algodown-javascript.so": "63d63a4bc6fabe78779f25100df79cae0497bf4a72a98c1714430bec36218db8",
+    "algodown-python.so": "021dcf627ac4012ad99909d01ddadd3ec5af3f444de64d43a04914a6793fdf36"
   },
-  "spec_sha256": "9a1e08ea57e94400af0b7b43b4478adf0dda1f278d7031874427712516fb274a",
+  "spec_sha256": "803e149f7a3677835fc708a74c32b93300aad46a7bb6e89b33bcf44fde21363b",
   "generated_sha256": {
-    "go/go.mod": "887854d9c70dbee4c182131f2d3731828243ce1408625edcabf77b10cbd04930",
-    "go/main.go": "d385e83849f872130675fff96f7ca9fd8b85d4adc6a3436f6b1f23e333b8d2c7",
-    "go/mdc.go": "e91e1e94c5368bf773683d8eaa400ddf9a5799bb35aa89541f92cea24d780597",
-    "javascript/mdc.js": "775db356f7114bf6bd33f9a4f2bc708c473c010c93b7b8647cb995b7157326a4",
+    "go/go.mod": "84ea5b8f169e79be639080e7d82c0487e43866f2ab4ee3057424d358e3b7ae93",
+    "go/main.go": "b7b45a420320c69762d503d704023486b36aff8b8b91a7a09b6737173f67f2a2",
+    "go/mdc.go": "b66cd4b9dc74a528c053d5a54a2d803d33445f475bbe22e6b7af19f6916582b4",
+    "javascript/mdc.js": "ab6a08ba365695e09678a4ac1c549d453fa50798d5e1bda086418dc678fce01c",
     "javascript/package.json": "f69ed17eea98f49ee075f676bae79df9cb779e54d5887b94d94313d34511170c",
-    "javascript/theta_tourism_monthly.js": "c6142e29177af78c656ccfcfd7a295224c797b148c10ffda10df8864412f97c7",
-    "python/theta_tourism_monthly.py": "df4498b584f420cc86ce51bd9247031c704e3ef5cb8e690a66c3efa65d6e1c4b"
+    "javascript/theta_tourism_monthly.js": "806bb2b090717f9733f5364096cbc950a575ada80dbbaf87652d6267a56791de",
+    "python/theta_tourism_monthly.py": "a37bfad4878c25f2ad96e8da9f20f7d6022f96474bbe3549127c4a49b3cd9e88"
   },
   "scripts_sha256": {
     "fetch_data.py": "e96898e4803af9e5e25e7eb606a6160c7891d004a41fe91b92866e92a84ab7f6",
-    "theta_tourism_monthly.py": "300636bbbe9029cde203288ca33356f12ceead04fb44999c4e8c450ab63fdcf3"
+    "theta_tourism_monthly.py": "04525da5cd9ae8688fe633494b042bfa3e64344b543dd9ba5763dff23534fe24"
   },
-  "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "architecture": "arm64",
-  "cpu_model": "Apple M4",
+  "os": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "architecture": "x86_64",
+  "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
   "toolchain_versions": {
-    "c": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
-    "python": "3.15.2 (main, Oct 25 2026, 16:57:51) [Clang 21.0.0 (clang-2100.3.34.2)]",
-    "go": "go version go1.27.4 darwin/arm64",
-    "javascript": "v26.14.0"
+    "c": "cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "go": "go version go1.26.8 linux/amd64",
+    "javascript": "v24.24.0"
   },
-  "reproduction_command": "python3 -B mdcode/tests/theta_tourism_monthly.py",
+  "reproduction_command": "python3 -B algodown/tests/theta_tourism_monthly.py",
   "doi": "10.5281/zenodo.4656096",
   "md5": "7b9a152b2736aff87bb5155f6a650693",
   "archive": "tourism_monthly_dataset.zip",
@@ -158,7 +158,7 @@
     "python": {
       "mean_smape_percent": 19.665086154877855,
       "median_mase": 1.2136331553520687,
-      "runtime_seconds": 0.05263500000000931,
+      "runtime_seconds": 0.07999581000001399,
       "exit_code": 0,
       "forecast_count": 1200,
       "stdout_sha256": "ace49a548c96abb76b3350929c7f94096a2bc38e5f6de08ba2cdccafef790dd0"
@@ -166,7 +166,7 @@
     "go": {
       "mean_smape_percent": 19.665086154877855,
       "median_mase": 1.2136331553520687,
-      "runtime_seconds": 0.16902595800002018,
+      "runtime_seconds": 0.011567437999985941,
       "exit_code": 0,
       "forecast_count": 1200,
       "stdout_sha256": "ace49a548c96abb76b3350929c7f94096a2bc38e5f6de08ba2cdccafef790dd0"
@@ -174,7 +174,7 @@
     "javascript": {
       "mean_smape_percent": 19.665086154877855,
       "median_mase": 1.2136331553520687,
-      "runtime_seconds": 0.4094783750001625,
+      "runtime_seconds": 0.2083222189999958,
       "exit_code": 0,
       "forecast_count": 1200,
       "stdout_sha256": "ace49a548c96abb76b3350929c7f94096a2bc38e5f6de08ba2cdccafef790dd0"

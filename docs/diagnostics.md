@@ -6,8 +6,8 @@ with the JSON below, replace the file with the correction and run the
 same command again. The failed check exits 1. The corrected check exits 0
 and prints `{"version":2,"diagnostics":[]}`.
 
-Use [`--json=v2`](../mdcode/schema/diagnostics-v2.schema.json) to get a
-stable code for each diagnostic. Plain [`--json`](../mdcode/schema/diagnostics-v1.schema.json)
+Use [`--json=v2`](../algodown/schema/diagnostics-v2.schema.json) to get a
+stable code for each diagnostic. Plain [`--json`](../algodown/schema/diagnostics-v1.schema.json)
 keeps the v1 response. Both versions use one-based line numbers and Unicode
 character positions. The end column is exclusive. A one-character range at
 the start of a step can identify the line when no precise token is available.
@@ -48,7 +48,7 @@ project: spelling
 ````
 
 ```sh
-mdcode check --json=v2 spelling.md
+algodown check --json=v2 spelling.md
 ```
 
 **Exact stdout**
@@ -89,7 +89,7 @@ project: period
 ````
 
 ```sh
-mdcode check --json=v2 period.md
+algodown check --json=v2 period.md
 ```
 
 **Exact stdout**
@@ -130,7 +130,7 @@ project: operands
 ````
 
 ```sh
-mdcode check --json=v2 operands.md
+algodown check --json=v2 operands.md
 ```
 
 **Exact stdout**
@@ -171,7 +171,7 @@ project: limit
 ````
 
 ```sh
-mdcode check --json=v2 limit.md
+algodown check --json=v2 limit.md
 ```
 
 **Exact stdout**
@@ -212,7 +212,7 @@ project: sharing
 ````
 
 ```sh
-mdcode check --json=v2 sharing.md
+algodown check --json=v2 sharing.md
 ```
 
 **Exact stdout**
@@ -254,7 +254,7 @@ project: display
 ````
 
 ```sh
-mdcode check --json=v2 display.md
+algodown check --json=v2 display.md
 ```
 
 **Exact stdout**
@@ -297,7 +297,7 @@ project: iteration
 ````
 
 ```sh
-mdcode check --json=v2 iteration.md
+algodown check --json=v2 iteration.md
 ```
 
 **Exact stdout**
@@ -341,7 +341,7 @@ print(1 + )
 ````
 
 ```sh
-mdcode check --json=v2 syntax.md
+algodown check --json=v2 syntax.md
 ```
 
 **Exact stdout**
@@ -385,7 +385,7 @@ print(2)
 ````
 
 ```sh
-mdcode check --json=v2 fence.md
+algodown check --json=v2 fence.md
 ```
 
 **Exact stdout**
@@ -428,7 +428,7 @@ profile: quick
 ````
 
 ```sh
-mdcode check --json=v2 profile.md
+algodown check --json=v2 profile.md
 ```
 
 **Exact stdout**
@@ -455,7 +455,7 @@ profile: exact
 ## Code index
 
 These identifiers are assigned by the compiler at the error site or by
-the phase that rejected the input. The [v2 schema](../mdcode/schema/diagnostics-v2.schema.json)
+the phase that rejected the input. The [v2 schema](../algodown/schema/diagnostics-v2.schema.json)
 lists the accepted values. Keep a fallback for unfamiliar codes when
 upgrading a client. A command-line usage error exits 2 and prints usage
 on stderr. It has no diagnostic object.
@@ -490,6 +490,6 @@ The second command also requires an installed `jsonschema` with Draft 2020-12
 support.
 
 ```sh
-python3 -B mdcode/tests/diagnostics.py
-python3.11 -B mdcode/tests/diagnostics.py --schema
+python3 -B algodown/tests/diagnostics.py
+python3.11 -B algodown/tests/diagnostics.py --schema
 ```

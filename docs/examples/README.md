@@ -4,7 +4,7 @@ Every example is a complete spec with the answer it should print. Build the comp
 [tutorial](../tutorial.md), then run one from the repository root:
 
 ```sh
-mdcode/build/mdcode test docs/examples/03_control_flow.md --target c -o mdcode/build/examples
+algodown/build/algodown test docs/examples/03_control_flow.md --target c -o algodown/build/examples
 ```
 
 ## The language

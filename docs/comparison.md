@@ -1,8 +1,8 @@
-# How mdcode compares
+# How Algodown compares
 
 These are descriptions of the approaches, not measurements of other tools.
 
-| | mdcode | Hand-maintained ports | Haxe | Restricted-subset transpilers | LLM porting |
+| | Algodown | Hand-maintained ports | Haxe | Restricted-subset transpilers | LLM porting |
 |---|---|---|---|---|---|
 | **Source form** | A Markdown document: numbered English steps, maths and the expected output | One codebase for each language | A programming language of its own | A limited part of an existing language | Existing code or a description |
 | **Targets** | 29, in [three tiers](../README.md#target-tiers) | Any you can staff | Several languages and its own runtimes | Usually one or a few | Any the model writes |
@@ -11,7 +11,7 @@ These are descriptions of the approaches, not measurements of other tools.
 | **Lock-in** | Low: the generated code is readable and [yours to keep](fork-and-vendor.md) | None | The source is Haxe | Varies | None |
 | **Maturity** | **Lowest here.** An alpha that may change without notice | As mature as your code | In use for many years | Varies | New, and it changes with each model |
 
-**Where mdcode loses.** It has almost no ecosystem, few users and no record in production. If you need libraries, a
+**Where Algodown loses.** It has almost no ecosystem, few users and no record in production. If you need libraries, a
 user interface, networking or long-term stability, write ports by hand or use an established language such as Haxe.
 
 **Where it helps.** A small piece of pure logic, such as a formula, a validation rule or a scoring routine,

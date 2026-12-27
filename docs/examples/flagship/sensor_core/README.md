@@ -10,17 +10,17 @@ setuptools 77 or newer, Node.js 24 or newer with npm, Go 1.22 or newer and
 Rust with Cargo. The checks work in temporary directories.
 
 ```sh
-sh mdcode/tests/flagship.sh
+sh algodown/tests/flagship.sh
 ```
 
 The script picks a Python itself. Set `PYTHON` to choose another.
 
 For a Python source zip in place of the wheel, use Python 3.12 or newer
-with `sh mdcode/tests/flagship.sh --source-zip`.
+with `sh algodown/tests/flagship.sh --source-zip`.
 Neither command installs a package. By default the report replaces
 [results.json](results.json). Pass `--evidence PATH` to keep a separate report.
 
-On Windows x64, `python -B mdcode/tests/sensor_core.py --compiler mdcode\build\mdcode.exe --source-zip`
+On Windows x64, `python -B algodown/tests/sensor_core.py --compiler algodown\build\algodown.exe --source-zip`
 passed for all four packages with CPython 3.14, Node 26, Go 1.27 and Rust 1.100. The regenerated packages
 matched these copies.
 The tutorial step in `flagship.sh` needs a POSIX shell and was not run there.
@@ -48,7 +48,7 @@ the four installed packs, choose an unused output path.
 
 ```sh
 python3 -B docs/examples/flagship/sensor_core/generate_packages.py \
-    --compiler mdcode/build/mdcode --output mdcode/build/sensor-inspection
+    --compiler algodown/build/algodown --output algodown/build/sensor-inspection
 ```
 
 The spec, scripts, tests and generated library code use the [MIT licence](../../../../LICENSE).

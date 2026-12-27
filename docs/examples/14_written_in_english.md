@@ -11,7 +11,7 @@ program a fenced block gives, and its errors point at the step. Run this
 example with the C pack as follows.
 
 ```sh
-mdcode run docs/examples/14_written_in_english.md --target c -o mdcode/build/examples/english
+algodown run docs/examples/14_written_in_english.md --target c -o algodown/build/examples/english
 ```
 
 [Count even numbers](15_count_even.md) is a shorter English quick start.

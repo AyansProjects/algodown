@@ -1,4 +1,4 @@
-# mdcode-sensor-core · python
+# algodown-sensor-core · python
 
 Version `0.1.0-alpha.1`. Generated from `sensor_core.md`.
 
@@ -33,5 +33,5 @@ The tests read `test_vectors.csv` and check both numeric columns to an
 absolute tolerance of 1e-9 and each alert exactly. Code is MIT licensed.
 The synthetic CSV is dedicated to the public domain under CC0-1.0.
 
-The mdcode runtime is MIT licensed. User programs and generated code belong to
+The Algodown runtime is MIT licensed. User programs and generated code belong to
 the user, subject to third-party notices where they apply.

@@ -1,51 +1,51 @@
 {
   "example": "hyperspectral_fcls",
-  "date": "2026-12-13",
-  "commit_sha": "68eadcae95539a6cf2273ab0b0fcdf50db06133a4e28f520120124c97710db5a",
+  "date": "2026-12-27",
+  "commit_sha": "492c92abf4bf0fd3d970abcfae250a252607fd0b471daefee72fd992426d6c14",
   "source_state": "working tree, HEAD alone does not identify these inputs",
   "compiler_version": "0.1.0-alpha.1 candidate (release plan, untagged local build)",
-  "compiler_sha256": "a8b28d262cd44504f7ec0b9897d069721ddaa8844d0c77330475c529effa5322",
+  "compiler_sha256": "306ee5dcd0baa357b7265bc0a09cd6f4213ba3229e9141c6584354dd9b691f43",
   "pack_sha256": {
-    "mdcode-c.so": "6a5c0dc7dc07b9bdecf369f155b178efdd7996d3eeffda4ce47da3b727766186",
-    "mdcode-matlab.so": "cfb7d3dc620a9e5f4f6b5c70446a06a811e4deb3184470f297b3db2642cb0354",
-    "mdcode-python.so": "7bda8ae335b98eb7b310c24242316d622dcc27be75a18443edb7c080b55d9389"
+    "algodown-c.so": "b1fb6caf46d4c98a61466563f67f068443edaf0b3753a9f04f9a090914dbf664",
+    "algodown-matlab.so": "960cc1d40d9da4eac7ba2275c89c03356cc87834d5480d65cb8b51b9cd534c2f",
+    "algodown-python.so": "021dcf627ac4012ad99909d01ddadd3ec5af3f444de64d43a04914a6793fdf36"
   },
-  "spec_sha256": "5f8277023a699f1b7790f55dc314ec5ce4b8e6108e36c5cd6726aaacc7b5361a",
+  "spec_sha256": "461677162b3f3497ffa2fdf4d298e3e52801489be4548a59d03e4397bb9b1482",
   "generated_sha256": {
-    "c/hyperspectral_fcls.c": "e4538f7365657221b243ae9c9d4c3d8c711e440adfe992c3bd3296a16d446243",
-    "c/mdc.c": "c3bed761595946c6e6d9052d4e2a0e86fa924f22f79cc2594968274384403429",
-    "c/mdc.h": "7e9c99ccba2d54da5101bc8dab27f9255a760fe0714de76116977cc830454cb5",
-    "matlab/Mdc.m": "5c2cf07ffd87094bd8f3832b76825e010196ee80be4ed2b322963ec0c07f58ec",
-    "matlab/MdcDict.m": "59f20ffb044f2137d40c65b0fd3b81034d0ffd5e01ecf7165f99fdb982234bdb",
-    "matlab/MdcEnum.m": "3474c06930debc761334e9b554950dbd14d1558fee7001c0259183fc8cb24cf8",
-    "matlab/MdcList.m": "17485cc629a8d197e896d865e49d0c676a25336a5caadf6c24d62849a4e698fc",
-    "matlab/MdcObject.m": "be3f2ebe0c7829c0393ce6faf66410b76e871768b09a6d04fde6e9a0ee2dcd29",
-    "matlab/MdcSet.m": "29c2825dbba9dfa07c0d7ea4a8cb8b90062cb98fb8a6ad4dc4c947bd046a1e3f",
-    "matlab/Program.m": "eee139ff4dbd53dc57b027042af456c81363c53006ad59f8c174cf765bceb726",
-    "matlab/main.m": "a143ca4d8eb90562d153b439ffb45a2eea9af43b8a23d793409eb9318641a981",
-    "python/hyperspectral_fcls.py": "eccaa90f78a4fa5bc25df05353d097957604e9d4bd7fb25df8c9479f68b2518d"
+    "c/hyperspectral_fcls.c": "a2f038fe482d645b965d86c4537f74713be4848ba40e1d74e9a9153ba8c84f49",
+    "c/mdc.c": "78efdcbfea257826890caf22977a40b43d8f82c3b2490a7c01c26d1b27ab898f",
+    "c/mdc.h": "29150e878c19c43f816b2571ee9138d6cb5e7974519d89f57b69b44bd61eb1ae",
+    "matlab/Mdc.m": "f0b6abb98ee7d70b8de5587d78209072d3668a680c07dce5159965b39e000a21",
+    "matlab/MdcDict.m": "d1aabaad452235951068bd4e47298a1e5620f5f9d2a685bc6636c2ac7fc7cea9",
+    "matlab/MdcEnum.m": "ba523f62b44ea96d428a19960d9fdf5a67d78379e089f140643e478c880f041b",
+    "matlab/MdcList.m": "b7f8c7061bbc8f47974537615444c13d60cded68b58e8bee9fbd8a49beb39c52",
+    "matlab/MdcObject.m": "e72dacb57ad1ef5b09f7673ba865b6a20c6749a4128d83a4bb695ae40971f5c8",
+    "matlab/MdcSet.m": "84ed6338491770bc15357ad73bfc089db898be89fbf641ba856f7852433f1025",
+    "matlab/Program.m": "c5d880b4874dccee0abf07f2fa73fea68437807b5e6ef37776ae403ebdfb21f6",
+    "matlab/main.m": "e47db3799d5e52f2f8c23bb64c4127c86314c979ab624ae54ee938277c298052",
+    "python/hyperspectral_fcls.py": "89198ffc214168d84aea3f06c8f5f54f222c59b95f4cd00f9dd81912a8448fc2"
   },
   "scripts_sha256": {
     "generate_data.py": "42598e8679a31fcd3e593558e3a3c48160c70ba45acfe3053b9b92a14f5ca94c",
     "baseline_numpy.py": "e8ba95fb20c654b1c37a28a6bbdf71d8c61efc1fa35f43eb719dff8cdabbc2b8",
-    "hyperspectral_fcls.py": "f4e4912b4100f9dc74ea9f9ad5ed4a6829b994b8ff6a56bce4c6a5ae49ac1fea"
+    "hyperspectral_fcls.py": "05b2f49b187aea3fdad040575e7a16ee609928f846857eab1e126b90f5fe953f"
   },
-  "os": "macOS-27.2.1-arm64-arm-64bit",
-  "architecture": "arm64",
-  "cpu_model": "Apple M4",
+  "os": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "architecture": "x86_64",
+  "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
   "toolchain_versions": {
-    "c": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
-    "python": "3.11.18 (main, Oct 25 2026, 19:41:29) [Clang 21.0.0 (clang-2100.3.34.2)]",
-    "matlab": "GNU Octave (aarch64-apple-darwin27.0.0) version 11.3.0",
-    "numpy": "1.26.4"
+    "c": "cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "matlab": "GNU Octave (x86_64-pc-linux-gnu) version 11.1.0",
+    "numpy": "2.3.5"
   },
-  "reproduction_command": "python3.11 -B mdcode/tests/hyperspectral_fcls.py",
+  "reproduction_command": "python3 -B algodown/tests/hyperspectral_fcls.py",
   "c_build_command": "cc -std=c11 -O1 -fwrapv -ffp-contract=off hyperspectral_fcls.c mdc.c -lm -o hyperspectral_fcls",
   "dataset_sha256": {
     "endmembers.csv": "e719c39ed815402aff5e62737aad1de061f9de49fee05e038a91a23483da5b5c",
+    "metadata.json": "ae0ca8a0ba3b8b375d9409a390b708e2c792b82d9305206c04e77782c750109e",
     "pixels.csv": "566df5f081d5e5459ea755da5bf6ecdbd11c2c6ce275bd8d7e9e0d3e1266354c",
-    "true_abundances.csv": "6991ba877b589ff2ce369052323edaa4a0ad8a6953526b4166696052be98f09d",
-    "metadata.json": "ae0ca8a0ba3b8b375d9409a390b708e2c792b82d9305206c04e77782c750109e"
+    "true_abundances.csv": "6991ba877b589ff2ce369052323edaa4a0ad8a6953526b4166696052be98f09d"
   },
   "regeneration_byte_identical": true,
   "dataset": {
@@ -96,9 +96,9 @@
       "sum_max": 1.0000000000000002,
       "max_abs_sum_error": 2.220446049250313e-16,
       "minimum_abundance": 0.0,
-      "runtime_seconds": 0.42980195900008766,
+      "runtime_seconds": 0.5262708230000008,
       "exit_code": 0,
-      "command": "python3.11 -B hyperspectral_fcls.py",
+      "command": "python3 -B hyperspectral_fcls.py",
       "stdout_sha256": "5ce9e1f067a01bfb8547191e8b4ba9ab4e421e58a7ce74502fb2100c18ece1c6"
     },
     "matlab": {
@@ -108,7 +108,7 @@
       "sum_max": 1.0000000000000002,
       "max_abs_sum_error": 2.220446049250313e-16,
       "minimum_abundance": 0.0,
-      "runtime_seconds": 72.30662358399968,
+      "runtime_seconds": 138.83967215,
       "exit_code": 0,
       "command": "octave-cli --no-init-file --no-history --quiet main.m",
       "stdout_sha256": "5ce9e1f067a01bfb8547191e8b4ba9ab4e421e58a7ce74502fb2100c18ece1c6"
@@ -120,7 +120,7 @@
       "sum_max": 1.0000000000000002,
       "max_abs_sum_error": 2.220446049250313e-16,
       "minimum_abundance": 0.0,
-      "runtime_seconds": 0.2009520420001536,
+      "runtime_seconds": 0.10674794700000234,
       "exit_code": 0,
       "command": "./hyperspectral_fcls",
       "stdout_sha256": "5ce9e1f067a01bfb8547191e8b4ba9ab4e421e58a7ce74502fb2100c18ece1c6"
@@ -133,9 +133,9 @@
     "sum_max": 1.0000000000000002,
     "max_abs_sum_error": 2.220446049250313e-16,
     "minimum_abundance": 0.0,
-    "runtime_seconds": 0.2229273750003813,
+    "runtime_seconds": 0.2991114990000199,
     "exit_code": 0,
-    "command": "python3.11 -B baseline_numpy.py",
+    "command": "python3 -B baseline_numpy.py",
     "stdout_sha256": "537a0c791e393f2590ddd974c0d575f6ba88d708ed99fe5e56a3cd989bdbb64c"
   },
   "max_abs_difference_vs_numpy": {

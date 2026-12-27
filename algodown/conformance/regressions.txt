@@ -1,0 +1,24 @@
+[[1.0, 2.0], [3.0, 4.0]] [[99.0, 2.0], [3.0, 4.0]]
+{'a': [1, 2]} {'a': [1, 2, 3]}
+5.0 2
+5.0 1.5 7
+HI!
+41 2
+[0.0, 0.0, 0.0]
+3
+2 3 -3 1.4142135623730951
+GREEN 1 1
+shape of area 2.25
+ok 1 2
+Bounded: low must be >= 0
+Span: high must be >= 0
+bob 202510
+10 4
+3 0
+['a\r', 'b\r', ''] ['a', '\nb', '\n'] 2 2 True True
+['a\r', 'b\r', ''] ['a', 'b', '']
+True True False
+2 True 1 2
+True True 2
+2 bb -1 2
+0 True True True False

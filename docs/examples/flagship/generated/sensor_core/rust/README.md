@@ -1,4 +1,4 @@
-# mdcode-sensor-core · rust
+# algodown-sensor-core · rust
 
 Version `0.1.0-alpha.1`. Generated from `sensor_core.md`.
 
@@ -13,7 +13,7 @@ The score starts at zero and takes 5% of the current absolute residual
 from 25.0 and 95% of the previous score. An alert requires ten consecutive
 scores above 0.75. A score of 0.75 or below resets the count.
 
-Import `mdcode_sensor_core::Score`. Pass two `&[f64]` slices.
+Import `algodown_sensor_core::Score`. Pass two `&[f64]` slices.
 On `Ok`, use the vectors in `v0`, `v1` and `v2`. On `Err`, read the
 string in `message`.
 
@@ -33,5 +33,5 @@ The tests read `test_vectors.csv` and check both numeric columns to an
 absolute tolerance of 1e-9 and each alert exactly. Code is MIT licensed.
 The synthetic CSV is dedicated to the public domain under CC0-1.0.
 
-The mdcode runtime is MIT licensed. User programs and generated code belong to
+The Algodown runtime is MIT licensed. User programs and generated code belong to
 the user, subject to third-party notices where they apply.

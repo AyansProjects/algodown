@@ -1,5 +1,5 @@
 [package]
-name = "mdcode-sensor-core"
+name = "algodown-sensor-core"
 version = "0.1.0-alpha.1"
 edition = "2021"
 license = "MIT"

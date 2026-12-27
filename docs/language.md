@@ -1,11 +1,11 @@
-# The mdcode language
+# The Algodown language
 
 A spec is a UTF-8 Markdown file. Prose explains the program, headings name its parts, and numbered English steps
 or fenced `mdcode` blocks say what it does. Numbered English steps are a fixed grammar written in English form.
 Open-ended English is rejected.
 
 This page is the working reference. The exact rules are in the [English grammar](english-grammar.md), the
-[source grammar](../mdcode/schema/grammar.md) and the [program semantics](semantics.md). New here? Start with the
+[source grammar](../algodown/schema/grammar.md) and the [program semantics](semantics.md). New here? Start with the
 [tutorial](tutorial.md).
 
 - [A document](#a-document)
@@ -22,12 +22,15 @@ This page is the working reference. The exact rules are in the [English grammar]
 
 ## A document
 
+Name the file with any ending you like. The examples use `.md`, which GitHub and most editors show as formatted
+Markdown.
+
 A spec starts with front matter:
 
 ```markdown
 ---
 project: my_project      # required: lowercase letters, digits, underscores
-mdcode: 0.1              # optional source format
+algodown: 0.1            # optional source format
 version: 1.4             # optional project metadata
 language: c              # optional default target
 profile: exact           # optional numerical profile
@@ -47,15 +50,15 @@ use: linalg, matlab      # optional standard library modules
 | `## Constants` | program | named constant values |
 | `## Main` | program | the statements the program runs |
 
-Under `## Output`, put the text the program should print in a fenced block. `mdcode test` compares the two. An
+Under `## Output`, put the text the program should print in a fenced block. `algodown test` compares the two. An
 uncaught `Error` in Main prints `error: message` to standard error and exits with status 1.
 
 ### Source compatibility
 
-The current source format is `mdcode: 0.1`. Omitting the key selects 0.1. The compiler rejects repeated or
-unsupported versions on the declaration line. The `version` key belongs to your project. To pin a spec, save its
-expected output, add `mdcode: 0.1` to the front matter and run `mdcode check` and `mdcode test`. Alpha releases may
-break compatibility.
+The current source format is `algodown: 0.1`. Omitting the key selects 0.1. The older name, `mdcode: 0.1`, means the
+same. The compiler rejects repeated or unsupported versions on the declaration line. The `version` key belongs to your
+project. To pin a spec, save its expected output, add `algodown: 0.1` to the front matter and run `algodown check` and
+`algodown test`. Alpha releases may break compatibility.
 
 ## English steps
 
@@ -391,20 +394,20 @@ pub fn checksum(text: &str) -> i64 {
   `ts`, `cs`). Building for a language the section doesn't implement is an error whose hint shows the exact
   signatures to write in that language.
 - Native functions take and return any type except function values; they can't be generic, take `Mut[...]`
-  or have defaults. Mdcode code calls them like any other function.
+  or have defaults. Algodown code calls them like any other function.
 - Linked files are paths inside the spec's folder. A symbolic link or junction may point to another place in that
   folder, but building stops if it leads outside. They are copied into the build (Python keeps the folder
   path, other languages get the file next to the generated code). The first file of a language is the one
   the generated code imports or `#include`s; more C and C++ files are compiled along with it.
 - In Java, C# and Go, `import`/`using` lines at the top of a block move to the top of the generated file.
 - A native function can't be called `main` or `run` outside Python (those are the entry points there).
-- mdcode can't check what native code does: keeping the languages' versions in agreement is up to you.
+- Algodown can't check what native code does: keeping the languages' versions in agreement is up to you.
 
 Read the [security model](security-model.md) before you run someone else's native code.
 
 ## Fenced code
 
-mdcode is also a statically typed subset of Python syntax, written in ` ```mdcode ` blocks. Use one notation per
+Algodown is also a statically typed subset of Python syntax, written in ` ```mdcode ` blocks. Use one notation per
 section.
 
 ### Variables
@@ -590,8 +593,8 @@ whitespace), `s.split(sep)`, `sep.join(items)`.
   nothing at the end of the input.
 - A file that can't be read or written stops the program with `error: can't read PATH` or `error: can't write PATH`
   and status 1. An `Error` handler can't catch it, so check with `file_exists` first.
-- `mdcode run SPEC -- ARG ...` passes the words after `--` to the program.
-- On Windows, some languages print `\r\n` and others `\n`. `mdcode test` accepts either.
+- `algodown run SPEC -- ARG ...` passes the words after `--` to the program.
+- On Windows, some languages print `\r\n` and others `\n`. `algodown test` accepts either.
 - In GLSL and HLSL programs, keep these calls in the C host.
 
 Some targets differ at the edges. The [known issues](known-issues.md) list each one.
@@ -600,7 +603,7 @@ Some targets differ at the edges. The [known issues](known-issues.md) list each 
 
 **Objects and values.** Instances of classes are references: assigning one shares it, and a change through
 one name is seen through the other. Records, lists and dicts are values. Because most languages share lists
-by reference and some copy them, mdcode never lets a list or dict be shared implicitly:
+by reference and some copy them, Algodown never lets a list or dict be shared implicitly:
 
 - storing an existing list in another variable, a field or a constructor argument needs `copy(xs)`; returning
   a local list is fine, returning a field needs `copy`;
@@ -704,7 +707,7 @@ these ranges. Outside them it uses the same portable routines as `exact`. Neithe
 
 ### Accuracy checks
 
-The [numerical suite](../mdcode/tests/profiles.sh) checks sample inputs against these limits. A unit in the last
+The [numerical suite](../algodown/tests/profiles.sh) checks sample inputs against these limits. A unit in the last
 place (ULP) is the spacing between adjacent binary64 numbers. A composed program has no fixed guarantee.
 
 | Operation | Acceptance criterion |
@@ -745,7 +748,7 @@ Generate the program with `build -o DIRECTORY` and compile it with `-fopenmp`. A
 
 Name modules in the front matter, as in `use: linalg, matlab`, then call their functions like your own. Only the
 functions a program calls go into the build. A function your spec defines wins over a library function of the same
-name. The modules are [mdcode specs themselves](../mdcode/stdlib/).
+name. The modules are [Algodown specs themselves](../algodown/stdlib/).
 
 **Elementary functions** need no `use:`. In the `exact` profile, `exp`, `log`, `log2`, `log10`, `sin`, `cos`, `tan`,
 `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh` and `**` on floats use one portable implementation on every

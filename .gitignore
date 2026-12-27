@@ -1,6 +1,6 @@
-# mdcode build output. build.sh, build.ps1, package.sh, package.ps1 and the test suites write here.
-/mdcode/build/
-/mdcode/dist/
+# Algodown build output. build.sh, build.ps1, package.sh, package.ps1 and the test suites write here.
+/algodown/build/
+/algodown/dist/
 
 # Programs generated beside a spec
 /build/
@@ -10,8 +10,8 @@
 /reports/
 /conformance.json
 
-# Inputs kept by a local fuzzing run. Those that find a bug go in mdcode/tests/parser/regressions/.
-/mdcode/tests/fuzz/corpus/
+# Inputs kept by a local fuzzing run. Those that find a bug go in algodown/tests/parser/regressions/.
+/algodown/tests/fuzz/corpus/
 
 # C and C++ compilers
 *.o

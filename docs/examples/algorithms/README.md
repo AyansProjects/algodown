@@ -1,7 +1,7 @@
 # Algorithms
 
 The algorithms of a first computer science course, from searching a list to shortest paths, as complete
-mdcode programs. Each file explains its algorithms in prose (with their cost in `O(...)`), defines them, and
+Algodown programs. Each file explains its algorithms in prose (with their cost in `O(...)`), defines them, and
 runs them on small examples in `## Main`. Compare the expected results in the Output sections.
 Chapters 1–9 use numbered English steps. Try changing the list in
 [Sorting](02_sorting.md) or the starting point in [Graph traversal](09_graph_traversal.md)
@@ -10,7 +10,7 @@ and predict the result. Chapters 10–17 show the alternate fenced notation.
 After building the compiler and the C pack, run a chapter from the repository root.
 
 ```sh
-mdcode/build/mdcode test docs/examples/algorithms/02_sorting.md --target c
+algodown/build/algodown test docs/examples/algorithms/02_sorting.md --target c
 ```
 
 The test compares every line with the answer in the document. Use `run` to

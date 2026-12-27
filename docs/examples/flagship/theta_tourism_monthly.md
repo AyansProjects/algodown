@@ -1,6 +1,6 @@
 ---
 project: theta_tourism_monthly
-mdcode: 0.1
+algodown: 0.1
 profile: exact
 ---
 
