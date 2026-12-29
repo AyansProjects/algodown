@@ -1,10 +1,28 @@
 # Install a release
 
-You need neither a C compiler nor this repository. You can also [build from source](../README.md#build-from-source).
+To install an archive, you need neither a C compiler nor this repository. You can also use [Homebrew](#homebrew) or
+[build from source](../README.md#build-from-source).
 If you already have an archive and its `SHA256SUMS`, open a terminal in their folder and skip only the download.
 
 Each archive holds the compiler and every language pack. Unpack it where you like. To remove Algodown, delete the
 folder: nothing else on your system changes.
+
+## Homebrew
+
+On macOS or Linux with [Homebrew](https://brew.sh). It builds Algodown from source, so it also needs a C compiler. On
+macOS, that is Apple's Command Line Tools.
+
+```sh
+brew tap AyansProjects/algodown https://github.com/AyansProjects/algodown
+brew install AyansProjects/algodown/algodown
+```
+
+`algodown --version` then prints the version. This was tested on Apple silicon, and not on Linux or an Intel Mac. To remove it:
+
+```sh
+brew uninstall algodown
+brew untap AyansProjects/algodown
+```
 
 ## Windows
 
