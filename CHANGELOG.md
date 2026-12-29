@@ -1,12 +1,12 @@
 # Changelog
 
-## 0.1.0-alpha.1
+## 0.1.0-alpha.1 (29 December 2026)
 
 The first public release.
 
 - A standalone C11 compiler checks, formats, builds, runs and tests specs written as numbered English steps, tables
   and maths, or as fenced code.
-- The command is `algodown`.
+- The command is `algodown`. `algodown --version` prints the version.
 - A spec's file name can have any ending. `.md` is the usual one.
 - Packs for 26 targets generate programs, and three experimental packs cover assembly and shaders. See the
   [target tiers](README.md#target-tiers).

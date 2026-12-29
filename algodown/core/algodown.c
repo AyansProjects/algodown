@@ -2,6 +2,7 @@
 #include "driver.h"
 #include "host.h"
 #include "import_python.h"
+#include "source_version.h"
 #include "targets.h"
 
 #include <errno.h>
@@ -33,6 +34,7 @@ static int usage(FILE *output) {
           "       algodown import PYTHON_SOURCE [--from python] [--source-message SYMBOL=POSITION]\n"
           "                     [--catalog LOCALE=FILE] [--bundle] -o DIRECTORY\n"
           "       algodown targets [--require-installed]\n"
+          "       algodown --version\n"
           "       algodown --help\n"
           "\n"
           "SPEC is a Markdown file. Its name can have any ending, and .md is the usual one.\n"
@@ -506,6 +508,11 @@ static int main_utf8(int argc, char **argv) {
     if (argc < 2) return usage(stderr);
     const char *command = argv[1];
     if (argc == 2 && strcmp(command, "--help") == 0) return usage(stdout);
+    if (strcmp(command, "--version") == 0) {
+        if (argc != 2) return usage(stderr);
+        puts("algodown " MD_COMPILER_VERSION);
+        return 0;
+    }
     if (strcmp(command, "targets") == 0) {
         if (argc == 2) return list_targets(false);
         if (argc == 3 && strcmp(argv[2], "--require-installed") == 0) return list_targets(true);

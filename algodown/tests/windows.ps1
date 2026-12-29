@@ -40,6 +40,8 @@ try {
     $env:PATH = $noTools
     $env:ALGODOWN_PACK_DIR = ''
     Invoke-Checked $exe @('check', $spec)
+    $version = [regex]::Match([IO.File]::ReadAllText("$root\algodown\sbom.spdx.json"), '"versionInfo": "([^"]+)"').Groups[1].Value
+    if ((Invoke-Checked $exe @('--version')) -cne "algodown $version") { throw '--version and sbom.spdx.json differ' }
     foreach ($ending in '.algo', '.mdc', '.txt', '') {
         $named = Join-Path $work "résumé$ending"
         Copy-Item -LiteralPath $spec -Destination $named

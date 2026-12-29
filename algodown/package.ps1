@@ -66,6 +66,9 @@ try {
         $status = $LASTEXITCODE
         $env:ALGODOWN_PACK_DIR = $previous
         if ($status -ne 0) { throw 'Every generator must be installed in a release archive.' }
+        if ((& (Join-Path $payload 'algodown.exe') --version) -cne "algodown $($Version.Substring(1))") {
+            throw "MD_COMPILER_VERSION in algodown\core\source_version.h is another version than $Version"
+        }
     }
     Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination (Join-Path $payload 'LICENSE')
     # The compiler and the packs hold code ported from other projects; their notices ship in every archive.

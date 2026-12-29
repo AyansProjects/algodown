@@ -120,8 +120,9 @@ The last line must be `0.2 checks passed on c, python, powershell`. Then run the
 
 ## Commands
 
-`algodown --help` lists every command and option. A spec's name
-normally ends in `.md`. Any other ending, or none, works the same.
+`algodown --help` lists every command and option, and `algodown --version`
+prints the version. A spec's name normally ends in `.md`. Any other ending,
+or none, works the same.
 
 Use `build SPEC --library --target ID -o DIRECTORY` to emit an importable
 module for `python`, `typescript`, `go` or `rust`. Use a full-language spec

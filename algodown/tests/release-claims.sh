@@ -150,4 +150,12 @@ status=0
 test "$status" -eq 1 || fail "Missing packs must fail --require-installed"
 cmp "$work/list" "$work/required"
 grep -Fq '0 of 29 required generator packages are present' "$work/error"
-printf 'Alpha wording, exclusions and target tiers passed.\n'
+# The command, the bill of materials and the changelog name the same version.
+version=$(sed -n 's/^ *"versionInfo": "\([^"]*\)".*/\1/p' algodown/sbom.spdx.json | sed -n 1p)
+printf 'algodown %s\n' "$version" > "$work/version"
+"$compiler" --version | tr -d '\r' | diff -u "$work/version" -
+awk -v version="$version" '$1 == "##" && $2 == version { found=1 } END { exit !found }' CHANGELOG.md || fail "CHANGELOG.md has no section for $version"
+status=0
+"$compiler" --version extra > "$work/extra" 2> "$work/error" || status=$?
+test "$status" -eq 2 && test ! -s "$work/extra" || fail "--version must reject an argument"
+printf 'Alpha wording, exclusions, target tiers and version passed.\n'

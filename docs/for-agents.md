@@ -29,6 +29,7 @@ algodown build SPEC [--target TARGET] [-o DIRECTORY] [--profile exact|fast] [--l
 algodown run SPEC [--target TARGET] [-o DIRECTORY] [--profile exact|fast] [-- ARGUMENT ...]
 algodown import PYTHON_SOURCE [--from python] [--source-message SYMBOL=POSITION] [--catalog LOCALE=FILE] [--bundle] -o DIRECTORY
 algodown targets [--require-installed]
+algodown --version
 algodown --help
 ```
 

@@ -166,8 +166,8 @@ The [generated code](docs/examples/flagship/generated/) is committed so that you
 
 - **This is an alpha.** Releases may break language, CLI and generated-code compatibility. Nothing is promised before
   1.0. To protect a project, keep the release you used and commit the generated code.
-- **Public CI covers only part of the list.** [It passed](https://github.com/AyansProjects/algodown/actions/runs/52179866309)
-  on 27 December 2026 with Tier 1 on Linux and macOS. It skips a Tier 2 target when the machine lacks its tools. The
+- **Public CI covers only part of the list.** [It passed](https://github.com/AyansProjects/algodown/actions/runs/52563624810)
+  on 29 December 2026 with Tier 1 on Linux and macOS. It skips a Tier 2 target when the machine lacks its tools. The
   fixtures also passed locally on macOS arm64, Windows 11 x64 and Linux x86_64 under WSL, each with the targets whose
   tools were installed. The [known issues](docs/known-issues.md#platforms) list the exceptions.
 - **You need the target's own tools** to run a program, such as Python 3.9 or later for Python.

@@ -3,6 +3,9 @@
 #define ALGODOWN_SOURCE_VERSION_H
 #include <stdbool.h>
 #include <string.h>
+/* The release that `algodown --version` prints. algodown/sbom.spdx.json names the same one. */
+#define MD_COMPILER_VERSION "0.1.0-alpha.1"
+/* The versions of the language that a document can name. */
 #define MD_SOURCE_VERSION "0.1"
 #define MD_SOURCE_HIERARCHICAL "0.2"
 #define MD_VERSION_ERROR "unsupported algodown version (expected 0.1 or 0.2)"

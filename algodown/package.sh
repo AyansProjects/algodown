@@ -48,6 +48,10 @@ mkdir -p "$assets" "$payload/packs"
 targets=$(sh "$root/algodown/build.sh" targets)
 sh "$root/algodown/build.sh" compiler "$payload"
 sh "$root/algodown/build.sh" generators "$payload/packs" $targets
+if [ "$development" = no ] && [ "$("$payload/algodown" --version)" != "algodown ${version#v}" ]; then
+    printf 'MD_COMPILER_VERSION in algodown/core/source_version.h is another version than %s\n' "$version" >&2
+    exit 1
+fi
 if [ "$development" = no ]; then
     ALGODOWN_PACK_DIR="$payload/packs" "$payload/algodown" targets --require-installed
 fi
