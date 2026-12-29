@@ -33,7 +33,7 @@ static const char *const CPP_KEYWORDS[] = {
     "protected", "public", "register", "reinterpret_cast", "requires", "short", "signed", "sizeof", "static",
     "static_assert", "static_cast", "struct", "switch", "template", "this", "thread_local", "throw", "typedef",
     "typeid", "typename", "union", "unsigned", "using", "virtual", "void", "volatile", "wchar_t", "xor", "xor_eq",
-    "main", "std", "mdc", "out", "final", "override",
+    "main", "std", "mdc", "true", "false", "out", "final", "override",
     /* macros of the C headers the program includes: a variable or constant can't have these names */
     "NULL", "EOF", "INFINITY", "NAN", "HUGE_VAL", "INT64_MIN", "INT64_MAX", "UINT64_MAX", "SIZE_MAX", "INT_MIN",
     "INT_MAX", "CHAR_BIT", "RAND_MAX", "BUFSIZ", "EXIT_SUCCESS", "EXIT_FAILURE", "M_PI", "M_E", "assert", "errno",
@@ -59,7 +59,7 @@ static const char *class_op(const char *name) {
 }
 
 /* C++ keywords (and names the generated code uses) get a trailing underscore: `double` -> `double_`. */
-static const char *ident(Dyn *d, const char *n) { return in_list(CPP_KEYWORDS, n) ? DF(d, "%s_", n) : n; }
+static const char *ident(Dyn *d, const char *n) { return in_list(CPP_KEYWORDS, n) || dyn_c_library_name(d, n) ? DF(d, "%s_", n) : n; }
 
 static const char *cstr(Dyn *d, const char *s) { return kit_replace(d->A, dyn_json_str(d->A, s), "\\u007f", "\\x7f"); }
 
@@ -207,6 +207,24 @@ static bool place(const IrNode *x) {
 static bool by_ref(const IrNode *x) {
     const IrType *ty = x->ty;
     return (ty->kind == TY_LIST || ty->kind == TY_DICT || ty->kind == TY_SET) && place(x);
+}
+
+/* Whether the value belongs to a variable, and so outlives the statement that names it. */
+static bool lasting(const IrNode *x) {
+    switch (x->k) {
+    case IR_NAME: return true;
+    case IR_FIELDGET: case IR_INDEX: return lasting(x->obj);
+    case IR_UNWRAP: case IR_UPCAST: return lasting(x->operand);
+    case IR_IFEXP: return lasting(x->then_x) && lasting(x->else_x);
+    default: return false;
+    }
+}
+
+/* Before C++23, `for (x : make().keys())` destroys make()'s result before the first step. `part`: the loop asks the value
+ * for a part of itself. A new value that the loop uses whole does live as long as the loop. */
+static bool dangles(const IrNode *x, bool part) {
+    bool inside = x->k == IR_FIELDGET || x->k == IR_INDEX || x->k == IR_UNWRAP || x->k == IR_UPCAST || x->k == IR_IFEXP;
+    return !lasting(x) && (part || inside);
 }
 
 /* `auto mdc_tN = code;` (`auto&&` for by_ref), and the name. */
@@ -606,7 +624,10 @@ static DEx e_(Dyn *d, const IrNode *x) {
     case IR_DICTLIT: {
         IrStrs items = {0};
         for (size_t i = 0; i < x->keys.count && i < x->values.count; ++i) {
-            const char *k = e(d, x->keys.items[i], 0);
+            const IrNode *key = x->keys.items[i];
+            const char *k = e(d, key, 0);
+            /* a pair takes references: copy a key that the value's calls can change */
+            if (kit_fx_clash(fx(d, key), fx(d, x->values.items[i])) && place(key)) k = DF(d, "%s(%s)", t(d, key->ty), k);
             md_vec_push(&items, DF(d, "{%s, %s}", k, value(d, x->values.items[i])));
         }
         DEx r = dx(DF(d, "%s{%s}", t(d, x->ty), join(d, &items, ", ")), A_);
@@ -625,9 +646,14 @@ static DEx e_(Dyn *d, const IrNode *x) {
     }
     case IR_LISTCOMP: {
         const char *it = ir_teq(x->iter->ty, T_STR) ? DF(d, "mdc::chars(%s)", e(d, x->iter, 0)) : e(d, x->iter, 0);
+        const char *kept = "";
+        if (!ir_teq(x->iter->ty, T_STR) && dangles(x->iter, false)) {
+            kept = DF(d, "const auto mdc_kept = %s; ", it);
+            it = "mdc_kept";
+        }
         const char *cond = x->cond ? DF(d, "if (%s) ", e(d, x->cond, 0)) : "";
-        return dx(DF(d, "[&] { %s out; for (const auto& %s : %s) %sout.push_back(%s); return out; }()", t(d, x->ty),
-                     ident(d, x->var), it, cond, e(d, x->elem, 0)),
+        return dx(DF(d, "[&] { %s out; for (%sconst auto& %s : %s) %sout.push_back(%s); return out; }()", t(d, x->ty),
+                     kept, ident(d, x->var), it, cond, e(d, x->elem, 0)),
                   A_);
     }
     case IR_LAMBDA: {
@@ -807,7 +833,11 @@ static void stmt(Dyn *d, const IrNode *s) {
         break;
     }
     case IR_FOREACH: {
-        const char *it = e(d, s->iter, A_);
+        const char *it = e(d, s->iter, A_), *kept = "";
+        if (!IS(s->kind, "str") && !IS(s->kind, "items") && dangles(s->iter, !IS(s->kind, "list"))) {
+            kept = DF(d, "const auto mdc_kept = %s; ", it);
+            it = "mdc_kept";
+        }
         const char *src = IS(s->kind, "list") ? it
                           : IS(s->kind, "str") ? DF(d, "mdc::chars(%s)", e(d, s->iter, 0))
                           : IS(s->kind, "keys") ? DF(d, "%s.keys()", it)
@@ -821,7 +851,7 @@ static void stmt(Dyn *d, const IrNode *s) {
         } else {
             target = ident(d, s->vars.items[0]);
         }
-        DW(d, DF(d, "for (const auto& %s : %s) {", target, src));
+        DW(d, DF(d, "for (%sconst auto& %s : %s) {", kept, target, src));
         indented(d, &s->body);
         DW(d, "}");
         break;

@@ -35,7 +35,56 @@ static const char *const C_WORDS[] = {
     "sinh", "cosh", "tanh", "fabs", "fmod", "trunc", "isnan", "isinf", "nearbyint", "signbit", "copysign", "strtod",
     "strtoll", "strcmp", "strchr", "atoi", "snprintf", "fputs", "fputc", "fflush", "stdout", "stderr", "stdin",
     "errno", "assert", "INFINITY", "NAN", "INT64_MIN", "INT64_MAX", "MIN", "MAX", "pascal", "asm", "typeof",
-    "fortran", "far", "near", NULL};
+    "fortran", "far", "near", "static_assert", NULL};
+/* Functions of the system that Foundation declares, besides the C library's. */
+static const char *const FOUNDATION[] = {
+    "clock_get_res", "clock_set_attributes", "clock_set_res", "clock_set_time", "clock_sleep", "clock_sleep_trap",
+    "host_check_multiuser_mode", "host_default_memory_manager", "host_get_atm_diagnostic_flag",
+    "host_get_boot_info", "host_get_clock_control", "host_get_clock_service", "host_get_exception_ports",
+    "host_get_io_main", "host_get_multiuser_config_flags", "host_get_special_port", "host_info",
+    "host_kernel_version", "host_lockgroup_info", "host_page_size", "host_priv_statistics", "host_processor_info",
+    "host_processor_set_priv", "host_processor_sets", "host_processors", "host_reboot", "host_request_notification",
+    "host_security_create_task_token", "host_security_set_task_token", "host_set_atm_diagnostic_flag",
+    "host_set_exception_ports", "host_set_multiuser_config_flags", "host_set_special_port", "host_statistics",
+    "host_statistics64", "host_swap_exception_ports", "host_virtual_physical_table_info", "launch_activate_socket",
+    "launch_data_alloc", "launch_data_array_get_count", "launch_data_array_get_index",
+    "launch_data_array_set_index", "launch_data_copy", "launch_data_dict_get_count", "launch_data_dict_insert",
+    "launch_data_dict_iterate", "launch_data_dict_lookup", "launch_data_dict_remove", "launch_data_free",
+    "launch_data_get_bool", "launch_data_get_errno", "launch_data_get_fd", "launch_data_get_integer",
+    "launch_data_get_opaque", "launch_data_get_opaque_size", "launch_data_get_real", "launch_data_get_string",
+    "launch_data_get_type", "launch_data_new_bool", "launch_data_new_fd", "launch_data_new_integer",
+    "launch_data_new_opaque", "launch_data_new_real", "launch_data_new_string", "launch_data_set_bool",
+    "launch_data_set_fd", "launch_data_set_integer", "launch_data_set_opaque", "launch_data_set_real",
+    "launch_data_set_string", "launch_get_fd", "launch_msg", "lock_set_create", "lock_set_destroy",
+    "processor_assign", "processor_control", "processor_exit", "processor_get_assignment", "processor_info",
+    "processor_set_create", "processor_set_default", "processor_set_destroy", "processor_set_info",
+    "processor_set_max_priority", "processor_set_policy_control", "processor_set_policy_disable",
+    "processor_set_policy_enable", "processor_set_stack_usage", "processor_set_statistics", "processor_set_tasks",
+    "processor_set_tasks_with_flavor", "processor_set_threads", "processor_start", "semaphore_create",
+    "semaphore_destroy", "semaphore_signal", "semaphore_signal_all", "semaphore_signal_thread",
+    "semaphore_timedwait", "semaphore_timedwait_signal", "semaphore_wait", "semaphore_wait_signal", "slot_name",
+    "task_assign", "task_assign_default", "task_create", "task_create_identity_token", "task_get_assignment",
+    "task_get_emulation_vector", "task_get_exc_guard_behavior", "task_get_exception_ports", "task_get_special_port",
+    "task_get_state", "task_identity_token_get_task_port", "task_info", "task_inspect", "task_policy",
+    "task_policy_get", "task_policy_set", "task_purgable_info", "task_register_hardened_exception_handler",
+    "task_resume", "task_resume2", "task_sample", "task_self_trap", "task_set_emulation",
+    "task_set_emulation_vector", "task_set_exc_guard_behavior", "task_set_exception_ports", "task_set_info",
+    "task_set_phys_footprint_limit", "task_set_policy", "task_set_port_space", "task_set_ras_pc",
+    "task_set_special_port", "task_set_state", "task_suspend", "task_suspend2", "task_swap_exception_ports",
+    "task_terminate", "task_test_async_upcall_propagation", "task_test_sync_upcall", "task_threads", "task_wire",
+    "task_zone_info", "thread_abort", "thread_abort_safely", "thread_adopt_exception_handler", "thread_assign",
+    "thread_assign_default", "thread_convert_thread_state", "thread_create", "thread_create_running",
+    "thread_depress_abort", "thread_get_assignment", "thread_get_exception_ports", "thread_get_special_port",
+    "thread_get_state", "thread_info", "thread_policy", "thread_policy_get", "thread_policy_set", "thread_resume",
+    "thread_resume2", "thread_sample", "thread_set_exception_ports", "thread_set_policy", "thread_set_special_port",
+    "thread_set_state", "thread_suspend", "thread_suspend2", "thread_swap_exception_ports", "thread_switch",
+    "thread_terminate", "thread_wire", "uuid_clear", "uuid_compare", "uuid_copy", "uuid_generate",
+    "uuid_generate_random", "uuid_generate_time", "uuid_is_null", "uuid_parse", "uuid_unparse",
+    "uuid_unparse_lower", "uuid_unparse_upper", "vm_allocate", "vm_allocate_cpm", "vm_behavior_set", "vm_copy",
+    "vm_deallocate", "vm_inherit", "vm_map", "vm_map_64", "vm_map_exec_lockdown", "vm_map_page_query",
+    "vm_mapped_pages_info", "vm_msync", "vm_protect", "vm_purgable_control", "vm_read", "vm_read_list",
+    "vm_read_overwrite", "vm_reallocate", "vm_region", "vm_region_64", "vm_region_recurse", "vm_region_recurse_64",
+    "vm_remap", "vm_remap_new", "vm_wire", "vm_write", NULL};
 
 /* names NSObject already gives a meaning (as a method or property) */
 static const char *const NSOBJECT[] = {
@@ -213,7 +262,8 @@ static bool assigns(const IrList *body, const char *name) {
 /* ------------------------------------------------------------------------------------------------ names and types */
 
 static const char *ident(Dyn *d, const char *name) {
-    return in_list(C_WORDS, name) || starts(name, "mdc_") || starts(name, "Mdc") || starts(name, "NS") ? DF(d, "%s_", name) : name;
+    return in_list(C_WORDS, name) || starts(name, "mdc_") || starts(name, "Mdc") || starts(name, "NS") || dyn_c_library_name(d, name) ||
+           dyn_hides_function(d, name, FOUNDATION) ? DF(d, "%s_", name) : name;
 }
 
 /* A class, protocol or enum name. */

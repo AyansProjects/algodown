@@ -23,7 +23,7 @@ static const char *const RESERVED[] = {
     "union", "intersect", "setdiff", "issubset", "isdisjoint", "abs", "floor", "ceil", "throw", "rethrow", "vcat",
     "invoke", "typeof", "hash", "nothing", "missing", "Inf", "NaN", "pi", "im", "Int", "Float64", "String", "Bool",
     "Set", "Vector", "Function", "Any", "Nothing", "Symbol", "Tuple", "Mdc", "MdcError", "OrderedDict", "main",
-    "self", NULL};
+    "self", "eval", "include", NULL};
 
 static void glue(MdArena *A, const IrStrs *funcs, const IrStrs *dests, IrStrs *out) {
     (void)funcs;

@@ -13,6 +13,9 @@
 #include "check_internal.h"
 #include "english.h"
 
+#include <errno.h>
+#include <limits.h>
+#include <math.h>
 #include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -897,6 +900,7 @@ static void declare(Checker *C, MdCoreSection *sec) {
         md_map_set(&C->sections, fmt(C, "%s@%zu", sec->kind, sec->line), sec);
         return;
     }
+    if (is_kind(sec, "test")) return;
     Header h;
     if (!header_match(C, sec->header, &h))
         cerr(C, (int)sec->line, "write e.g. `## Class: Circle extends Shape implements Drawable` or `## Record: Point[T]`",
@@ -1127,12 +1131,31 @@ static bool float_text(const char *s, double *out) {
     return *end == 0 && end != s;
 }
 
+/* A bound is kept as a double. For a whole number it must be the number that the document says, or the rule moves. False for
+ * the largest whole number as an upper bound, which rules nothing out. `text` is what float_text() read. */
+static bool whole_bound(Checker *C, const IrField *f, const char *text, bool upper, const char *rule, int line) {
+    errno = 0;
+    long long n = strtoll(text, NULL, 10);
+    double x = strtod(text, NULL);
+    const char *dot = strchr(text, '.');
+    bool past = errno == ERANGE, fraction = dot && dot[1 + strspn(dot + 1, "0")];
+    if (upper && !past && !fraction && n == LLONG_MAX) return false;
+    if (past || x >= 9223372036854775808.0 || x < -9223372036854775808.0)
+        cerr(C, line, "leave out that side of the range", NULL, "the rule `%s` for `%s` passes the end of the whole numbers", rule, f->name);
+    if (fraction && x == floor(x))
+        cerr(C, line, "use a whole number", NULL, "the bound %s of `%s` would be rounded to a whole number", text, f->name);
+    if (!fraction && (long long)x != n)
+        cerr(C, line, fmt(C, "use %lld or a %s bound", x > 0 ? 9007199254740992LL : -9007199254740992LL, x > 0 ? "smaller" : "larger"), NULL,
+             "the bound %lld of `%s` is too large to be exact", n, f->name);
+    return true;
+}
+
 static void field_rule(Checker *C, IrField *f, const char *rule, int line) {
     IrStrs parts = {0};
     rule_parts(C, rule, &parts);
     for (size_t i = 0; i < parts.count; ++i) {
         const char *part = parts.items[i];
-        const char *dots = strstr(part, "..");
+        const char *dots = strstr(part, ".."), *low = NULL, *high = NULL;
         double a, b;
         bool done = false;
         if (md_iequal(part, "required")) {
@@ -1146,6 +1169,8 @@ static void field_rule(Checker *C, IrField *f, const char *rule, int line) {
                 f->has_lo = f->has_hi = true;
                 f->lo = a;
                 f->hi = b;
+                low = l;
+                high = r;
                 done = true;
             }
         }
@@ -1157,10 +1182,12 @@ static void field_rule(Checker *C, IrField *f, const char *rule, int line) {
                     f->has_lo = true;
                     f->lo = a;
                     f->lo_strict = strcmp(op, ">") == 0;
+                    low = num;
                 } else {
                     f->has_hi = true;
                     f->hi = a;
                     f->hi_strict = strcmp(op, "<") == 0;
+                    high = num;
                 }
                 done = true;
             }
@@ -1189,9 +1216,28 @@ static void field_rule(Checker *C, IrField *f, const char *rule, int line) {
                  f->name);
         if ((f->has_lo || f->has_hi) && !ir_is_numeric(f->type))
             cerr(C, line, NULL, NULL, "a range rule needs a number field; `%s` is %s", f->name, f->type->text);
+        if (ir_teq(f->type->kind == TY_OPT ? f->type->elem : f->type, T_INT)) {
+            if (low) whole_bound(C, f, low, false, part, line);
+            if (high) f->has_hi = whole_bound(C, f, high, !f->hi_strict, part, line);
+        }
         if (f->one_of.count && !ir_teq(f->type, T_STR))
             cerr(C, line, NULL, NULL, "`one of` needs a str field; `%s` is %s", f->name, f->type->text);
     }
+}
+
+/* A rule read outside a type's field table: the columns of a dataset have the same rules. */
+IrField *md_field_rule(MdArena *arena, MdErrors *errors, const char *name, const IrType *type, const char *rule, size_t line) {
+    Checker *C = md_alloc(arena, sizeof *C);
+    memset(C, 0, sizeof *C);
+    C->A = arena;
+    C->errors = errors;
+    C->code_col = -1;
+    IrField *f = md_alloc(arena, sizeof *f);
+    memset(f, 0, sizeof *f);
+    f->name = name;
+    f->type = type;
+    field_rule(C, f, rule, (int)line);
+    return f;
 }
 
 static void fields_table(Checker *C, IrClass *c, int line, const MdTable *table) {
@@ -1329,7 +1375,9 @@ static IrFunc *func_decl(Checker *C, const PyNode *node, int first, IrClass *c, 
                    (!rest->count && *doc);
     const char *fname = node->u.FunctionDef.name;
     if (abstract && !is_stub) cerr(C, ln, NULL, NULL, "@abstract method `%s` must not have a body (write `...`)", fname);
-    if (!c && is_stub && !native) cerr(C, ln, NULL, NULL, "function `%s` has no body", fname);
+    if (!c && is_stub && !native) 
+        cerr(C, ln, C->prog->hierarchical ? fmt(C, "add numbered steps, `Defined by ...` or an equation `$$%s(...) = ...$$`", fname) : NULL,
+             NULL, "function `%s` has no body", fname);
     if (native && !is_stub)
         cerr(C, ln,
              fmt(C, "write `def %s(...) -> ...: ...` in the algodown block, and the body in a ```python (```rust, ...) "
@@ -1542,6 +1590,15 @@ static void constants(Checker *C, MdCoreSection *sec) {
         for (const char *p = name; *p && upper; ++p)
             upper = (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') || *p == '_';
         if (!upper) cerr_token(C, ln, NULL, name, "constants are UPPER_CASE: `%s`", name);
+        if (C->prog->hierarchical) {   /* in 0.1 documents the last constant counts */
+            const IrConst *same = md_map_get(&C->m->consts, name);
+            const IrClass *cls = ir_class(C->m, name);
+            const IrEnum *en = md_map_get(&C->m->enums, name);
+            if (same) cerr_token(C, ln, NULL, name, "constant `%s` is defined twice (first on line %d)", name, same->line);
+            if (cls || en)
+                cerr_token(C, ln, "give one of them another name", name, "`%s` is already the name of %s on line %d", name,
+                           cls ? "a class" : "an enum", cls ? cls->line : en->line);
+        }
         IrStrs none = {0};
         const IrType *t = type_of(C, node->u.AnnAssign.annotation, ln, &none);
         C->code_col = -1;
@@ -1747,6 +1804,17 @@ static void class_rules(Checker *C) {
         md_map_free(&names);
         md_vec_free(&all);
     }
+}
+
+/* A function can't share its name with a constant, class or enum (0.1 documents: most targets fail to build). */
+static void one_meaning(Checker *C, IrFunc *f) {
+    if (f->owner) return;
+    const IrConst *c = md_map_get(&C->m->consts, f->name);
+    const IrClass *cls = ir_class(C->m, f->name);
+    const IrEnum *en = md_map_get(&C->m->enums, f->name);
+    if (!c && !cls && !en) return;
+    cerr_token(C, f->line, "give one of them another name", f->name, "`%s` is already the name of %s on line %d", f->name,
+               c ? "a constant" : cls ? "a class" : "an enum", c ? c->line : cls ? cls->line : en->line);
 }
 
 static void param_defaults(Checker *C, IrFunc *f) {
@@ -1995,6 +2063,22 @@ static void rename_entry_clashes(Checker *C) {
 
 typedef void (*SectionStep)(Checker *, MdCoreSection *);
 
+/* A test body's function. Its name is the section's header, given by the test runner. */
+static void case_sig(Checker *C, MdCoreSection *sec) {
+    if (md_map_has(&C->m->funcs, sec->header))
+        cerr_token(C, (int)sec->line, "rename it", sec->header, "`%s` is a name of the test program", sec->header);
+    IrFunc *f = md_alloc(C->A, sizeof *f);
+    memset(f, 0, sizeof *f);
+    f->name = sec->header;
+    f->ret = T_NONE;
+    f->line = (int)sec->line;
+    f->doc = "";
+    md_map_set(&C->m->funcs, f->name, f);
+    md_map_set(&C->cases, f->name, sec);
+}
+
+static void case_body(Checker *C, MdCoreSection *sec) { check_case(C, md_map_get(&C->m->funcs, sec->header), sec); }
+
 static void guarded_section(Checker *C, SectionStep step, MdCoreSection *sec) {
     MdTry frame;
     MD_TRY(C->errors, frame) {
@@ -2073,6 +2157,8 @@ static void run(Checker *C) {
         else if (is_kind(sec, "native")) guarded_section(C, native_sigs, sec);
     }
     for (size_t i = 0; i < prog->core.count; ++i)
+        if (is_kind(prog->core.items[i], "test")) guarded_section(C, case_sig, prog->core.items[i]);
+    for (size_t i = 0; i < prog->core.count; ++i)
         if (is_kind(prog->core.items[i], "constants")) guarded_section(C, constants, prog->core.items[i]);
     guarded_section(C, class_rules_step, NULL);
     md_map_each(&C->m->classes, e) {
@@ -2092,6 +2178,8 @@ static void run(Checker *C) {
     md_map_each(&C->m->funcs, e) md_vec_push(&all, e->value);
     md_map_each(&C->m->classes, e) md_map_each(&((IrClass *)e->value)->methods, me) md_vec_push(&all, me->value);
     for (size_t i = 0; i < all.count; ++i) guarded_func(C, param_defaults, all.items[i]);
+    if (C->prog->hierarchical)
+        for (size_t i = 0; i < all.count; ++i) guarded_func(C, one_meaning, all.items[i]);
     md_vec_free(&all);
     classes.count = 0;
     md_map_each(&C->m->classes, e) md_vec_push(&classes, e->value);
@@ -2107,7 +2195,8 @@ static void run(Checker *C) {
     md_vec_free(&classes);
     md_map_each(&C->m->funcs, e) {
         IrFunc *f = e->value;
-        if (!f->native) guarded_body(C, f, NULL);
+        if (md_map_has(&C->cases, e->key)) guarded_section(C, case_body, md_map_get(&C->cases, e->key));
+        else if (!f->native) guarded_body(C, f, NULL);
     }
     for (size_t i = 0; i < prog->core.count; ++i)
         if (is_kind(prog->core.items[i], "main")) guarded_section(C, check_main, prog->core.items[i]);
@@ -2168,6 +2257,8 @@ static void drop_unused_library(IrModule *m) {
     md_vec_free(&todo);
 }
 
+#include "units.h"
+
 IrModule *md_check_module(MdArena *arena, MdSpec *prog, MdErrors *errors) {
     if (!prog->core.count) return NULL;
     ir_types_init();
@@ -2193,7 +2284,8 @@ IrModule *md_check_module(MdArena *arena, MdSpec *prog, MdErrors *errors) {
     for (size_t i = 0; i < prog->core.count; ++i) {
         MdCoreSection *sec = prog->core.items[i];
         if (sec->english) {
-            md_vec_push(&C->english, sec->english_first);
+            /* A 0.2 function's code starts at its own heading. 0.1 output stays as it was. */
+            md_vec_push(&C->english, sec->english_first - (prog->hierarchical && sec->english_first > 1));
             md_vec_push(&C->english, sec->english_past);
         }
     }
@@ -2207,6 +2299,7 @@ IrModule *md_check_module(MdArena *arena, MdSpec *prog, MdErrors *errors) {
     }
     if (prog->tensor_line && !errors->items.count) md_lower_tensors(C);
     drop_unused_library(m);
+    if (prog->hierarchical && !errors->items.count) check_units(arena,prog,m,errors);
     return m;
 }
 

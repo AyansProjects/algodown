@@ -707,6 +707,7 @@ enum { P_LAMBDA, P_COND, P_OR, P_AND, P_NOT, P_CMP, P_BOR, P_BAND, P_ADD, P_MUL,
 typedef struct {
     MdArena *A;
     MdErrors *errors;
+    bool modern, test;          /* a section of a source 0.2 document; one of its test bodies */
 } En;
 
 MD_NORETURN static void raise_at(En *en, int line, const char *message, const char *hint) {
@@ -738,7 +739,11 @@ static void parser_init(Parser *p, En *en, const char *text, int line) {
         }
         TokKind kind;
         size_t n = token_at(text + i, &kind);
-        if (!n) raise_at(en, line, md_format(en->A, "don't understand `%s`", prefix(en->A, text + i, 12)), NULL);
+        /* `±` and `%` mean something in the numerical comparisons of 0.2 only */
+        if (!n && en->modern) n = text[i] == '%' ? 1 : starts(text + i, "±") ? strlen("±") : 0;
+        if (!n)
+            raise_at(en, line, md_format(en->A, "don't understand `%s`", prefix(en->A, text + i, 12)),
+                     en->modern && text[i] == '*' ? "write × to multiply and ^ for a power; *x* in italics is a variable" : NULL);
         md_vec_push(&p->toks, ((Tok){kind, md_strndup(en->A, text + i, n), i}));
         i += n;
     }
@@ -1050,6 +1055,10 @@ static PyNode *the_phrase(Parser *p) {
         p->i += 5;
         return call_name(p->A, "read_text", operand(p));
     }
+    if (p->en->modern && AT_WORDS(p, "the", "csv", "data", "from")) {
+        p->i += 4;
+        return call_name(p->A, "read_csv", operand(p));
+    }
     if (AT_WORDS(p, "the", "file")) {
         p->i += 2;
         PyNode *path = operand(p);
@@ -1342,7 +1351,7 @@ static PyNode *prefix_(Parser *p) {
     case TK_MATH: {
         p->i++;
         const char *error = NULL;
-        PyNode *e = md_parse_math(p->A, md_strndup(p->A, t->text + 1, strlen(t->text) - 2), &error);
+        PyNode *e = md_parse_math(p->A, md_strndup(p->A, t->text + 1, strlen(t->text) - 2), p->en->modern, &error);
         if (!e) pfail(p, md_format(p->A, "in the maths `%s`: %s", t->text, error), NULL);
         return postfix(p, e);
     }
@@ -1429,6 +1438,25 @@ static bool comparison_op(Parser *p, PyOp *op, size_t *n) {
     return false;
 }
 
+/* The tolerance of a numerical comparison. One written with a minus can never hold. */
+static PyNode *tolerance(Parser *p) {
+    PyNode *e = expression(p, P_CMP + 1);
+    if (e->kind == PY_UnaryOp && e->u.UnaryOp.op == PY_USub && e->u.UnaryOp.operand->kind == PY_Constant)
+        pfail(p, "a tolerance can't be negative", "write how far apart the values may be, such as `± 0.01`");
+    return e;
+}
+
+/* `A is within T of E` and `A is within P% of E` (source 0.2). */
+static PyNode *within(Parser *p, PyNode *actual) {
+    p->i += 2;
+    PyNode *t = tolerance(p);
+    bool percent = at(p, "%");
+    if (percent) p->i++;
+    TAKE_WORDS(p, "of");
+    PyNode *args[] = {actual, expression(p, P_CMP + 1), t};
+    return md_py_call(p->A, md_py_name(p->A, percent ? "checked_percent" : "checked_close"), args, 3);
+}
+
 static PyNode *infix(Parser *p, PyNode *left, int prec) {
     for (;;) {
         const Tok *t = tok(p);
@@ -1477,6 +1505,11 @@ static PyNode *infix(Parser *p, PyNode *left, int prec) {
         }
         PyOp op;
         size_t n;
+        if (p->en->modern && AT_WORDS(p, "is", "within")) {
+            if (P_CMP < prec) return left;
+            left = within(p, left);
+            continue;
+        }
         if (comparison_op(p, &op, &n)) {
             if (P_CMP < prec) return left;
             MD_VEC(PyOp) ops = {0};
@@ -1487,7 +1520,16 @@ static PyNode *infix(Parser *p, PyNode *left, int prec) {
                 md_vec_push(&comparators, op == PY_Is || op == PY_IsNot ? const_kind(p->A, PY_C_NONE)
                                                                         : expression(p, P_CMP + 1));
             } while (comparison_op(p, &op, &n));
-            left = md_py_compare(p->A, left, ops.items, comparators.items, ops.count);
+            if (p->en->modern && at(p, "±")) {
+                /* `A = E ± T`: A lies from E - T to E + T */
+                if (ops.count != 1 || ops.items[0] != PY_Eq)
+                    pfail(p, "`±` follows one `=` comparison", "write `Check that *a* = 9.81 ± 0.01.`");
+                p->i++;
+                PyNode *args[] = {left, comparators.items[0], tolerance(p)};
+                left = md_py_call(p->A, md_py_name(p->A, "checked_close"), args, 3);
+            } else {
+                left = md_py_compare(p->A, left, ops.items, comparators.items, ops.count);
+            }
             md_vec_free(&ops);
             md_vec_free(&comparators);
             continue;
@@ -1860,6 +1902,27 @@ static void next_label(Lines *s, const char *body, const char *label, size_t lin
 }
 
 /* One sentence without its final period -> one line of code. */
+/* The condition of a `Check that` step. A test may also state the error a call stops with:
+ * `Check that f(0) raises "message".` */
+static const char *checked(En *en, const char *text, int line) {
+    if (!en->modern) return expr_code(en, text, line);
+    MdArena *A = en->A;
+    Parser p;
+    parser_init(&p, en, text, line);
+    PyNode *e = expression(&p, 0);
+    if (AT_WORDS(&p, "raises")) {
+        if (!en->test) pfail(&p, "`raises` is for tests", "use `Try:` and `If that fails with error *e*:` in a program");
+        if (e->kind != PY_Call) pfail(&p, "only a call can raise an error", "write `Check that f(0) raises \"message\".`");
+        p.i++;
+        PyNode *args[] = {e, expression(&p, 0)};
+        e = md_py_call(A, md_py_name(A, "raises"), args, 2);
+    }
+    if (!done(&p)) pfail(&p, md_format(A, "didn't expect `%s`", prefix(A, rest(&p), 30)), NULL);
+    const char *code = unparse(A, e);
+    md_vec_free(&p.toks);
+    return code;
+}
+
 static const char *simple(Lines *s, const char *body, size_t line) {
     En *en = s->en;
     MdArena *A = en->A;
@@ -1869,6 +1932,7 @@ static const char *simple(Lines *s, const char *body, size_t line) {
     /* Each part is read in a statement of its own, in the order of the sentence, so the first mistake is the one
      * reported. As arguments of one call, their order would depend on the C compiler. */
     const char *to, *value;
+    if (en->modern && istarts(low, "raise \"")) return md_format(A, "raise Error(%s)", expr_code(en, body + 6, ln));
     if (istarts(body, "let ")) {
         if (let_typed(A, body, &a, &b, &c)) {
             to = target_code(s, body, a, line, false);
@@ -2005,12 +2069,12 @@ static const char *simple(Lines *s, const char *body, size_t line) {
             size_t k = i + 1;
             for (size_t w; (w = uspace(r + k));) k += w;
             if (istarts(r + k, "otherwise stop with ") && r[k + 20]) {
-                const char *test = expr_code(en, md_strndup(A, r, i), ln);
+                const char *test = checked(en, md_strndup(A, r, i), ln);
                 value = expr_code(en, r + k + 20, ln);
                 return md_format(A, "assert %s, %s", test, value);
             }
         }
-        return md_format(A, "assert %s", expr_code(en, r, ln));
+        return md_format(A, "assert %s", checked(en, r, ln));
     }
     if (istarts(low, "stop with the error ")) return md_format(A, "raise Error(%s)", expr_code(en, body + 20, ln));
     if (istarts(low, "stop with ")) return md_format(A, "raise %s", expr_code(en, body + 10, ln));
@@ -2421,7 +2485,7 @@ static Unit *new_unit(MdArena *A, const char *name, size_t line) {
     return u;
 }
 
-static const char *unit_name(MdArena *A, const char *heading) {
+const char *md_unit_name(MdArena *A, const char *heading) {
     const char *h = md_strip_chars(A, ustrip(A, heading), "*` ");
     return h[0] == '_' ? h : ident(A, h);
 }
@@ -2492,7 +2556,7 @@ static bool read_units(En *en, MdArena *A, const char *const *lines, size_t coun
     }
     if (!english) return false;
     Unit *cur = NULL;
-    bool function = strcmp(kind, "function") == 0, main_ = strcmp(kind, "main") == 0;
+    bool function = strcmp(kind, "function") == 0, main_ = strcmp(kind, "main") == 0 || strcmp(kind, "test") == 0;
     if (function || main_) {
         cur = new_unit(A, function ? header_name : NULL, first_line - 1);
         md_vec_push(units, cur);
@@ -2515,7 +2579,7 @@ static bool read_units(En *en, MdArena *A, const char *const *lines, size_t coun
         size_t level;
         const char *htext;
         if (heading_line(A, raw, &level, &htext) && level >= 3 && !main_) {
-            cur = new_unit(A, unit_name(A, htext), ln);
+            cur = new_unit(A, md_unit_name(A, htext), ln);
             md_vec_push(units, cur);
             ++i;
             continue;
@@ -2740,11 +2804,11 @@ void md_format_steps(MdArena *A, const MdCoreSection *sec, const char **lines) {
 bool md_english_lower_section(MdArena *arena, MdErrors *errors, MdCoreSection *sec, const char *const *lines,
                               size_t count, size_t first_line) {
     static const char *const KINDS[] = {"function", "functions", "main", "class", "abstract class", "record",
-                                        "interface", "native", NULL};
+                                        "interface", "native", "test", NULL};
     bool kind_ok = false;
     for (size_t i = 0; KINDS[i]; ++i) kind_ok = kind_ok || strcmp(KINDS[i], sec->kind) == 0;
     if (!kind_ok || sec->code.count) return false;
-    En en = {arena, errors};
+    En en = {arena, errors, sec->modern, sec->test};
     MdArena *A = arena;
     const char *header_name = NULL;
     if (strcmp(sec->kind, "function") == 0) {

@@ -22,6 +22,7 @@ package Mdc::Panic { sub new { my ($c, $m) = @_; bless { message => $m }, $c } s
 package Mdc;
 
 sub panic { die Mdc::Panic->new($_[0]) }
+sub value_now { my ($v) = @_; return $v }   # a copy, taken before the operands after it run
 
 # ---------------------------------------------------------------- input, arguments and files (UTF-8, as stored)
 

@@ -142,4 +142,28 @@ int kit_fx_wrapping(const IrModule *m, const IrNode *x);
  * changes, or both may stop (they would report different failures). */
 bool kit_fx_clash(int a, int b);
 
+/* Rewrites the statements whose order or number of evaluations could show, so that every generator can write a target
+ * twice (`xs[i] = xs[i] + v`) or before the value, and can pass or print a copy of a list:
+ *   xs[next()] += v         becomes   at = next(); xs[at] += v
+ *   xs[next()] = make()     becomes   to = make(); at = next(); xs[at] = to
+ *   c.n += c.next()         becomes   was = c.n; c.n = was + c.next()     (when c.next() can change c.n)
+ *   f(b.xs, b.grow())       becomes   op = b.grow(); f(b.xs, op)          (when b.grow() can change a list)
+ * Python needs none of this. The compiler runs it before it calls the generator. Returns 0, or the line of a condition,
+ * comprehension or lambda that has the last form inside it, which can't be split into statements. */
+int kit_order_statements(MdArena *A, IrModule *m);
+
+/* For a target that may read a field after a later call has changed it, or that writes calls that can raise as statements
+ * of their own, ahead of the expression. The sets hold nodes (kit_marked).
+ *   reads: an operand that reads state which a later operand of the same expression changes, as in `f(c.n, c.next())`:
+ *          take the value, then go on.
+ *   early: an operand whose place shows and that has a later operand which can raise: write it ahead of the expression too.
+ *   shared: a list, dict or set in a field or item, with a later operand (or the body of the loop over it) that changes
+ *          a field: for a target whose reference to it would lock the object.
+ * Calls count by what the program's functions do, so an expression without such a change has no marks. */
+typedef struct {
+    MdMap reads, early, shared;
+} KitOrder;
+void kit_order(MdArena *A, const IrModule *m, KitOrder *out);
+bool kit_marked(const MdMap *set, const IrNode *x);
+
 #endif

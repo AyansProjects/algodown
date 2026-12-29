@@ -53,7 +53,7 @@ at the same or shallower level closes one.
 ```ebnf
 document   = front, { prose | section }, [ output ] ;
 front      = "---", { entry }, "---" ;
-entry      = ("project:", project | "algodown:", "0.1"
+entry      = ("project:", project | "algodown:", ("0.1" | "0.2")
            | "language:", target-id
            | "profile:", ("exact" | "fast")
            | ("runs on:" | "runs_on:"), platform
@@ -89,7 +89,7 @@ output     = heading("Output"), { prose }, fence("text" | "output" | "", literal
 ```
 
 Supply one `project` entry matching `[a-z_][a-z0-9_]*`. Omit `algodown` or
-set it once to `0.1` under the [source compatibility rules](../../docs/language.md#source-compatibility).
+set it once to `0.1` or `0.2` under the [source compatibility rules](../../docs/language.md#source-compatibility).
 Use `language` to select a default target and `use` for standard library modules.
 Supply at most one [numerical profile](../../docs/language.md#numerical-profiles).
 It defaults to `exact`. Only full C and C++ support `fast`.
@@ -346,3 +346,54 @@ produce the documented rejection. The [negative corpus](../tests/parser/reject/)
 invalid steps, types, maths, names and fences.
 Run `sh algodown/tests/english-grammar.sh` with the C pack to compare the
 English productions, parser revision, runnable examples and rejections.
+
+## Source 0.2 additions
+
+These productions apply to documents with `algodown: 0.2`. The [ownership table](../../docs/algodown-0.2.md#heading-ownership)
+defines which heading may be under which. `heading(...)` is a heading of any depth, and it owns the blocks up to the next
+heading of the same or a smaller depth. `child(...)` is a heading directly under the section's own heading. `table(...)`
+lists the columns of a table in any order, and brackets mark a column that may be missing. The pipeline grammar of 0.1 is
+not part of 0.2.
+
+```ebnf
+entry02       = entry | "tests_for:", sibling-markdown-name ;
+
+function02    = heading("Function:", name), definition02 ;
+functions02   = heading("Functions"), { child(name), definition02 | fence } ;
+method02      = child(name), definition02 ;                       (* under a class, record or interface *)
+definition02  = { quotation | paragraph }, [ signature02 ], ( steps | formula | fence ), { documentation | suite | case } ;
+signature02   = [ table("input", "type", ["default"], ["unit"]) ], { attribute | result } ;
+result        = "Gives a number in", unit, "." | attribute ;
+formula       = "Defined by", expression, "."
+              | "$$", formula-name, "(", [ names ], ")", "=", math-expression, "$$" ;
+formula-name  = name | ( "\\text" | "\\mathit" | "\\mathrm" | "\\operatorname" ), "{", name, "}" ;
+raise         = "Raise", double-quoted-message, "." ;               (* a step *)
+
+constants02   = heading("Constants"), ( list | table("name", "value", ["type"], ["unit"]) | fence ) ;
+
+unit          = factor, { ( "*" | "·" | "×" | "/" ), factor } ;     (* from left to right *)
+factor        = ( symbol | "1" | "%" | "(", unit, ")" ), [ "^", integer | superscript ] ;
+
+external      = heading("External:", name), signature02, ( binding, { binding } | mapping | fence, { fence } ),
+                { suite | case } ;
+mapping       = table("language", "implementation") ;
+
+dataset       = heading("Data:", name), [ schema02 ], ( values-table | resource ) ;
+schema02      = table("column", "type", ["unit"], ["rule"]) ;
+column-type   = ( "number" | "whole number" | "text" | "true or false" ), [ "or nothing" ] ;
+resource      = "From", code-span(relative-csv-path), "." ;
+run-time-data = "the CSV data from", operand ;                      (* an expression *)
+
+suite         = heading("Tests", [ ":", ( name | name, ".", name ) ]), ( checks | cases | { dataset }, case, { case } ) ;
+case          = ( heading("Test:", title) | child(title) ), checks ;
+cases         = test-table | resource ;
+test-table    = table([ "case" ], { input-column }, [ "expected" ], [ "error" ], [ "tolerance" ], [ "relative_tolerance" ]) ;
+input-column  = name | "input.", name | "self.", name ;
+checks        = steps | fence | "Check that", claim, "." ;
+claim         = expression | expression, "=", expression, "±", expression
+              | expression, "is within", expression, [ "%" ], "of", expression
+              | call, "raises", double-quoted-message ;
+```
+
+A test table needs an `expected` or an `error` column. The [table rules](../../docs/algodown-0.2.md#tables-of-cases)
+define the cells, and the [CSV rules](../../docs/algodown-0.2.md#datasets) the files.

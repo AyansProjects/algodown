@@ -55,7 +55,9 @@ uncaught `Error` in Main prints `error: message` to standard error and exits wit
 
 ### Source compatibility
 
-The current source format is `algodown: 0.1`. Omitting the key selects 0.1. The
+The default is `algodown: 0.1`. Omitting the key selects 0.1. Opt in to the
+[0.2 preview](algodown-0.2.md) for heading ownership, functions as equations, typed data, units and tests in the
+document. `algodown check SPEC --as-0.2` shows what [migrating](algodown-0.2.md#migration-from-01) would change. The
 compiler rejects repeated or unsupported versions on the declaration line. The `version` key belongs to your
 project. To pin a spec, save its expected output, add `algodown: 0.1` to the front matter and run `algodown check` and
 `algodown test`. Alpha releases may break compatibility.
@@ -753,6 +755,15 @@ name. The modules are [Algodown specs themselves](../algodown/stdlib/).
 **Elementary functions** need no `use:`. In the `exact` profile, `exp`, `log`, `log2`, `log10`, `sin`, `cos`, `tan`,
 `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh` and `**` on floats use one portable implementation on every
 target. Correct rounding on every input is not established.
+
+### `use: science`
+
+Documents with `algodown: 0.2` have these without `use:`.
+
+| Function | Result |
+|---|---|
+| `is_close(a, b, absolute_tolerance=0.0, relative_tolerance=1e-9)` | whether two numbers are close; see [comparing numbers](algodown-0.2.md#comparing-numbers) |
+| `read_csv(path)` | the records of a CSV file, each a dictionary from column name to text; raises an `Error` for a malformed file |
 
 ### `use: linalg`
 

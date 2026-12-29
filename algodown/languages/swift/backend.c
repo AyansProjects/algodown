@@ -24,7 +24,7 @@ static const char *const NAMES[][2] = {
 static const char *const OPS[][2] = {{"__add__", "+"}, {"__sub__", "-"}, {"__mul__", "*"}, {"__truediv__", "/"}};
 static const char *const KEYWORDS[] = {
     "associatedtype", "class", "deinit", "enum", "extension", "fileprivate", "func", "import", "init", "inout",
-    "internal", "let", "open", "operator", "private", "protocol", "public", "rethrows", "static", "struct",
+    "internal", "let", "open", "operator", "precedencegroup", "private", "protocol", "public", "rethrows", "static", "struct",
     "subscript", "typealias", "var", "break", "case", "continue", "default", "defer", "do", "else", "fallthrough",
     "for", "guard", "if", "in", "repeat", "return", "switch", "where", "while", "as", "Any", "catch", "false", "is",
     "nil", "super", "self", "Self", "throw", "throws", "true", "try", NULL};
@@ -47,7 +47,14 @@ static const char *op_of(const char *name) {
     return NULL;
 }
 
-static const char *ident(Dyn *d, const char *n) { return in_list(KEYWORDS, n) ? DF(d, "`%s`", n) : n; }
+static const char *const TYPES[] = {"Array", "Bool", "Dictionary", "Double", "Foundation", "Int", "Mdc", "Set", "String", NULL};
+
+static const char *ident(Dyn *d, const char *n) {
+    /* The runtime is in the same module: a function named `exit` would replace the one it calls. */
+    if (dyn_c_library_name(d, n) || dyn_hides_type(d, n, TYPES)) return DF(d, "%s_", n);
+    if (IS(n, "description")) return "description_";   /* every class and struct has one: its text */
+    return in_list(KEYWORDS, n) ? DF(d, "`%s`", n) : n;
+}
 
 static const char *sw(Dyn *d, const char *s) { return dyn_json_str(d->A, s); }
 

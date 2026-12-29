@@ -31,9 +31,12 @@ static const char *const KEYWORDS[] = {
     "_", "break", "default", "func", "interface", "select", "case", "defer", "go", "map", "struct", "chan", "else",
     "goto", "package", "switch", "const", "fallthrough", "if", "range", "type", "continue", "for", "import", "return",
     "var", "len", "cap", "append", "copy", "new", "make", "string", "int", "error", "true", "false", "nil", "print",
-    "println", "panic", "close", "delete", "any",
+    "println", "panic", "close", "delete", "any", "bool", "float64", "int64", "recover", "uint64", "out",
     "fmt", "os", "math", /* the packages main.go imports */
     NULL};
+/* The packages and Go's own names that mdc.go uses: a function can't have one of these names, a variable can. */
+static const char *const RUNTIME_NAMES[] = {"big", "bufio", "byte", "clear", "complex", "imag", "init", "max", "min", "real",
+                                            "reflect", "rune", "sort", "strconv", "strings", "uint8", "unicode", "utf8", NULL};
 
 typedef struct {
     MdMap runtime_names;         /* mdc.go is in the same package as the generated code: its top-level names */
@@ -46,6 +49,7 @@ typedef struct {
     const IrType *ret_type;
     int tmp;
     bool uses_math;
+    bool uses_now;               /* the program needs mdcNow() */
 } Go;
 
 #define GO(d) ((Go *)(d)->lang)
@@ -69,7 +73,8 @@ static const char *ident(Dyn *d, const char *n) {
         const char *suffix = n + sizeof "recover" - 1;
         if (suffix[strspn(suffix, "_")] == '\0') return DF(d, "%s_", n);
     }
-    return in_list(KEYWORDS, n) || md_map_has(&GO(d)->runtime_names, n) ? DF(d, "%s_", n) : n;
+    bool taken = in_list(KEYWORDS, n) || md_map_has(&GO(d)->runtime_names, n) || dyn_hides_function(d, n, RUNTIME_NAMES);
+    return taken ? DF(d, "%s_", n) : n;
 }
 
 static const char *gs(Dyn *d, const char *s) { return dyn_json_str(d->A, s); }
@@ -698,8 +703,7 @@ static const char *comp_var(Dyn *d, IrNode *x) {
     return used ? ident(d, x->var) : "_";
 }
 
-static DEx e_(Dyn *d, IrNode *x) {
-    x = R(d, x);
+static DEx e_plain(Dyn *d, IrNode *x) {
     switch (x->k) {
     case IR_RAW: return dx(x->code, A_);
     case IR_CONST:
@@ -875,6 +879,16 @@ static DEx e_(Dyn *d, IrNode *x) {
     dyn_unimplemented(d, "expression");
 }
 
+/* Go calls functions from left to right but may read a variable or field after them (`f(c.N, c.Next())`), so a read that
+ * a later call changes is passed through a call of its own. */
+static DEx e_(Dyn *d, IrNode *x) {
+    IrNode *now = R(d, x);
+    DEx r = e_plain(d, now);
+    if (now != x || !kit_marked(&d->order.reads, x)) return r;
+    GO(d)->uses_now = true;
+    return dx(DF(d, "mdcNow(%s)", r.s), A_);
+}
+
 /* ------------------------------------------------------------------------------------------------ hoisting calls that can fail */
 
 static IrNode *hoist(Dyn *d, IrNode *x);
@@ -938,8 +952,20 @@ static IrNode *lower_failing(Dyn *d, IrNode *x) {
     return raw(d, x->ty, x->line, name);
 }
 
-/* Emit failing calls inside x as statements first; returns x with those calls replaced by temporaries. */
+static IrNode *hoist_failing(Dyn *d, IrNode *x);
+
+/* hoist_failing, and x itself in a temporary when it must happen before a later call that can fail. */
 static IrNode *hoist(Dyn *d, IrNode *x) {
+    if (!x || R(d, x) != x || !kit_marked(&d->order.early, x)) return hoist_failing(d, x);
+    IrNode *now = hoist_failing(d, x);
+    if (now->k == IR_RAW) return now;
+    const char *name = DF(d, "v%d", ++GO(d)->tmp);
+    DW(d, DF(d, "%s := %s", name, e(d, now, 0)));
+    return raw(d, x->ty, x->line, name);
+}
+
+/* Emit failing calls inside x as statements first; returns x with those calls replaced by temporaries. */
+static IrNode *hoist_failing(Dyn *d, IrNode *x) {
     x = R(d, x);
     if (!x || x->k == IR_RAW) return x;
     if (x->k == IR_BOOLOP || x->k == IR_IFEXP || x->k == IR_LISTCOMP) {
@@ -1093,7 +1119,9 @@ static void stmt(Dyn *d, IrNode *s) {
     switch (s->k) {
     case IR_VARDECL:
         DW(d, DF(d, "var %s %s = %s", ident(d, s->name), t(d, s->vtype), e(d, s->value, 0)));
-        if (!md_map_has(&g->read, s->name)) DW(d, DF(d, "_ = %s", ident(d, s->name)));
+        /* only assigned; `read` covers the whole function, where another loop may read its own variable of that name */
+        if (!md_map_has(&g->read, s->name) || (s->value->k == IR_NAME && md_starts_with(s->value->id, "each_")))
+            DW(d, DF(d, "_ = %s", ident(d, s->name)));
         break;
     case IR_ASSIGN: assign(d, s->target, e(d, s->value, 0)); break;
     case IR_AUGASSIGN: {
@@ -1139,8 +1167,10 @@ static void stmt(Dyn *d, IrNode *s) {
         /* Python evaluates the bounds once; a new value given to the variable lasts until the next step. A step that
          * could pass the end of int64, where `v += step` would wrap around, goes through RangeNext. */
         const char *v = ident(d, s->var);
-        bool used = md_map_has(&g->used, s->var);
-        const char *name = used ? v : "_";
+        MdMap used = {0}, read = {0};                  /* in this loop: another one may use the same name */
+        names_used(d, &s->body, &used);
+        names_read(d, &s->body, &read);
+        const char *name = md_map_has(&used, s->var) ? v : "_";
         int64_t k = s->step_const;
         if (s->has_step_const) {
             bool hidden = kit_range_hidden(s);
@@ -1165,16 +1195,26 @@ static void stmt(Dyn *d, IrNode *s) {
             DW(d, DF(d, "for _, %s := range Range(%s, %s, %s) {", name, a, b, st));
             kw_in(w);
         }
-        if (kit_range_hidden(s) && !md_map_has(&g->read, s->var)) DW(d, DF(d, "_ = %s", v));   /* only assigned */
+        if (kit_range_hidden(s) && !md_map_has(&read, s->var)) DW(d, DF(d, "_ = %s", v));   /* only assigned */
+        md_map_free(&used);
+        md_map_free(&read);
         block(d, &s->body);
         kw_out(w);
         DW(d, "}");
         break;
     }
     case IR_FOREACH: {
-        IrStrs names = {0};
-        for (size_t i = 0; i < s->vars.count; ++i)
-            md_vec_push(&names, md_map_has(&g->used, s->vars.items[i]) ? ident(d, s->vars.items[i]) : "_");
+        IrStrs names = {0}, assigned = {0};
+        MdMap used = {0}, read = {0};                  /* in this loop: another one may use the same name */
+        names_used(d, &s->body, &used);
+        names_read(d, &s->body, &read);
+        for (size_t i = 0; i < s->vars.count; ++i) {
+            const char *v = md_map_has(&used, s->vars.items[i]) ? ident(d, s->vars.items[i]) : "_";
+            md_vec_push(&names, v);
+            if (!IS(v, "_") && !md_map_has(&read, s->vars.items[i])) md_vec_push(&assigned, v);
+        }
+        md_map_free(&used);
+        md_map_free(&read);
         const char *it = e(d, s->iter, A_);
         if (IS(s->kind, "list")) DW(d, DF(d, "for _, %s := range %s {", names.items[0], it));
         else if (IS(s->kind, "str")) DW(d, DF(d, "for _, %s := range Chars(%s) {", names.items[0], e(d, s->iter, 0)));
@@ -1190,6 +1230,8 @@ static void stmt(Dyn *d, IrNode *s) {
             kw_out(w);
         }
         md_vec_free(&names);
+        for (size_t i = 0; i < assigned.count; ++i) DW(d, DF(d, "\t_ = %s", assigned.items[i]));
+        md_vec_free(&assigned);
         indented(d, &s->body);
         DW(d, "}");
         break;
@@ -1780,6 +1822,11 @@ static const char *module(Dyn *d, bool library) {
         kw_out(w);
         DW(d, "}");
     }
+    if (g->uses_now) {
+        kw_empty(w);
+        DW(d, "// mdcNow returns v. As a call, it runs before the calls after it, which may change what v was read from.");
+        DW(d, "func mdcNow[T any](v T) T { return v }");
+    }
     const char *text = kit_replace(d->A, kw_text(w), "for _, _ := range ", "for range ");  /* a loop variable unused */
     IrStrs lines = {0};
     for (const char *p = text;;) {
@@ -1850,6 +1897,7 @@ static void setup(Dyn *d, MdArena *A, const IrModule *m, const char *spec, BkFai
     d->indent_unit = "\t";
     d->comment = "//";
     d->w = kw_new(A, d->indent_unit);
+    kit_order(A, m, &d->order);
 }
 
 static bool emit_module(const IrModule *m, const char *spec_name, const MdFiles *out) {

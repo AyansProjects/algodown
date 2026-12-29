@@ -25,7 +25,12 @@ static const char *const NAMES[][2] = {
 static const char *const RESERVED[] = {
     "break", "case", "catch", "classdef", "continue", "else", "elseif", "end", "for", "function", "global", "if",
     "otherwise", "parfor", "persistent", "return", "spmd", "switch", "try", "while", "methods", "properties",
-    "events", "enumeration", "int64", "double", "logical", "char", "true", "false", "strcmp", "abs", "upper",
+    "events", "enumeration", "arguments",
+    /* Octave's own keywords */
+    "do", "until", "unwind_protect", "unwind_protect_cleanup", "end_try_catch", "end_unwind_protect", "endarguments",
+    "endclassdef", "endenumeration", "endevents", "endfor", "endfunction", "endif", "endmethods", "endparfor",
+    "endproperties", "endspmd", "endswitch", "endwhile",
+    "int64", "double", "logical", "char", "true", "false", "strcmp", "abs", "upper",
     "lower", "strtrim", "feval", "error", "fprintf", "isempty", "numel", "Mdc", "MdcList", "MdcDict", "MdcSet",
     "MdcObject", "MdcEnum", "Program", "main", "out_", "ans", "self", NULL};
 

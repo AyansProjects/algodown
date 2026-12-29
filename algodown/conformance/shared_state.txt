@@ -1,0 +1,15 @@
+abab!abab! 1 1.0 [1, 11, 3] ['p', 'qabab!', 'r'] {'ab': 4}
+abab!abab!abab!abab! 1 1.0 [1, 2, 3, 1, 2, 3] ['p', 'qabab!', 'r'] {'ab': 4, 'abab!abab!': 2}
+4 6 abab!abab!abab!abab!
+3 {'ab': 4, 'abab!abab!': 2, 'abab!abab!abab!abab!!': 5}
+7 [1, 2, 3, 1, 2, 3, 5, 1] 8
+24 17 [1, 2, 3, 1, 2, 3, 5, 1, 1]
+abab!abab!abab!abab!p7 abab!abab!abab!abab!!abab!abab!abab!abab!7
+1 p9
+abab!abab!abab!abab! 10 [1, 2, 3, 1, 2, 3, 5, 1, 1] 10
+[1, 2, 3, 1, 2, 3, 5, 1, 1, 11, 12, 12] ['p1314p13', 'qabab!', 'r']
+68
+3 71 cdabab!abab!abab!abab! 4 [4]
+142 142 abab!abab!abab!abab!abab!abab!abab!abab! 144 5
+64 13
+1 1 582.0 [1, 2, 3, 1, 2, 3, 5, 1, 1, 11, 12, 12, 9, 1401058775] 62 8

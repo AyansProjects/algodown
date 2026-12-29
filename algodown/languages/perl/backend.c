@@ -17,6 +17,7 @@
 #define A_ PREC_ATOM
 
 static const char *const NAMES[][2] = {
+    {"new", "new_"}, {"can", "can_"}, {"isa", "isa_"}, {"_init", "_init_"},   /* the constructor's own */
     {"__add__", "op_add"}, {"__sub__", "op_sub"}, {"__mul__", "op_mul"}, {"__truediv__", "op_div"}, {"__lt__", "op_lt"},
     {"__le__", "op_le"}, {"__gt__", "op_gt"}, {"__ge__", "op_ge"}, {"__eq__", "mdc_eq"}, {"__str__", "mdc_str"}};
 
@@ -28,7 +29,7 @@ static const char *const RESERVED[] = {
     "format", "formline", "getc", "glob", "gmtime", "goto", "grep", "hex", "index", "int", "ioctl", "join", "keys",
     "kill", "last", "lc", "lcfirst", "length", "link", "listen", "local", "localtime", "log", "lstat", "map", "mkdir",
     "msgctl", "msgget", "msgrcv", "msgsnd", "my", "next", "no", "oct", "open", "opendir", "ord", "our", "pack",
-    "pipe", "pop", "pos", "print", "printf", "prototype", "push", "quotemeta", "rand", "read", "readdir", "readline",
+    "package", "pipe", "pop", "pos", "print", "printf", "prototype", "push", "quotemeta", "rand", "read", "readdir", "readline",
     "readlink", "readpipe", "recv", "redo", "ref", "rename", "require", "reset", "return", "reverse", "rewinddir",
     "rindex", "rmdir", "say", "scalar", "seek", "seekdir", "select", "semctl", "semget", "semop", "send", "setpgrp",
     "shift", "shmctl", "shmget", "shmread", "shmwrite", "shutdown", "sin", "sleep", "socket", "socketpair", "sort",
@@ -38,6 +39,12 @@ static const char *const RESERVED[] = {
     "vec", "wait", "waitpid", "wantarray", "warn", "write", "if", "unless", "else", "elsif", "while", "until", "for",
     "foreach", "and", "or", "not", "xor", "eq", "ne", "lt", "gt", "le", "ge", "cmp", "x", "y", "q", "qq", "qw", "qr",
     "qx", "m", "s", "tr", "main", "new", "try", "catch",
+    "endgrent", "endhostent", "endnetent", "endprotoent", "endpwent", "endservent", "evalbytes", "fc",
+    "getgrent", "getgrgid", "getgrnam", "gethostbyaddr", "gethostbyname", "gethostent", "getlogin",
+    "getnetbyaddr", "getnetbyname", "getnetent", "getpeername", "getpgrp", "getppid", "getpriority",
+    "getprotobyname", "getprotobynumber", "getprotoent", "getpwent", "getpwnam", "getpwuid", "getservbyname",
+    "getservbyport", "getservent", "getsockname", "getsockopt", "lock", "setgrent", "sethostent", "setnetent",
+    "setpriority", "setprotoent", "setpwent", "setservent", "setsockopt", "dbmopen", "isa",
     "a", "b", "self", "_", "ARGV", "ENV", "INC", "STDIN", "STDOUT", "STDERR", NULL};
 
 /* float + - * go through the runtime, which rounds the way IEEE 754 says (see Mdc::fmul) */
@@ -209,7 +216,7 @@ static const char *new_(Dyn *d, const char *cls, const IrStrs *args) {
     return DF(d, "%s->new(%s)", cls, kit_join(d->A, args, ", "));
 }
 
-static DEx e_(Dyn *d, const IrNode *x) {
+static DEx e_plain(Dyn *d, const IrNode *x) {
     if (x->k == IR_NEW) {
         IrList fields = {0};
         dyn_new_args(d, x, &fields);
@@ -235,6 +242,12 @@ static DEx e_(Dyn *d, const IrNode *x) {
     if (x->k == IR_NEG && ir_teq(x->ty, T_FLOAT) && x->operand->k != IR_CONST)
         return (DEx){RT(d, "fneg", D0(d, x->operand)), A_};   /* `-$x` gives 0 for 0.0 once Perl has seen it as an int */
     return dyn_base_e_(d, x);
+}
+
+/* Perl passes and joins the variable itself, so a later call that changes it would show: `f($c->{n}, $c->next())`. */
+static DEx e_(Dyn *d, const IrNode *x) {
+    DEx r = e_plain(d, x);
+    return kit_marked(&d->order.reads, x) ? (DEx){RT(d, "value_now", r.s), A_} : r;
 }
 
 static const char *static_call(Dyn *d, const char *cls, const char *meth, const IrStrs *args) {
@@ -938,6 +951,7 @@ static void setup(Dyn *d, MdArena *A, const IrModule *m, const char *spec, BkFai
     o->builtin = builtin;
     o->bmethod = bmethod;
     dyn_func_names(d);
+    kit_order(A, m, &d->order);
 }
 
 /* ------------------------------------------------------------------------------------------------ the pack */

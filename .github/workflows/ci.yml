@@ -35,6 +35,10 @@ jobs:
         run: |
           sh algodown/build.sh compiler "$RUNNER_TEMP/compiler"
           ALGODOWN_COMPILER="$RUNNER_TEMP/compiler/algodown" sh algodown/tests/grammar.sh
+      - name: Source 0.2 regression tests
+        run: |
+          sh algodown/build.sh generators "$RUNNER_TEMP/compiler/packs" c python javascript
+          ALGODOWN_COMPILER="$RUNNER_TEMP/compiler/algodown" python3 -B algodown/tests/v02.py c python javascript
 
   conformance:
     # Tier 1 must run. Other targets run where the runner has their tools, and the log names the ones skipped.

@@ -17,7 +17,7 @@ static const char *const RESERVED[] = {
     "false", "for", "if", "in", "module", "next", "nil", "not", "or", "redo", "rescue", "retry", "return", "self",
     "super", "then", "true", "undef", "unless", "until", "when", "while", "yield", "__method__", "puts", "print",
     "p", "format", "loop", "raise", "require", "lambda", "proc", "rand", "sleep", "exit", "catch", "throw", "send",
-    "method", "fail", NULL};
+    "method", "fail", "include", "private", "public", "using", NULL};
 
 static void glue(MdArena *A, const IrStrs *funcs, const IrStrs *dests, IrStrs *out) {
     (void)funcs;
@@ -37,7 +37,25 @@ static bool clash_with_methods(Dyn *d) {
     return true;
 }
 
-static const char *mname(Dyn *d, const char *name) { return IS(name, "__str__") ? "mdc_str" : d->ops.ident(d, name); }
+/* Methods that Ruby itself calls on every object. A function, method or field with such a name gets an underscore. */
+static const char *own(Dyn *d, const char *name) {
+    static const char *const CALLED[] = {"hash", "initialize", "inspect", "method_missing", "object_id", "to_s", NULL};
+    for (size_t i = 0; CALLED[i]; ++i)
+        if (IS(CALLED[i], name)) return DF(d, "%s_", name);
+    return name;
+}
+
+static const char *mname(Dyn *d, const char *name) { return IS(name, "__str__") ? "mdc_str" : d->ops.ident(d, own(d, name)); }
+
+static const char *fname(Dyn *d, const char *name) {
+    const IrFunc *f = md_map_get(&d->m->funcs, name);
+    return dyn_base_fname(d, f && f->native ? name : own(d, name));
+}
+
+/* Ruby reads a name that starts with a capital letter as a constant, so a parameter `N` becomes `_N`. */
+static const char *var(Dyn *d, const char *name) {
+    return *name >= 'A' && *name <= 'Z' ? DF(d, "_%s", name) : d->ops.ident(d, name);
+}
 
 static bool operator_methods(Dyn *d) {
     (void)d;
@@ -49,7 +67,7 @@ static const char *const_ref(Dyn *d, const char *name) {
 }
 
 static const char *field(Dyn *d, const char *obj, const char *name) {
-    return IS(obj, "self") ? DF(d, "@%s", name) : DF(d, "%s.%s", obj, name);
+    return IS(obj, "self") ? DF(d, "@%s", own(d, name)) : DF(d, "%s.%s", obj, own(d, name));
 }
 
 static const char *new_(Dyn *d, const char *cls, const IrStrs *args) {
@@ -96,7 +114,7 @@ static void assign(Dyn *d, const IrNode *target, const IrNode *value) {
         d->ops.line(d, RT(d, "set_at", obj, index, D0(d, value)));
     } else if (target->k == IR_FIELDGET && !(target->obj->k == IR_NAME && IS(target->obj->kind, "self"))) {
         const char *obj = DE(d, target->obj, A_);
-        d->ops.line(d, DF(d, "%s.%s = %s", obj, target->name, D0(d, value)));
+        d->ops.line(d, DF(d, "%s.%s = %s", obj, own(d, target->name), D0(d, value)));
     } else {
         const char *t = D0(d, target);
         d->ops.line(d, DF(d, "%s = %s", t, D0(d, value)));
@@ -396,7 +414,7 @@ static void cls(Dyn *d, const IrClass *c) {
     kw_in(d->w);
     if (c->fields.count) {
         IrStrs names = {0};
-        for (size_t i = 0; i < c->fields.count; ++i) md_vec_push(&names, DF(d, ":%s", c->fields.items[i]->name));
+        for (size_t i = 0; i < c->fields.count; ++i) md_vec_push(&names, DF(d, ":%s", own(d, c->fields.items[i]->name)));
         DW(d, DF(d, "%s%s", ir_is_record(c) ? "attr_reader " : "attr_accessor ", kit_join(A, &names, ", ")));
         md_vec_free(&names);
         kw_empty(d->w);
@@ -419,7 +437,7 @@ static void cls(Dyn *d, const IrClass *c) {
         md_vec_free(&base_order);
     }
     for (size_t i = 0; i < c->fields.count; ++i)
-        DW(d, DF(d, "@%s = %s", c->fields.items[i]->name, d->ops.var(d, c->fields.items[i]->name)));
+        DW(d, DF(d, "@%s = %s", own(d, c->fields.items[i]->name), d->ops.var(d, c->fields.items[i]->name)));
     DynRules rules = {0};
     d->ops.rules(d, c, &rules);
     for (size_t i = 0; i < rules.count; ++i)
@@ -443,7 +461,7 @@ static void cls(Dyn *d, const IrClass *c) {
     if (!dyn_has_str(d, c->name)) {
         IrStrs parts = {0};
         for (size_t i = 0; i < fields.count; ++i)
-            md_vec_push(&parts, DF(d, "%s=#{Mdc.repr(@%s)}", fields.items[i]->name, fields.items[i]->name));
+            md_vec_push(&parts, DF(d, "%s=#{Mdc.repr(@%s)}", fields.items[i]->name, own(d, fields.items[i]->name)));
         define(d, "mdc_str", DF(d, "\"%s(%s)\"", c->name, kit_join(A, &parts, ", ")));
         md_vec_free(&parts);
         kw_empty(d->w);
@@ -451,8 +469,8 @@ static void cls(Dyn *d, const IrClass *c) {
     if (ir_is_record(c) && !md_map_has(&c->methods, "__eq__")) {
         IrStrs conds = {0}, ats = {0};
         for (size_t i = 0; i < fields.count; ++i) {
-            md_vec_push(&conds, DF(d, "Mdc.eq(@%s, other.%s)", fields.items[i]->name, fields.items[i]->name));
-            md_vec_push(&ats, DF(d, "@%s", fields.items[i]->name));
+            md_vec_push(&conds, DF(d, "Mdc.eq(@%s, other.%s)", own(d, fields.items[i]->name), own(d, fields.items[i]->name)));
+            md_vec_push(&ats, DF(d, "@%s", own(d, fields.items[i]->name)));
         }
         define(d, "==(other)",
                DF(d, "other.is_a?(%s) && %s", c->name, conds.count ? kit_join(A, &conds, " && ") : "true"));
@@ -511,6 +529,7 @@ static void setup(Dyn *d, MdArena *A, const IrModule *m, const char *spec, BkFai
     DynOps *o = &d->ops;
     o->clash_with_methods = clash_with_methods;
     o->mname = mname;
+    o->var = var;
     o->operator_methods = operator_methods;
     o->const_ref = const_ref;
     o->field = field;
@@ -538,6 +557,7 @@ static void setup(Dyn *d, MdArena *A, const IrModule *m, const char *spec, BkFai
     o->lit_str = lit_str;
     o->lit_float = lit_float;
     o->fstring = fstring;
+    o->fname = fname;
     o->fpow = fpow;
     o->binop = binop;
     o->listcomp = listcomp;

@@ -1,0 +1,8 @@
+A1 ABQ a True 4
+a1a1 ab1 A acac
+ab| ['ab', '1'] ab1-abz
+True 2 True True
+bq 1 2 True
+AB1! AB1 -4 -4
+True 12 3.0
+2 4 9 6

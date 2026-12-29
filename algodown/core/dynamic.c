@@ -71,6 +71,127 @@ bool dyn_reserved(const Dyn *d, const char *name) {
     return false;
 }
 
+/* The functions of the C library and of POSIX. The headers a generated program includes declare many of them, and which
+ * ones depends on the system. */
+static const char *const C_LIBRARY[] = {
+    "a64l", "abort", "abs", "access", "acct", "alarm", "aligned_alloc", "alloca", "annuity", "arc4random",
+    "arc4random_uniform", "asctime", "asctime_r", "asprintf", "at_quick_exit", "atexit", "atof", "atoi", "atol",
+    "atoll", "audit", "auditctl", "auditon", "basename", "bcmp", "bcopy", "brk", "bsearch", "btowc", "bzero",
+    "calloc", "canonicalize_file_name", "catclose", "catgets", "catopen", "cfgetispeed", "cgetcap", "cgetclose",
+    "cgetent", "cgetfirst", "cgetmatch", "cgetnext", "cgetnum", "cgetset", "cgetstr", "cgetustr", "chdir", "chmod",
+    "chown", "chroot", "clearerr", "clock", "clock_getres", "clock_gettime", "clock_settime", "close", "closedir",
+    "compound", "confstr", "creat", "crypt", "ctermid", "ctime", "ctime_r", "daemon", "dec2f", "dec2l", "dec2num",
+    "dec2numl", "dec2s", "dec2str", "devname", "difftime", "digittoint", "dirfd", "dirname", "div", "dprintf",
+    "drand48", "drem", "dtox80", "dup", "dup2", "dup3", "duplocale", "eaccess", "ecvt", "encrypt", "endpwent",
+    "endusershell", "environ", "erand48", "euidaccess", "exchangedata", "execl", "execle", "execlp", "execv",
+    "execve", "execvp", "exit", "exp10", "faccessat", "fchdir", "fchmod", "fchmodat", "fchown", "fchownat",
+    "fclose", "fcntl", "fcvt", "fdatasync", "fdopen", "fdopendir", "feclearexcept", "fegetenv", "fegetexceptflag",
+    "fegetround", "feholdexcept", "feof", "feraiseexcept", "ferror", "fesetenv", "fesetexceptflag", "fesetround",
+    "fetestexcept", "feupdateenv", "fflagstostr", "fflush", "ffs", "ffsctl", "ffsl", "ffsll", "fgetattrlist",
+    "fgetc", "fgetln", "fgetpos", "fgets", "fgetwc", "fgetwln", "fgetws", "fileno", "finite", "flock", "flockfile",
+    "fls", "flsl", "flsll", "fmemopen", "fmtcheck", "fopen", "fork", "fpathconf", "fpclassify", "fpos_t", "fprintf",
+    "fpurge", "fputc", "fputln", "fputs", "fputwc", "fputws", "fread", "freadlink", "free", "freelocale", "freopen",
+    "fscanf", "fsctl", "fseek", "fseeko", "fsetattrlist", "fsetpos", "fstat", "fstatat", "fsync", "ftell", "ftello",
+    "ftruncate", "ftrylockfile", "funlockfile", "funopen", "fwide", "fwprintf", "fwrite", "fwscanf", "gamma",
+    "gcvt", "get_current_dir_name", "getattrlist", "getattrlistat", "getattrlistbulk", "getaudit", "getauid",
+    "getbsize", "getc", "getc_unlocked", "getchar", "getchar_unlocked", "getcwd", "getdate", "getdelim",
+    "getdirentriesattr", "getdomainname", "getdtablesize", "getegid", "getenv", "geteuid", "getgid", "getgrouplist",
+    "getgroups", "gethostid", "gethostname", "gethostuuid", "getitimer", "getline", "getloadavg", "getlogin",
+    "getmode", "getopt", "getpagesize", "getpass", "getpeereid", "getpgid", "getpgrp", "getpid", "getppid",
+    "getpriority", "getprogname", "getrlimit", "getrusage", "gets", "getsid", "getsubopt", "gettid", "gettimeofday",
+    "getuid", "getusershell", "getw", "getwc", "getwchar", "getwd", "gmtime", "gmtime_r", "grantpt", "heapsort",
+    "imaxabs", "imaxdiv", "index", "initgroups", "initstate", "insque", "ioctl", "iruserok", "isalnum", "isalpha",
+    "isascii", "isatty", "isblank", "iscntrl", "isdigit", "isfinite", "isgraph", "isgreater", "isgreaterequal",
+    "ishexnumber", "isideogram", "isinf", "isless", "islessequal", "islessgreater", "islower", "isnan", "isnormal",
+    "isnumber", "isphonogram", "isprint", "ispunct", "isrune", "issetugid", "isspace", "isspecial", "isunordered",
+    "isupper", "iswalnum", "iswalpha", "iswascii", "iswblank", "iswcntrl", "iswctype", "iswdigit", "iswgraph",
+    "iswhexnumber", "iswideogram", "iswlower", "iswnumber", "iswphonogram", "iswprint", "iswpunct", "iswrune",
+    "iswspace", "iswspecial", "iswupper", "iswxdigit", "isxdigit", "j0", "j1", "jn", "jrand48",
+    "kcfindapplesharepassword", "kcfindgenericpassword", "kcfindinternetpassword", "kcfindinternetpasswordwithpath",
+    "kcgetkeychainname", "kill", "killpg", "l64a", "labs", "lchown", "lcong48", "ldiv", "ldtox80", "lfind", "link",
+    "linkat", "llabs", "lldiv", "localeconv", "localtime", "localtime_r", "lockf", "longjmp", "longjmperror",
+    "lrand48", "lsearch", "lseek", "lstat", "madvise", "major", "makedev", "malloc", "mblen", "mbrlen", "mbrtowc",
+    "mbsinit", "mbsnrtowcs", "mbsrtowcs", "mbstowcs", "mbtowc", "memccpy", "memchr", "memcmp", "memcpy", "memfrob",
+    "memmem", "memmove", "mempcpy", "memset", "mergesort", "mincore", "minherit", "minor", "mkdir", "mkdirat",
+    "mkdtemp", "mkfifo", "mknod", "mkostemp", "mkostemps", "mkstemp", "mkstemps", "mktemp", "mktime", "mlock",
+    "mlockall", "mmap", "mprotect", "mrand48", "msync", "munlock", "munlockall", "munmap", "nanosleep", "newlocale",
+    "nextwctype", "nfssvc", "nice", "nrand48", "num2dec", "num2decl", "numtostring", "open", "open_memstream",
+    "openat", "opendir", "panic", "pathconf", "pause", "pclose", "perror", "pipe", "pipe2", "poll", "popen",
+    "posix2time", "posix_memalign", "pow10", "pread", "printf", "profil", "pselect", "psignal", "psort", "ptsname",
+    "putc", "putc_unlocked", "putchar", "putchar_unlocked", "putenv", "putpwent", "puts", "putw", "putwc",
+    "putwchar", "pwrite", "qsort", "qsort_r", "querylocale", "quick_exit", "radixsort", "raise", "rand", "rand_r",
+    "random", "randomx", "rawmemchr", "rcmd", "read", "readdir", "readlink", "readlinkat", "readv", "realloc",
+    "reallocf", "realpath", "reboot", "recv", "regcomp", "regexec", "relation", "relationl", "remove", "remque",
+    "rename", "renameat", "revoke", "rewind", "rewinddir", "rindex", "rmdir", "rpmatch", "rresvport", "ruserok",
+    "sbrk", "scalb", "scanf", "searchfs", "seed48", "seekdir", "select", "send", "setattrlist", "setattrlistat",
+    "setaudit", "setauid", "setbuf", "setbuffer", "setdomainname", "setegid", "setenv", "seteuid", "setgid",
+    "setgroups", "sethostid", "sethostname", "setitimer", "setjmp", "setkey", "setlinebuf", "setlocale", "setlogin",
+    "setlogmask", "setmode", "setpgid", "setpgrp", "setpriority", "setprogname", "setregid", "setreuid", "setrgid",
+    "setrlimit", "setruid", "setsid", "setstate", "setuid", "setusershell", "setvbuf", "shm_open", "shm_unlink",
+    "sigaction", "sigaddset", "sigaltstack", "sigblock", "sigdelset", "sigemptyset", "sigfillset", "sighold",
+    "sigignore", "siginterrupt", "sigismember", "siglongjmp", "signal", "signbit", "significand", "sigpause",
+    "sigpending", "sigprocmask", "sigrelse", "sigset", "sigsetjmp", "sigsetmask", "sigsuspend", "sigtimedwait",
+    "sigvec", "sigwait", "sincos", "sleep", "snprintf", "socket", "splice", "sprintf", "sradixsort", "srand",
+    "srand48", "sranddev", "srandom", "srandomdev", "sscanf", "stat", "static_assert", "statvfs", "stime", "stpcpy",
+    "stpncpy", "str2dec", "strcasecmp", "strcasestr", "strcat", "strchr", "strchrnul", "strcmp", "strcoll",
+    "strcpy", "strcspn", "strdup", "strerror", "strerror_r", "strfmon", "strfry", "strftime", "strlcat", "strlcpy",
+    "strlen", "strmode", "strncasecmp", "strncat", "strncmp", "strncpy", "strndup", "strnlen", "strnstr", "strpbrk",
+    "strptime", "strrchr", "strsep", "strsignal", "strspn", "strstr", "strtod", "strtof", "strtofflags",
+    "strtoimax", "strtok", "strtok_r", "strtol", "strtold", "strtoll", "strtonum", "strtoq", "strtoul", "strtoull",
+    "strtoumax", "strtouq", "strxfrm", "swab", "swapon", "swprintf", "swscanf", "swtch", "symlink", "symlinkat",
+    "sync", "syscall", "sysconf", "sysctl", "system", "tcgetpgrp", "tcsetpgrp", "tee", "telldir", "tempnam", "time",
+    "time2posix", "timegm", "timelocal", "times", "timespec_get", "tmpfile", "tmpnam", "toascii", "tolower",
+    "toupper", "towctrans", "towlower", "towupper", "truncate", "ttyname", "ttyslot", "tzset", "tzsetwall",
+    "ualarm", "umask", "undelete", "ungetc", "ungetwc", "unlink", "unlinkat", "unlockpt", "unsetenv", "unwhiteout",
+    "uselocale", "usleep", "utime", "utimes", "valloc", "vasprintf", "vdprintf", "vfork", "vfprintf", "vfscanf",
+    "vfwprintf", "vfwscanf", "vprintf", "vscanf", "vsnprintf", "vsprintf", "vsscanf", "vswprintf", "vswscanf",
+    "vwprintf", "vwscanf", "wait", "wait3", "wait4", "waitid", "waitpid", "wchar_t", "wcpcpy", "wcpncpy", "wcrtomb",
+    "wcscasecmp", "wcscat", "wcschr", "wcscmp", "wcscoll", "wcscpy", "wcscspn", "wcsdup", "wcsftime", "wcslcat",
+    "wcslcpy", "wcslen", "wcsncasecmp", "wcsncat", "wcsncmp", "wcsncpy", "wcsnlen", "wcsnrtombs", "wcspbrk",
+    "wcsrchr", "wcsrtombs", "wcsspn", "wcsstr", "wcstod", "wcstof", "wcstoimax", "wcstok", "wcstol", "wcstold",
+    "wcstoll", "wcstombs", "wcstoul", "wcstoull", "wcstoumax", "wcswidth", "wcsxfrm", "wctob", "wctomb", "wctrans",
+    "wctype", "wcwidth", "wmemchr", "wmemcmp", "wmemcpy", "wmemmove", "wmemset", "wprintf", "write", "writev",
+    "wscanf", "x80tod", "x80told", "y0", "y1", "yn", NULL};
+/* The same from <math.h>, where each also has a `float` and a `long double` version: hypot, hypotf, hypotl. */
+static const char *const C_MATH[] = {
+    "acos", "acosh", "asin", "asinh", "atan", "atan2", "atanh", "cbrt", "ceil", "copysign", "cos", "cosh", "erf",
+    "erfc", "exp", "exp2", "expm1", "fabs", "fdim", "floor", "fma", "fmax", "fmin", "fmod", "frexp", "hypot",
+    "ilogb", "ldexp", "lgamma", "llrint", "llround", "log", "log10", "log1p", "log2", "logb", "lrint", "lround",
+    "modf", "nan", "nearbyint", "nextafter", "nexttoward", "pow", "remainder", "remquo", "rint", "round", "scalbln",
+    "scalbn", "sin", "sinh", "sqrt", "tan", "tanh", "tgamma", "trunc", NULL};
+
+static bool own_function(const Dyn *d, const char *name) {
+    const IrFunc *f = md_map_get(&d->m->funcs, name);
+    return f && !f->native;
+}
+
+static bool listed(const char *const *names, const char *name) {
+    for (size_t i = 0; names[i]; ++i)
+        if (strcmp(names[i], name) == 0) return true;
+    return false;
+}
+
+bool dyn_hides_function(const Dyn *d, const char *name, const char *const *names) {
+    return own_function(d, name) && listed(names, name);
+}
+
+bool dyn_hides_type(const Dyn *d, const char *name, const char *const *names) {
+    return listed(names, name) && !md_map_has(&d->m->classes, name) && !md_map_has(&d->m->enums, name) &&
+           !md_map_has(&d->m->consts, name);
+}
+
+/* A function of the document with one of these names gets a trailing underscore. Its own name would not compile in C, and
+ * in C++ a call could go to the library's function. */
+bool dyn_c_library_name(const Dyn *d, const char *name) {
+    if (!own_function(d, name)) return false;
+    if (listed(C_LIBRARY, name)) return true;
+    for (size_t i = 0; C_MATH[i]; ++i) {
+        size_t n = strlen(C_MATH[i]);
+        if (strncmp(C_MATH[i], name, n) == 0 && (!name[n] || ((name[n] == 'f' || name[n] == 'l') && !name[n + 1]))) return true;
+    }
+    return false;
+}
+
 static const char *const OPERATOR_METHODS[][2] = {
     {"__add__", "+"}, {"__sub__", "-"}, {"__mul__", "*"}, {"__truediv__", "/"}, {"__lt__", "<"},
     {"__le__", "<="}, {"__gt__", ">"}, {"__ge__", ">="}, {"__eq__", "=="},

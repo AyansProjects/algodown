@@ -20,6 +20,7 @@ static const char *const RESERVED[] = {"and", "break", "do", "else", "elseif", "
                                        "goto", "if", "in", "local", "nil", "not", "or", "repeat", "return", "then",
                                        "true", "until", "while", "mdc", "self", "_ENV", NULL};
 static const char *const NAMES[][2] = {
+    {"new", "new_"}, {"_init", "_init_"},   /* the constructor's own */
     {"__add__", "op_add"}, {"__sub__", "op_sub"}, {"__mul__", "op_mul"}, {"__truediv__", "op_div"},
     {"__lt__", "op_lt"}, {"__le__", "op_le"}, {"__gt__", "op_gt"}, {"__ge__", "op_ge"}, {"__eq__", "mdc_eq"},
     {"__str__", "mdc_str"}};

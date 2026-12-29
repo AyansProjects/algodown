@@ -172,6 +172,12 @@ static const char *var(Dyn *d, const char *name) {
     return DF(d, "$%s%s", name, clash ? "_" : "");
 }
 
+/* A field can't have the name of a method that .NET itself calls on the object. */
+static const char *prop(Dyn *d, const char *name) {
+    const char *l = lower(d, name);
+    return IS(l, "finalize") || IS(l, "memberwiseclone") || IS(l, "tostring") ? DF(d, "%s_", name) : name;
+}
+
 static const char *mname(Dyn *d, const char *name) {
     for (size_t i = 0; i < sizeof NAMES / sizeof *NAMES; ++i)
         if (IS(NAMES[i][0], name)) return NAMES[i][1];
@@ -240,7 +246,7 @@ static const char *fname(Dyn *d, const char *name) {
     return md_map_has(&PS(d)->natives, name) ? name : d->ops.ident(d, name);
 }
 
-static const char *field(Dyn *d, const char *obj, const char *name) { return DF(d, "%s.%s", obj, name); }
+static const char *field(Dyn *d, const char *obj, const char *name) { return DF(d, "%s.%s", obj, prop(d, name)); }
 
 static const char *mcall(Dyn *d, const char *obj, const char *meth, const IrStrs *args) {
     return DF(d, "%s.%s(%s)", obj, meth, kit_join(d->A, args, ", "));
@@ -887,7 +893,7 @@ static void cls(Dyn *d, const IrClass *c) {
     md_vec_free(&field_names);
     kw_in(d->w);
     for (size_t i = 0; i < c->fields.count; ++i)
-        DW(d, DF(d, "%s$%s", pt(d, c->fields.items[i]->type), c->fields.items[i]->name));
+        DW(d, DF(d, "%s$%s", pt(d, c->fields.items[i]->type), prop(d, c->fields.items[i]->name)));
     if (c->fields.count) kw_empty(d->w);
     IrFields order = {0};
     dyn_ctor_order(d, c->name, &order);
@@ -909,7 +915,7 @@ static void cls(Dyn *d, const IrClass *c) {
     md_vec_free(&order);
     kw_in(d->w);
     for (size_t i = 0; i < c->fields.count; ++i)
-        DW(d, DF(d, "$this.%s = %s", c->fields.items[i]->name, d->ops.var(d, c->fields.items[i]->name)));
+        DW(d, DF(d, "$this.%s = %s", prop(d, c->fields.items[i]->name), d->ops.var(d, c->fields.items[i]->name)));
     DynRules rs = {0};
     d->ops.rules(d, c, &rs);
     for (size_t i = 0; i < rs.count; ++i)
@@ -925,7 +931,7 @@ static void cls(Dyn *d, const IrClass *c) {
         md_vec_push(&parts, d->ops.lit_str(d, DF(d, "%s(", c->name)));
         for (size_t i = 0; i < fields.count; ++i) {
             md_vec_push(&parts, d->ops.lit_str(d, DF(d, "%s%s=", i == 0 ? "" : ", ", fields.items[i]->name)));
-            md_vec_push(&parts, DF(d, "[Mdc]::repr($this.%s)", fields.items[i]->name));
+            md_vec_push(&parts, DF(d, "[Mdc]::repr($this.%s)", prop(d, fields.items[i]->name)));
         }
         md_vec_push(&parts, d->ops.lit_str(d, ")"));
         DW(d, "[string] ToString() {");
@@ -942,8 +948,9 @@ static void cls(Dyn *d, const IrClass *c) {
     } else if (ir_is_record(c)) {
         IrStrs conds = {0}, refs = {0};
         for (size_t i = 0; i < fields.count; ++i) {
-            md_vec_push(&conds, DF(d, "[Mdc]::eq($this.%s, $other.%s)", fields.items[i]->name, fields.items[i]->name));
-            md_vec_push(&refs, DF(d, "$this.%s", fields.items[i]->name));
+            md_vec_push(&conds, DF(d, "[Mdc]::eq($this.%s, $other.%s)", prop(d, fields.items[i]->name),
+                                   prop(d, fields.items[i]->name)));
+            md_vec_push(&refs, DF(d, "$this.%s", prop(d, fields.items[i]->name)));
         }
         DW(d, "[bool] Equals([object]$other) {");
         DW(d, DF(d, "    return $other -is [%s]%s", name, conds.count ? DF(d, " -and %s", kit_join(A, &conds, " -and ")) : ""));
@@ -951,7 +958,7 @@ static void cls(Dyn *d, const IrClass *c) {
         kw_empty(d->w);
         DW(d, "[int] GetHashCode() {");
         if (fields.count != 1) DW(d, DF(d, "    return [Mdc]::hash(@(%s))", kit_join(A, &refs, ", ")));
-        else DW(d, DF(d, "    return [Mdc]::hash(@(,$this.%s))", fields.items[0]->name));
+        else DW(d, DF(d, "    return [Mdc]::hash(@(,$this.%s))", prop(d, fields.items[0]->name)));
         DW(d, "}");
         kw_empty(d->w);
         md_vec_free(&conds);

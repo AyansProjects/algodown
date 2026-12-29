@@ -109,6 +109,8 @@ def one(compiler, fixture, target, work):
     built = call([compiler, "build", str(fixture), "--target", target, "-o", str(folder / "build")])
     if built.returncode:
         text = built.stderr.decode("utf-8", "replace")
+        if f"generator '{target}' is not installed" in text:
+            return "its pack is missing. Set ALGODOWN_PACK_DIR to the folder with the packs"
         return "unsupported" if "error:" in text else "build stopped: " + text[:200]
     if target in EXPERIMENTAL:
         return "generated"

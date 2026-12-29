@@ -28,6 +28,7 @@ static const char *const MATH_FUNCS[] = {"sqrt", "exp", "log", "log10", "sin", "
 static const char *const OPS_TRAIT[][4] = {{"__add__", "Add", "add", "+"}, {"__sub__", "Sub", "sub", "-"},
                                            {"__mul__", "Mul", "mul", "*"}, {"__truediv__", "Div", "div", "/"}};
 static const char *const METHOD_NAMES[][2] = {
+    {"new", "new_"}, /* the constructor is `new` */
     {"__add__", "op_add"}, {"__sub__", "op_sub"}, {"__mul__", "op_mul"}, {"__truediv__", "op_div"},
     {"__lt__", "op_lt"}, {"__le__", "op_le"}, {"__gt__", "op_gt"}, {"__ge__", "op_ge"}, {"__eq__", "op_eq"},
     {"__str__", "mdc_str_user"}};
@@ -69,7 +70,11 @@ static const char *const *ops_trait(const char *name) {
 
 static const char *rs_str(Dyn *d, const char *s) { return dyn_json_str(d->A, s); }
 
-static const char *ident(Dyn *d, const char *n) { return in_list(KEYWORDS, n) ? DF(d, "r#%s", n) : n; }
+static const char *ident(Dyn *d, const char *n) {
+    /* The keywords that can't be raw identifiers. */
+    if (IS(n, "crate") || IS(n, "self") || IS(n, "Self") || IS(n, "super")) return DF(d, "%s_", n);
+    return in_list(KEYWORDS, n) ? DF(d, "r#%s", n) : n;
+}
 
 static const char *join(Dyn *d, const IrStrs *items, const char *sep) { return kit_join(d->A, items, sep); }
 
@@ -308,8 +313,34 @@ static bool place(Dyn *d, IrNode *x, const char **code, bool *is_ref) {
     return false;
 }
 
+/* Whether a later operand's call changes what x reads: x is then copied, and its borrow ends, before that call. */
+static bool taken(Dyn *d, const IrNode *x) {
+    return kit_marked(&d->order.reads, x) || kit_marked(&d->order.shared, x);
+}
+
+/* Whether code is one `{ let v = ...; v }`. */
+static bool one_block(const char *code) {
+    if (!md_starts_with(code, "{ let v = ")) return false;
+    int depth = 0;
+    bool text = false;
+    for (const char *p = code; *p; ++p) {
+        if (*p == '\\' && p[1]) ++p;
+        else if (*p == '"') text = !text;
+        else if (!text && *p == '{') ++depth;
+        else if (!text && *p == '}' && --depth == 0) return !p[1];
+    }
+    return false;
+}
+
+static const char *own_(Dyn *d, IrNode *x);
+
 /* An owned value of x's type (clones out of places). */
 static const char *own(Dyn *d, IrNode *x) {
+    const char *code = own_(d, x);
+    return taken(d, x) && !one_block(code) ? DF(d, "{ let v = %s; v }", code) : code;
+}
+
+static const char *own_(Dyn *d, IrNode *x) {
     Rs *r = RS(d);
     if (x->k == IR_CONST && x->cv == CV_NONE) return "None";
     if (x->k == IR_CONST && x->cv == CV_STR) return DF(d, "%s.to_string()", rs_str(d, x->s));
@@ -348,6 +379,7 @@ static const char *borrowed(Dyn *d, IrNode *x) {
 
 /* A shared reference to x (`&value`), or the place itself when bare (for method receivers). */
 static const char *ref_(Dyn *d, IrNode *x, bool bare) {
+    if (taken(d, x)) return DF(d, "%s%s", bare ? "" : "&", own(d, x));
     const char *code;
     bool is_ref;
     if (place(d, x, &code, &is_ref)) {
@@ -369,6 +401,7 @@ static const char *ref_(Dyn *d, IrNode *x, bool bare) {
 static const char *sref(Dyn *d, IrNode *x) {
     if (x->k == IR_CONST && x->cv == CV_STR) return rs_str(d, x->s);
     if (x->k == IR_NAME && IS(x->kind, "const")) return ident(d, x->id);
+    if (taken(d, x)) return DF(d, "%s.as_str()", own(d, x));
     const char *code;
     bool is_ref;
     if (place(d, x, &code, &is_ref)) {
@@ -787,7 +820,7 @@ static DEx method_call(Dyn *d, IrNode *x) {
             const char *code = args.items[i];
             const char *pc;
             bool pr;
-            if (ir_teq(p->type, T_STR) && !p->mut && md_ends_with(code, ".as_str()") && !place(d, a, &pc, &pr)) {
+            if (ir_teq(p->type, T_STR) && !p->mut && md_ends_with(code, ".as_str()") && (taken(d, a) || !place(d, a, &pc, &pr))) {
                 md_vec_push(&lets, DF(d, "let a%zu = %s;", i, own(d, a)));
                 md_vec_push(&names, DF(d, "a%zu.as_str()", i));
             } else {
@@ -860,7 +893,7 @@ static const char *float_lit(Dyn *d, double v, int *prec) {
     return neg ? DF(d, "%s_f64", r) : r;
 }
 
-static DEx e_(Dyn *d, IrNode *x) {
+static DEx e_plain(Dyn *d, IrNode *x) {
     Rs *r = RS(d);
     switch (x->k) {
     case IR_RAW: return dx(x->code, A_);
@@ -923,7 +956,7 @@ static DEx e_(Dyn *d, IrNode *x) {
         const IrFunc *f = md_map_get(&c->methods, x->method);
         const char *args = args_for(d, &x->args, &f->params);
         const char *owner = c->abstract ? DF(d, "<dyn %s>", trait_name(d, c->name)) : x->cls;
-        return dx(DF(d, "%s::%s(%s)%s", owner, ident(d, x->method), args, q(x->fails)), A_);
+        return dx(DF(d, "%s::%s(%s)%s", owner, ident(d, method_name(x->method)), args, q(x->fails)), A_);
     }
     case IR_SUPERCALL: {
         IrClass *owner = NULL;
@@ -1032,6 +1065,11 @@ static DEx e_(Dyn *d, IrNode *x) {
     dyn_unimplemented(d, "expression");
 }
 
+static DEx e_(Dyn *d, IrNode *x) {
+    DEx r = e_plain(d, x);
+    return taken(d, x) && !one_block(r.s) ? dx(DF(d, "{ let v = %s; v }", r.s), A_) : r;
+}
+
 /* ------------------------------------------------------------------------------------------------ statements */
 
 static void block(Dyn *d, const IrList *stmts);
@@ -1077,7 +1115,15 @@ static bool mutates_objects(Dyn *d, IrNode *s) {
 static void assign(Dyn *d, IrNode *target, const char *value) {
     if (target->k == IR_INDEX && IS(target->recv, "dict")) {
         const char *o = lval(d, target->obj);
-        DW(d, DF(d, "%s.set(%s, %s);", o, own(d, target->index), value));
+        bool shared = strstr(o, ".borrow_mut()") && strstr(value, ".borrow");
+        if (shared) {                                  /* the value first: it may borrow the object being changed */
+            DW(d, "{");
+            DW(d, DF(d, "    let mdc_value = %s;", value));
+            DW(d, DF(d, "    %s.set(%s, mdc_value);", o, own(d, target->index)));
+            DW(d, "}");
+        } else {
+            DW(d, DF(d, "%s.set(%s, %s);", o, own(d, target->index), value));
+        }
         return;
     }
     const char *place_ = lval(d, target);
@@ -1093,8 +1139,59 @@ static void assign(Dyn *d, IrNode *target, const char *value) {
     }
 }
 
+/* The target with every index that reads an object put in a variable first: the object being changed is borrowed while
+ * the index is evaluated. */
+static IrNode *settled(Dyn *d, IrNode *x, bool *open) {
+    if (x->k != IR_INDEX && x->k != IR_FIELDGET) return x;
+    IrNode *obj = settled(d, x->obj, open), *index = x->index;
+    if (index && strstr(own(d, index), ".borrow")) {
+        if (!*open) {
+            DW(d, "{");
+            kw_in(d->w);
+            *open = true;
+        }
+        const char *name = DF(d, "mdc_at%zu", d->w->lines.count);
+        DW(d, DF(d, "let %s = %s;", name, own(d, x->index)));
+        index = ir_node(d->A, IR_NAME, x->line, x->index->ty);
+        index->id = name;
+        index->kind = "local";
+    }
+    if (obj == x->obj && index == x->index) return x;
+    IrNode *now = ir_clone(d->A, x);
+    now->obj = obj;
+    now->index = index;
+    return now;
+}
+
+/* A loop over a field of self whose body calls nothing: Rust sees that the fields it changes are other ones. */
+static bool own_loop(const IrNode *s) {
+    if (s->iter->k != IR_FIELDGET || !is_self(s->iter->obj)) return false;
+    IrList nodes = {0};
+    ir_walk(s->body.items, s->body.count, &nodes);
+    bool calls = false;
+    for (size_t i = 0; i < nodes.count && !calls; ++i) {
+        IrKind k = nodes.items[i]->k;
+        calls = k == IR_CALL || k == IR_METHODCALL || k == IR_STATICCALL || k == IR_SUPERCALL || k == IR_CALLVALUE;
+    }
+    md_vec_free(&nodes);
+    return !calls;
+}
+
 static void stmt_(Dyn *d, IrNode *s) {
     Rs *r = RS(d);
+    if ((s->k == IR_ASSIGN || s->k == IR_AUGASSIGN) && s->target->k != IR_NAME) {
+        bool open = false;
+        IrNode *target = settled(d, s->target, &open);
+        if (open) {
+            IrNode *now = md_alloc(d->A, sizeof *now);
+            *now = *s;
+            now->target = target;
+            stmt_(d, now);
+            kw_out(d->w);
+            DW(d, "}");
+            return;
+        }
+    }
     switch (s->k) {
     case IR_VARDECL:
         DW(d, DF(d, "let %s%s: %s = %s;", s->mutable_ ? "mut " : "", ident(d, s->name), t(d, s->vtype), own(d, s->value)));
@@ -1107,11 +1204,25 @@ static void stmt_(Dyn *d, IrNode *s) {
             const char *l = lval(d, tg);
             DW(d, DF(d, "%s %s= %s;", l, s->op, own(d, s->value)));
         } else if (IS(s->op, "+") && ir_teq(tg->ty, T_STR)) {
-            const char *l = lval(d, tg);
-            DW(d, DF(d, "%s.push_str(%s);", l, sref(d, s->value)));
+            const char *l = lval(d, tg), *more = sref(d, s->value);
+            if (strstr(l, ".borrow_mut()") && strstr(more, ".borrow")) {
+                DW(d, "{");
+                DW(d, DF(d, "    let mdc_value = %s;", own(d, s->value)));
+                DW(d, DF(d, "    %s.push_str(mdc_value.as_str());", l));
+                DW(d, "}");
+            } else {
+                DW(d, DF(d, "%s.push_str(%s);", l, more));
+            }
         } else if (IS(s->op, "+") && tg->ty->kind == TY_LIST) {
-            const char *l = lval(d, tg);
-            DW(d, DF(d, "%s.extend(%s);", l, own(d, s->value)));
+            const char *l = lval(d, tg), *more = own(d, s->value);
+            if (strstr(l, ".borrow_mut()") && strstr(more, ".borrow")) {
+                DW(d, "{");
+                DW(d, DF(d, "    let mdc_value = %s;", more));
+                DW(d, DF(d, "    %s.extend(mdc_value);", l));
+                DW(d, "}");
+            } else {
+                DW(d, DF(d, "%s.extend(%s);", l, more));
+            }
         } else {
             assign(d, tg, binop(d, s->op, tg, s->value, tg->ty));
         }
@@ -1159,6 +1270,7 @@ static void stmt_(Dyn *d, IrNode *s) {
     }
     case IR_FOREACH: {
         const char *v0 = ident(d, s->vars.items[0]);
+        if (own_loop(s)) md_map_remove(&d->order.shared, DF(d, "%p", (const void *)s->iter));
         if (IS(s->kind, "list")) {
             DW(d, DF(d, "for %s in %s.iter() {", v0, ref_(d, s->iter, true)));
             add(&r->refvars, s->vars.items[0]);
@@ -1922,6 +2034,7 @@ static void setup(Dyn *d, MdArena *A, const IrModule *m, const char *spec, BkFai
     d->indent_unit = "    ";
     d->comment = "//";
     d->w = kw_new(A, d->indent_unit);
+    kit_order(A, m, &d->order);
 }
 
 static bool emit_module(const IrModule *m, const char *spec_name, const MdFiles *out) {

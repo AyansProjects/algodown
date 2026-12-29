@@ -26,7 +26,8 @@ static const char *const KEYWORDS[] = {
     "this", "throw", "true", "try", "var", "void", "while", "with", "abstract", "as", "covariant", "deferred",
     "dynamic", "export", "extension", "external", "factory", "Function", "get", "implements", "import", "interface",
     "late", "library", "mixin", "operator", "part", "required", "set", "static", "typedef", "await", "yield", "async",
-    "sync", "mdc", "hashCode", "runtimeType", "toString", "noSuchMethod", "main", "print", NULL};
+    "sync", "mdc", "hashCode", "runtimeType", "toString", "noSuchMethod", "main", "print",
+    "int", "double", "bool", "num", "math", "stdout", "stderr", "stdin", "exit", NULL};
 
 static bool in_list(const char *const *list, const char *s) {
     for (size_t i = 0; list[i]; ++i)
@@ -40,7 +41,11 @@ static const char *op_of(const char *name) {
     return NULL;
 }
 
-static const char *ident(Dyn *d, const char *n) { return in_list(KEYWORDS, n) ? DF(d, "%s_", n) : n; }
+static const char *const TYPES[] = {"List", "Map", "Set", "String", "Object", "Function", "StringBuffer", NULL};
+
+static const char *ident(Dyn *d, const char *n) {
+    return in_list(KEYWORDS, n) || dyn_hides_type(d, n, TYPES) ? DF(d, "%s_", n) : n;
+}
 
 static const char *dstr(Dyn *d, const char *s) { return kit_replace(d->A, dyn_json_str(d->A, s), "$", "\\$"); }
 

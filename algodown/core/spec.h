@@ -19,6 +19,7 @@ typedef struct {
 typedef struct {
     size_t count;
     const char **cells;
+    size_t line;
 } MdRow;
 
 typedef struct {
@@ -43,7 +44,18 @@ typedef struct {
     MD_VEC(MdItem) items;
     MD_VEC(const char *) doc;
     MD_VEC(MdNativeCode) native;
+    MdMap units;
     MdMap library;          /* function name -> standard library module (const char *) */
+    /* source 0.2 */
+    bool modern, test;      /* read with the 0.2 clauses; a test body, which may also use `raises` */
+    const char *association;    /* the function, class or `Class.method` a test belongs to */
+    const char *resource;   /* the CSV file named by From `file.csv`. */
+    const char *origin;     /* the CSV file a row came from, as the document names it */
+    const char *document;   /* the companion file the section is in; NULL for the document itself */
+    const char *inputs, *want;  /* a table row's inputs and expected cell, for reports */
+    size_t row_line, group; /* the row's line; the line of the Tests section a fixture belongs to */
+    MD_VEC(size_t) scopes;  /* the lines of the Tests sections around a test, outermost first */
+    size_t assertions;      /* the checks the checker found in a test body */
     bool english;
     size_t english_first, english_past;
 } MdCoreSection;
@@ -63,7 +75,25 @@ typedef struct {
     bool broken;
 } MdOtherSection;
 
+/* Starts each line that a test program prints for the runner. A document can't contain it. */
+#define MD_TEST_MARK "@algodown:"
+
+/* One check in a test body. The generated program prints its number and the values when it fails. */
 typedef struct {
+    size_t line;
+    const char *kind;       /* compare | close | percent | raises | condition */
+    const char *source;     /* the check as code */
+    const char *op;         /* the comparison of a `compare` check */
+} MdCheckInfo;
+
+typedef struct {
+    bool hierarchical;
+    bool test_entry;        /* a test program: its core sections include `test` bodies and a dispatcher */
+    const char **body_lines;                /* 0.2: `lines` as the sections were read, without their documentation */
+    MD_VEC(MdCheckInfo) checks;
+    MdMap accessors;        /* dataset name -> the function that returns its rows */
+    MD_VEC(MdCoreSection *) datasets;
+    MD_VEC(MdCoreSection *) tests; /* independent bodies, checked as isolated entry points */
     const char *project;
     const char *expected;   /* text fence in the Output section, including its final newline */
     int tensor_line;        /* first shape or operation, for target diagnostics after lowering */
@@ -84,6 +114,8 @@ extern const char *const MD_FIRST_PARTY[];
 
 /* parser.parse(): reads `text` (any line endings). Errors go to `errors` (raised unless it collects). */
 MdSpec *md_parse_spec(MdArena *arena, const char *text, MdErrors *errors);
+/* Migration checking keeps the original text and source positions. */
+MdSpec *md_parse_versioned(MdArena *arena, const char *text, MdErrors *errors, bool preview);
 
 /* parser._Src.col(): the 0-based character column of `needle` on `line` (pointing inside backticks if it appears that
  * way), searching from the end when `last`. False if it isn't there. */

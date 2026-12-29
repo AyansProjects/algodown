@@ -11,6 +11,7 @@ Review generated and native code before you run it.
 - [Guide for AI agents](for-agents.md): commands, machine-readable diagnostics and a runnable template.
 - [Language](language.md): file names, steps, values, types, built-in functions and the standard library.
 - [Numbered English grammar](english-grammar.md): exact step syntax, precedence and rejected phrasings.
+- [Source 0.2](algodown-0.2.md): opt-in tests, units, equations and datasets, with a syntax table and migration.
 - [Source grammar](../algodown/schema/grammar.md): the whole document format.
 - [Diagnostics](diagnostics.md): ten mistakes with corrections, and the index of codes.
 - [Diagnostic schema](../algodown/schema/diagnostics-v2.schema.json): the output of `check --json=v2`.

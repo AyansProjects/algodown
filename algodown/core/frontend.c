@@ -1,5 +1,6 @@
 #include "frontend.h"
 #include "source_version.h"
+#include "spec.h"
 #include "value_source.h"
 
 #include <errno.h>
@@ -2459,7 +2460,7 @@ static bool project_name(const char *name) {
     return true;
 }
 
-static bool front_matter(char *line, const Diagnostics *diagnostics, size_t number, MdSource *source, bool *versioned,
+static bool front_matter(char *line, const Diagnostics *diagnostics, size_t number, MdSource *source, bool *versioned, bool *hierarchical,
                          bool (*recognizes_target)(const char *)) {
     char *colon = strchr(line, ':');
     if (!colon) return true;
@@ -2472,7 +2473,8 @@ static bool front_matter(char *line, const Diagnostics *diagnostics, size_t numb
     if (md_version_key(line)) {
         if (*versioned) return error_at(diagnostics, number, 1, MD_VERSION_REPEATED);
         *versioned = true;
-        if (strcmp(value, MD_SOURCE_VERSION) != 0) return error_at(diagnostics, number, 1, MD_VERSION_ERROR);
+        *hierarchical = !strcmp(value, MD_SOURCE_HIERARCHICAL);
+        if (!md_supported_version(value)) return error_at(diagnostics, number, 1, MD_VERSION_ERROR);
     } else if (strcmp(line, MD_OLD_NAME) == 0) {
         bool ok = error_at(diagnostics, number, 1, MD_OLD_VERSION_KEY);
         if (!diagnostics->capture) fputs("  hint: " MD_OLD_VERSION_HINT "\n", stderr);
@@ -2596,12 +2598,68 @@ static bool skipped_step(const char *text, size_t indent, size_t content) {
     return white(next) || (content && ((next >= 'A' && next <= 'Z') || next == '*'));
 }
 
+/* For scalar-only extensions, use the same section boundaries as the full
+ * compiler. Never silently drop a test or data declaration on this path. */
+static bool scalar_sections(FILE *input, size_t front_lines, const Diagnostics *d, const MdSource *source,
+                            Lines *constants, Lines *functions, Lines *main_lines, bool *seen_main) {
+    MdArena arena = {0};
+    MdBuf text = {0};
+    MdErrors errors = {&arena, true, {0}, NULL};
+    md_buf_printf(&text, "---\nproject: %s\nalgodown: 0.2\n", source->project);
+    for (size_t i = 4; i < front_lines; ++i) md_buf_putc(&text, '\n');
+    md_buf_put(&text, "---\n");
+    char bytes[8192];
+    size_t n;
+    while ((n = fread(bytes, 1, sizeof bytes, input)) != 0) md_buf_putn(&text, bytes, n);
+    bool ok = !ferror(input) && strlen(text.data) == text.length &&
+              md_invalid_utf8((unsigned char *)text.data, text.length) == INVALID;
+    if (!ok) error_at(d, front_lines + 1, 1, "expected a UTF-8 scalar body");
+    MdSpec *spec = ok ? md_parse_spec(&arena, text.data, &errors) : NULL;
+    if (ok && (errors.items.count || spec->tests.count || spec->datasets.count))
+        ok = error_at(d, front_lines + 1, 1, "this document requires the full-language checker");
+    for (size_t i = 0; ok && i < spec->core.count; ++i) {
+        MdCoreSection *s = spec->core.items[i];
+        bool entry = md_equal(s->kind, "main"), host = md_equal(s->kind, "host functions");
+        if (entry && *seen_main) ok = error_at(d, s->line, 1, "duplicate Main section");
+        if (entry) *seen_main = true;
+        if (md_equal(s->kind, "constants")) {
+            for (size_t j = 0; ok && j < s->items.count; ++j) {
+                MdItem item = s->items.items[j];
+                ok = remember(constants, d, md_strip_chars(&arena, item.text, "` "), item.line, 0, 0, 0, false, false);
+            }
+            continue;
+        }
+        if (!entry && !host && !md_equal(s->kind, "functions") && !md_equal(s->kind, "function")) {
+            ok = error_at(d, s->line, 1, "this section requires a full-language backend");
+            break;
+        }
+        for (size_t j = 0; ok && j < s->code.count; ++j) {
+            MdCode block = s->code.items[j];
+            size_t count = 0;
+            const char **lines = md_splitlines(&arena, block.source, &count);
+            for (size_t k = 0; ok && k < count; ++k) {
+                const char *at = skip_white(lines[k]);
+                if (!*at || *at == '#') continue;
+                size_t indent = (size_t)(at - lines[k]);
+                if (memchr(lines[k], '\t', indent))
+                    ok = error_at(d, block.line + k, 1, "indent with spaces in the native compiler");
+                else ok = remember(entry ? main_lines : functions, d, lines[k], block.line + k, indent, indent,
+                                   block.line - 1, false, host);
+            }
+        }
+    }
+    md_vec_free(&errors.items);
+    md_buf_free(&text);
+    md_arena_free(&arena);
+    return ok;
+}
+
 static bool check(FILE *input, const Diagnostics *diagnostics, MdSource *source,
                   bool (*recognizes_target)(const char *)) {
     char *line = NULL;
     size_t capacity = 0, number = 0, section_level = 0, content = 0;
     size_t length;
-    bool metadata = false, seen_main = false, ok = true, versioned = false;
+    bool metadata = false, seen_main = false, ok = true, versioned = false, hierarchical = false;
     enum { OUTSIDE, MAIN, FUNCTIONS, HOST_FUNCTIONS, CONSTANTS } section = OUTSIDE;
     enum { NO_BODY, CODE_BODY, ENGLISH_BODY } body = NO_BODY;
     Fence fence = {0};
@@ -2634,8 +2692,13 @@ static bool check(FILE *input, const Diagnostics *diagnostics, MdSource *source,
             continue;
         }
         if (metadata) {
-            if (strcmp(text, "---") == 0) metadata = false;
-            else ok = front_matter(text, diagnostics, number, source, &versioned, recognizes_target);
+            if (strcmp(text, "---") == 0) {
+                metadata = false;
+                if (hierarchical && source->project) {
+                    ok = scalar_sections(input, number, diagnostics, source, &constants, &functions, &main, &seen_main);
+                    break;
+                }
+            } else ok = front_matter(text, diagnostics, number, source, &versioned, &hierarchical, recognizes_target);
             continue;
         }
         size_t marks = indent <= 3 ? fence_length(text) : 0;

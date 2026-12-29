@@ -31,6 +31,11 @@ def new_ptr[T: Movable](var value: T) -> Pointer[T, Heap]:
     return p
 
 
+def value_now[T: ImplicitlyCopyable](value: T) -> T:
+    """A copy, taken before the operands after it run."""
+    return value
+
+
 def at[T: AnyType](addr: Int) -> Pointer[T, Heap]:
     return Pointer[T, Heap](unsafe_from_address=addr)
 

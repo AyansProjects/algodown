@@ -18,6 +18,7 @@ typedef struct MdNode MdNode;
 struct MdNode {
     MdNodeType type;
     int level;                 /* heading: 1 to 6 */
+    bool row_mismatch; /* Markdown padded or truncated this table row. */
     bool has_map;
     size_t map[2];             /* 0-based source lines [first, past) */
     const char *info;          /* fence: the text after the opening marker; ordered list item: its number */

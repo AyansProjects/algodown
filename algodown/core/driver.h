@@ -19,7 +19,33 @@ const char *md_source_name(MdArena *arena, const char *path);
 #define MD_DRIVER_LEGACY (-100)       /* use the scalar frontend and generator */
 #define MD_DRIVER_NO_BACKEND (-101)   /* the pack has no backend and the scalar frontend can't read the spec */
 
+/* What `algodown test` has reported so far, over all targets. */
 typedef struct {
+    const char *name;
+    size_t total, failed;
+} MdReportTarget;
+
+typedef struct {
+    const char *path, *message, *hint, *target;     /* target: NULL when the error is in the document */
+    size_t line, column;                            /* 0: none */
+} MdReportError;
+
+typedef struct {
+    MdArena arena;
+    size_t total, failed;
+    bool listed;                    /* the tests were listed, not run */
+    MD_VEC(MdReportTarget) targets;
+    MD_VEC(MdReportError) errors;   /* problems that kept tests from running */
+    bool suite;                     /* the output is one case of a suite, which reports it */
+    const char *failure;            /* why the program's output is wrong, and the first lines that differ */
+    const char *expected, *actual;
+} MdReport;
+
+/* Prints the end of the report. `status` is the command's exit status. */
+void md_report_end(MdReport *report, bool json, int status);
+
+typedef struct {
+    MdReport *report;
     MdCommand command;
     const char *spec_path;
     const char *target;               /* --target, or NULL */
@@ -34,6 +60,9 @@ typedef struct {
     const char *const *program_args;
     size_t program_arg_count;
     unsigned json_version;            /* 0: human-readable, 1: --json, 2: --json=v2 */
+    bool test_list, test_json;
+    const char *filter;
+    bool preview; /* check only, parse as 0.2 without editing */
     bool check_format;
     bool library;                     /* build only, emit an importable module without Main */
     const char *deploy;               /* build only, comma-separated additional files */

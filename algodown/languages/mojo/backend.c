@@ -37,7 +37,7 @@ static const char *const M_KEYWORDS[] = {
     "deinit", "inout", "fn", "struct", "trait", "alias", "comptime", "raises", "capturing", "read", "Self", "self",
     "match", "case", "type", "print", "len", "range", "min", "max", "abs", "String", "Int", "Float64", "Bool", "List",
     "Dict", "Pointer", "Error", "Never", "Tuple", "Span", "StringSlice", "Optional", "atof", "mdc", "box", "main",
-    "run", "object", "int", "float", "str", "bool", NULL};
+    "run", "object", "int", "float", "str", "bool", "std", NULL};
 
 /* members every class struct has: fields and methods can't take these names */
 static const char *const M_GENERATED[] = {"ID", "new", "setup", "ptr", "obj", "base", "mdc_str", "mdc_eq", NULL};
@@ -743,7 +743,7 @@ static DEx mj_bmethod(Dyn *d, const IrNode *x) {
     dyn_unimplemented(d, DF(d, "%s.%s", recv, n));
 }
 
-static DEx mj_e_(Dyn *d, const IrNode *x) {
+static DEx mj_e_plain(Dyn *d, const IrNode *x) {
     Zg *z = ZG(d);
     Mj *mj = MJ(d);
     switch (x->k) {
@@ -863,6 +863,12 @@ static DEx mj_e_(Dyn *d, const IrNode *x) {
     }
     default: return zig_e_(d, x);
     }
+}
+
+/* Mojo passes a reference to a field, so a later call that changes the field would show: `f(c[].n, c[].next())`. */
+static DEx mj_e_(Dyn *d, const IrNode *x) {
+    DEx r = mj_e_plain(d, x);
+    return kit_marked(&d->order.reads, x) ? zdx(DF(d, "mdc.value_now(%s)", r.s), ZA) : r;
 }
 
 /* ------------------------------------------------------------------------------------------------ statements */
@@ -1331,7 +1337,7 @@ static void mj_setup_fn(Dyn *d, const IrClass *c, MdMap *taken) {
     const IrList *body = c->post_init && c->post_init->body.count ? &c->post_init->body : &empty;
     IrStrs self_only = {0};
     md_vec_push(&self_only, "self");
-    ZFn *info = zig_analyse(d, &self_only, body, taken, NULL);
+    ZFn *info = zig_analyse(d, &self_only, body, taken, c->name);
     md_vec_free(&self_only);
     bool fails = zig_ctor_fails(d, c->name);
     zig_begin(d, info, T_NONE, fails);
@@ -1675,6 +1681,7 @@ static void setup(Dyn *d, MdArena *A, const IrModule *m, const char *spec, BkFai
         if (!mj_comptime_ok(d, k->type)) zset_add(&mj->list_consts, k->name);
     }
     dyn_func_names(d);
+    kit_order(A, m, &d->order);
 }
 
 static bool emit_module(const IrModule *m, const char *spec_name, const MdFiles *out) {

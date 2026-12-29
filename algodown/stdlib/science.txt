@@ -1,0 +1,7 @@
+True False
+True False False
+True False False True
+True False
+a tolerance must be zero or a positive number
+[{'name': 'steel, "grade A"', 'mass': '7.85'}, {'name': 'two\nlines', 'mass': ''}]
+algodown-science.csv:2: expected 2 fields, found 1

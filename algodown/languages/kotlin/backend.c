@@ -26,7 +26,7 @@ static const char *const NAMES[][2] = {{"__lt__", "opLt"}, {"__le__", "opLe"}, {
 static const char *const KEYWORDS[] = {
     "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is", "null",
     "object", "package", "return", "super", "this", "throw", "true", "try", "typealias", "typeof", "val", "var",
-    "when", "while", "it", "Mdc", NULL};
+    "when", "while", "it", "Mdc", "hashCode", "toString", NULL};
 
 static bool in_list(const char *const *list, const char *s) {
     for (size_t i = 0; list[i]; ++i)
@@ -56,7 +56,17 @@ typedef struct {
 
 #define KT(d) ((Kt *)(d)->lang)
 
-static const char *ident(Dyn *d, const char *n) { return in_list(KEYWORDS, n) ? DF(d, "%s_", n) : n; }
+static const char *const TYPES[] = {"Math", "String", "List", "Map", "Set", "Long", "Double", NULL};
+
+static const char *ident(Dyn *d, const char *n) {
+    return in_list(KEYWORDS, n) || dyn_hides_type(d, n, TYPES) ? DF(d, "%s_", n) : n;
+}
+
+/* A method that every class has keeps its own name for `__str__` alone. */
+static const char *method_name(Dyn *d, const char *name) {
+    const char *n = mapped(name);
+    return n == name ? ident(d, name) : n;
+}
 
 /* A Kotlin string literal (`$` starts a template; Kotlin has no `\f`). */
 static const char *kstr(Dyn *d, const char *s) {
@@ -414,12 +424,12 @@ static DEx e_(Dyn *d, const IrNode *x) {
         }
         if (IS(x->method, "__str__")) return dx(DF(d, "%s.toString()", e(d, x->obj, A_)), A_);
         const char *o = e(d, x->obj, A_);
-        return dx(DF(d, "%s.%s(%s)", o, ident(d, mapped(x->method)), args_of(d, &x->args)), A_);
+        return dx(DF(d, "%s.%s(%s)", o, method_name(d, x->method), args_of(d, &x->args)), A_);
     }
     case IR_STATICCALL: return dx(DF(d, "%s.%s(%s)", x->cls, ident(d, x->method), args_of(d, &x->args)), A_);
     case IR_SUPERCALL:
         if (IS(x->method, "__str__")) return dx("super.toString()", A_);
-        return dx(DF(d, "super.%s(%s)", ident(d, mapped(x->method)), args_of(d, &x->args)), A_);
+        return dx(DF(d, "super.%s(%s)", method_name(d, x->method), args_of(d, &x->args)), A_);
     case IR_BUILTIN: return builtin(d, x);
     case IR_BUILTINMETHOD: return bmethod(d, x);
     case IR_BINOP: {
@@ -745,7 +755,7 @@ static const char *sig(Dyn *d, const IrFunc *f, const IrClass *owner) {
     md_vec_free(&ps);
     const char *ret = IS(f->name, "__str__") ? "String" : t(d, f->ret);
     const char *mods = owner && op_row(f->name) >= 0 ? "operator " : "";
-    return DF(d, "%sfun %s%s(%s)%s", mods, tp, ident(d, mapped(f->name)), params, IS(ret, "Unit") ? "" : DF(d, ": %s", ret));
+    return DF(d, "%sfun %s%s(%s)%s", mods, tp, method_name(d, f->name), params, IS(ret, "Unit") ? "" : DF(d, ": %s", ret));
 }
 
 /* Kotlin parameters are read-only: one the body reassigns gets a local copy. */

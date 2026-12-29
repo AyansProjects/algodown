@@ -62,6 +62,16 @@ try {
     # The command uses the packs beside it.
     $output = Invoke-Checked "$selected\algodown.exe" @('run', $spec, '--target', 'c', '-o', (Join-Path $work 'run hello'))
     if (($output -join "`n") -cnotmatch '(^|\n)Hello, world!$') { throw "Unexpected output from algodown: $output" }
+    # So does a link to it in another folder, which is how WinGet starts a program. Making one needs Developer Mode or
+    # an administrator.
+    $link = Join-Path $work 'links é\algodown.exe'
+    New-Item -ItemType Directory -Path (Split-Path $link) | Out-Null
+    try { New-Item -ItemType SymbolicLink -Path $link -Target "$selected\algodown.exe" -ErrorAction Stop | Out-Null }
+    catch { Write-Warning "Skipped the link check: $_"; $link = $null }
+    if ($link) {
+        $output = Invoke-Checked $link @('run', $spec, '--target', 'c', '-o', (Join-Path $work 'run link'))
+        if (($output -join "`n") -cnotmatch '(^|\n)Hello, world!$') { throw "Unexpected output through a link: $output" }
+    }
     Push-Location -LiteralPath $generated
     try {
         $flags = @('/nologo', '/std:c11', '/utf-8', '/MT', '/D_CRT_SECURE_NO_WARNINGS', '/Fe:hello.exe')

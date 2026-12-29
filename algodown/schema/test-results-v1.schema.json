@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Algodown test results v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "results", "errors", "summary"],
+  "properties": {
+    "version": {"const": 1},
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "line", "target", "name", "group", "row", "status", "category", "inputs", "check", "check_line",
+                     "expected", "actual", "difference", "tolerance", "message", "output"],
+        "properties": {
+          "source": {"type": "string", "description": "The document, companion file or CSV file that holds the case."},
+          "line": {"type": "integer", "minimum": 0},
+          "target": {"type": "string"},
+          "name": {"type": "string"},
+          "group": {"type": ["string", "null"], "description": "The function, method or type that the case belongs to."},
+          "row": {"type": "integer", "minimum": 0, "description": "The line of a table row, or 0."},
+          "status": {"enum": ["listed", "passed", "failed"]},
+          "category": {"enum": [null, "assertion", "error", "incomplete", "output", "build"]},
+          "inputs": {"type": ["string", "null"]},
+          "check": {"type": ["string", "null"]},
+          "check_line": {"type": "integer", "minimum": 0},
+          "expected": {"type": ["string", "null"]},
+          "actual": {"type": ["string", "null"]},
+          "difference": {"type": ["string", "null"]},
+          "tolerance": {"type": ["string", "null"]},
+          "message": {"type": ["string", "null"]},
+          "output": {"type": ["string", "null"], "description": "What the case printed itself."}
+        }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "description": "What kept tests from running, such as a type error, a missing file or a missing toolchain.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "line", "column", "target", "message", "hint"],
+        "properties": {
+          "source": {"type": "string"},
+          "line": {"type": "integer", "minimum": 0},
+          "column": {"type": "integer", "minimum": 0},
+          "target": {"type": ["string", "null"], "description": "Null when the document is wrong on every target."},
+          "message": {"type": "string"},
+          "hint": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "passed", "failed", "errors", "success", "targets"],
+      "properties": {
+        "total": {"type": "integer", "minimum": 0},
+        "passed": {"type": "integer", "minimum": 0},
+        "failed": {"type": "integer", "minimum": 0},
+        "errors": {"type": "integer", "minimum": 0},
+        "success": {"type": "boolean"},
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["target", "total", "passed", "failed"],
+            "properties": {
+              "target": {"type": "string"},
+              "total": {"type": "integer", "minimum": 0},
+              "passed": {"type": "integer", "minimum": 0},
+              "failed": {"type": "integer", "minimum": 0}
+            }
+          }
+        }
+      }
+    }
+  }
+}

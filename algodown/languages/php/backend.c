@@ -21,10 +21,10 @@ static const char *const NAMES[][2] = {
 /* words PHP doesn't allow as function or class names */
 static const char *const RESERVED[] = {
     "abstract", "and", "array", "as", "break", "callable", "case", "catch", "class", "clone", "const", "continue",
-    "declare", "default", "do", "echo", "else", "elseif", "empty", "enddeclare", "endfor", "endforeach", "endif",
+    "declare", "default", "die", "do", "echo", "else", "elseif", "empty", "enddeclare", "endfor", "endforeach", "endif",
     "endswitch", "endwhile", "enum", "eval", "exit", "extends", "final", "finally", "fn", "for", "foreach",
     "function", "global", "goto", "if", "implements", "include", "instanceof", "insteadof", "interface", "isset",
-    "list", "match", "namespace", "new", "or", "print", "private", "protected", "public", "readonly", "require",
+    "let", "list", "match", "namespace", "new", "or", "print", "private", "protected", "public", "readonly", "require",
     "return", "static", "switch", "throw", "trait", "try", "unset", "use", "var", "while", "xor", "yield", "int",
     "float", "bool", "string", "mixed", "void", "never", "null", "true", "false", "object", "iterable", "parent",
     "self", "main", NULL};

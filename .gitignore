@@ -146,6 +146,7 @@ $RECYCLE.BIN/
 .claude/
 .cursor/
 .aider*
+/AGENTS.md
 /CLAUDE.md
 /CLAUDE.local.md
 /private/

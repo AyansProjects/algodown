@@ -544,6 +544,16 @@ static IrNode *name_expr(Checker *C, const PyNode *node, Scope *scope, int ln, c
         if (IS(v->kind, "error")) cerr(C, ln, NULL, node, "use `%s.message` for the error text", id);
         return n;
     }
+    const char *access = md_map_get(&C->prog->accessors,id);
+    if (access) {
+        IrFunc *fn = md_map_get(&C->m->funcs,access);
+        if (fn) {
+            edge(C,access);
+            IrNode *call = NEW(IR_CALL,ln,fn->ret);
+            call->func = access;
+            return call;
+        }
+    }
     IrConst *k = md_map_get(&C->m->consts, id);
     if (k) {
         IrNode *n = NEW(IR_NAME, ln, k->type);
@@ -721,6 +731,7 @@ typedef struct {
     IrTypes targs;
     IrIndexes mut;
     IrKws kw;
+    IrList raw;                 /* the values before they took the parameters' types */
 } Args;
 
 static const char *signature(Checker *C, const IrFunc *fd) {
@@ -755,11 +766,13 @@ static Args args_of(Checker *C, IrFunc *fd, const PyNode *node, Scope *scope, in
         const PyNode *a = b.slots[i];
         const IrType *pt = ir_substitute(p->type, &u);
         if (a && a->kind == PY_Lambda && fd->tparams.count && free_in(pt, &fd->tparams)) {
+            md_vec_push(&out.raw, NULL);
             md_vec_push(&later, i);       /* its parameter types come from the other arguments */
             md_vec_push(&out.vals, NULL);
             continue;
         }
         if (!a) {
+            md_vec_push(&out.raw, NULL);
             if (!p->default_)              /* only while constants are checked */
                 cerr(C, ln, "pass every argument", node, "`%s` can't leave out `%s` here", fd->name, p->name);
             md_vec_push(&out.vals, ir_clone(C->A, p->default_));
@@ -780,6 +793,7 @@ static Args args_of(Checker *C, IrFunc *fd, const PyNode *node, Scope *scope, in
             mutating_use(C, v, a);
             md_vec_push(&out.mut, i);
         }
+        md_vec_push(&out.raw, v);
         md_vec_push(&out.vals, ir_is_tensor(pt) ? v : coerce(C, v, ir_substitute(p->type, &u), ln, a));
     }
     for (size_t k = 0; k < later.count; ++k) {
@@ -888,6 +902,22 @@ static IrNode *builtin(Checker *C, const char *name, const PyNode *node, Scope *
 static IrNode *keyed(Checker *C, const char *name, const PyNode *node, Scope *scope, int ln, IrNode *obj);
 static IrNode *builtin_method(Checker *C, IrNode *obj, const char *name, const PyNode *node, Scope *scope, int ln);
 
+/* `A = E ± T` and `is within` compare two whole numbers as whole numbers: a float can't tell 2^53 from 2^53 + 1. */
+static void whole_comparison(Checker *C, const IrFunc *fd, IrNode *c, const IrList *raw) {
+    const char *name = md_whole_comparison(fd->name);
+    if (!name || !ir_teq(raw->items[0]->ty, T_INT) || !ir_teq(raw->items[1]->ty, T_INT)) return;
+    bool library = false;                       /* a document may have an `is_close` of its own */
+    for (size_t i = 0; i < C->prog->core.count; ++i) {
+        const MdMap *names = &C->prog->core.items[i]->library;
+        library = library || (md_map_has(names, name) && md_map_has(names, fd->name));
+    }
+    if (!library) return;
+    c->func = name;
+    c->args.items[0] = raw->items[0];
+    c->args.items[1] = raw->items[1];
+    edge(C, name);
+}
+
 static IrNode *call(Checker *C, const PyNode *node, Scope *scope, int ln, const IrType *expected) {
     for (size_t i = 0; i < node->u.Call.keywords.count; ++i)
         if (!node->u.Call.keywords.items[i]->u.keyword.arg)
@@ -908,6 +938,7 @@ static IrNode *call(Checker *C, const PyNode *node, Scope *scope, int ln, const 
             IrNode *c = NEW(IR_CALL, ln, shape ? shape : ir_substitute(fd->ret, &tenv));
             c->func = fd->name;
             c->args = a.vals;
+            whole_comparison(C, fd, c, &a.raw);
             c->targs = a.targs;
             c->mut_args = a.mut;
             c->kw = a.kw;

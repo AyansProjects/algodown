@@ -127,6 +127,7 @@ struct Dyn {
     const IrModule *m;
     const char *spec;
     KWriter *w;
+    KitOrder order;              /* set by a pack that calls kit_order() in its setup */
     int tmp;
     MdMap func_names;            /* name -> const char * */
     DynOps ops;
@@ -186,6 +187,13 @@ const char *dyn_operator_method(const char *name);
 /* MATH: the maths functions called through rt() under their own names */
 bool dyn_is_math(const char *name);
 bool dyn_reserved(const Dyn *d, const char *name);
+/* Whether name is a function of the document that the C library also has (for the C, C++, Objective-C and Swift packs). */
+bool dyn_c_library_name(const Dyn *d, const char *name);
+/* Whether name is a function of the document (not a native one) and in names. */
+bool dyn_hides_function(const Dyn *d, const char *name, const char *const *names);
+/* Whether name is in names, the target's types that generated code uses, and is a variable or a function here: a class,
+ * enum or constant of the document keeps its name. */
+bool dyn_hides_type(const Dyn *d, const char *name, const char *const *names);
 
 /* The base hooks, for packs that extend them (the reference's super() calls). */
 const char *dyn_base_ident(Dyn *d, const char *name);

@@ -5,6 +5,7 @@
 #include "errors.h"
 #include "pyast.h"
 #include "spec.h"
+const char *md_unit_name(MdArena *arena, const char *heading);
 
 /* looks_english(): a type written in words (`whole number`, `list of text`), not as code (`int`, `list[str]`). */
 bool md_english_looks(const char *text);
@@ -40,7 +41,8 @@ PyNode *md_english_position(MdArena *arena, PyNode *e);
 /* `max value` -> `max_value`, or NULL when the words don't make a name. */
 const char *md_english_name(MdArena *arena, const char *words);
 
-/* mathtex.c: LaTeX maths -> a Python expression tree, or NULL with *error (the SyntaxError's message). */
-PyNode *md_parse_math(MdArena *arena, const char *source, const char **error);
+/* mathtex.c: LaTeX maths -> a Python expression tree, or NULL with *error (the SyntaxError's message). `modern` adds
+ * the commands of source 0.2. */
+PyNode *md_parse_math(MdArena *arena, const char *source, bool modern, const char **error);
 
 #endif

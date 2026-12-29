@@ -1,5 +1,6 @@
 /* Bodies and statements: the part of the reference's core/check.py from `body` to `_decl_of`. */
 #include "check_internal.h"
+#include "english.h"
 
 #include <stdio.h>
 
@@ -115,24 +116,22 @@ void check_body(Checker *C, IrFunc *f, IrClass *c) {
              f->name, a_type(C, f->ret));
 }
 
-void check_main(Checker *C, MdCoreSection *sec) {
-    IrFunc *fn = md_alloc(C->A, sizeof *fn);
-    memset(fn, 0, sizeof *fn);
-    fn->name = "<main>";
-    fn->ret = T_NONE;
-    fn->line = (int)sec->line;
+static void test_begins(Checker *C, MdCoreSection *sec, Scope *scope, IrList *out);
+static void test_ends(Checker *C, MdCoreSection *sec, Scope *scope, IrList *out);
+
+/* The statements of Main, or of a test body: its blocks share one scope. */
+static void check_statements(Checker *C, MdCoreSection *sec, IrFunc *fn, IrList *stmts) {
     C->fn = fn;
-    C->m->main_line = (int)sec->line;
-    if (!md_map_has(&C->calls, "main")) {
+    C->cls = NULL;
+    if (!md_map_has(&C->calls, cur_key(C))) {
         MdMap *s = md_alloc(C->A, sizeof *s);
         memset(s, 0, sizeof *s);
-        md_map_set(&C->calls, "main", s);
+        md_map_set(&C->calls, cur_key(C), s);
     }
-    C->cls = NULL;
-    IrList stmts = {0};
     Scope *scope = scope_new(C, NULL, false);
     C->try_depth = 0;
     reset_narrowing(C);
+    if (sec->test) test_begins(C, sec, scope, stmts);
     for (size_t k = 0; k < sec->code.count; ++k) {
         int first = (int)sec->code.items[k].line;
         PyNode *tree = parse_code(C, sec->code.items[k].source, first);
@@ -140,16 +139,37 @@ void check_main(Checker *C, MdCoreSection *sec) {
         C->code_col = 0;
         for (size_t i = 0; i < tree->u.Module.body.count; ++i) {
             const PyNode *n = tree->u.Module.body.items[i];
-            if (n->kind == PY_FunctionDef || n->kind == PY_ClassDef)
-                cerr(C, first + n->lineno - 1, "move it to `## Functions` or a `## Class:` section", NULL,
-                     "definitions go in their own sections; `## Main` holds statements");
+            if (n->kind != PY_FunctionDef && n->kind != PY_ClassDef) continue;
+            if (sec->test)
+                cerr(C, first + n->lineno - 1, "move it to a Functions or type section", NULL,
+                     "definitions go in their own sections; a test holds statements");
+            cerr(C, first + n->lineno - 1, "move it to `## Functions` or a `## Class:` section", NULL,
+                 "definitions go in their own sections; `## Main` holds statements");
         }
-        TRY_FINALLY(C, block(C, &tree->u.Module.body, scope, &stmts), check_captures(C));
+        TRY_FINALLY(C, block(C, &tree->u.Module.body, scope, stmts), check_captures(C));
     }
+    if (sec->test) test_ends(C, sec, scope, stmts);
+    C->fn = NULL;
+}
+
+void check_main(Checker *C, MdCoreSection *sec) {
+    IrFunc *fn = md_alloc(C->A, sizeof *fn);
+    memset(fn, 0, sizeof *fn);
+    fn->name = "<main>";
+    fn->ret = T_NONE;
+    fn->line = (int)sec->line;
+    C->m->main_line = (int)sec->line;
+    IrList stmts = {0};
+    check_statements(C, sec, fn, &stmts);
     C->m->main = stmts;
     C->m->has_main = true;
-    C->m->main_line = (int)sec->line;
-    C->fn = NULL;
+}
+
+/* A test body that is one of several in a program: a function that the program's Main calls. */
+void check_case(Checker *C, IrFunc *f, MdCoreSection *sec) {
+    IrList stmts = {0};
+    check_statements(C, sec, f, &stmts);
+    f->body = stmts;
 }
 
 static IrNode *narrowing_stmt(Checker *C, const PyNode *n, Scope *scope);
@@ -172,8 +192,14 @@ MD_NOINLINE static IrNode *guarded_stmt(Checker *C, const PyNode *n, Scope *scop
     return s;
 }
 
+#include "testing.h"
+
 void block(Checker *C, const PyList *nodes, Scope *scope, IrList *out) {
     for (size_t i = 0; i < nodes->count; ++i) {
+        if (C->testing && nodes->items[i]->kind == PY_Assert) {
+            test_check(C, nodes->items[i], scope, out);
+            continue;
+        }
         IrNode *s = guarded_stmt(C, nodes->items[i], scope);
         if (s) md_vec_push(out, s);
     }
@@ -562,6 +588,7 @@ static IrNode *stmt(Checker *C, const PyNode *n, Scope *scope) {
     case PY_Return: {
         const PyNode *value = n->u.Return.value;
         IrNode *r = ir_node(C->A, IR_RETURN, ln, NULL);
+        if (C->testing) cerr(C, ln, "use `if` around the later checks", n, "a test can't return: the checks after it would not run");
         if (!C->fn || strcmp(C->fn->name, "<main>") == 0) {
             if (value) cerr(C, ln, NULL, n, "`## Main` can't return a value");
             return r;
@@ -802,6 +829,7 @@ IrNode *place_name(Checker *C, const char *name, Scope *scope, int ln, const PyN
     IrNode *n = ir_node(C->A, IR_NAME, ln, v->type);
     n->id = name;
     n->kind = v->kind;
+    n->decl = v->decl;
     return n;
 }
 

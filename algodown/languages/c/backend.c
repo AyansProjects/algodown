@@ -112,7 +112,7 @@ static bool lower_starts_mdc(const char *s) {
 
 /* Names C or the runtime already use get a trailing underscore: `double` -> `double_`. */
 static const char *c_ident(Dyn *d, const char *name) {
-    return c_in_list(C_RESERVED, name) || lower_starts_mdc(name) ? DF(d, "%s_", name) : name;
+    return c_in_list(C_RESERVED, name) || lower_starts_mdc(name) || dyn_c_library_name(d, name) ? DF(d, "%s_", name) : name;
 }
 
 /* A name in the generated code (packs built on this one rename more). */
@@ -1541,13 +1541,27 @@ static const char *params_of(Dyn *d, const IrFunc *f, const char *self_param) {
     return s;
 }
 
+/* A native definition in another translation unit needs external linkage.
+ * Fenced definitions and header-only helpers can still be static. */
+static bool c_separate_definition(const IrModule *m, const IrFunc *f) {
+    const IrNative *native = f->native ? md_map_get(&m->natives, f->native) : NULL;
+    if (!native || md_map_has(&native->code, "c")) return false;
+    const IrLineTexts *files = md_map_get(&native->files, "c");
+    for (size_t i = 0; files && i < files->count; ++i) {
+        const char *ext = strrchr(files->items[i].text, '.');
+        if (ext && !strcmp(ext, ".c")) return true;
+    }
+    return false;
+}
+
 static const char *func_sig(Dyn *d, const IrFunc *f) {
     if (HOOK(d, func_sig)) {
         const char *sig = CB(d)->hooks->func_sig(d, f);
         if (sig) return sig;
     }
     set_volatile(d, &f->body);
-    const char *sig = DF(d, "static %s %s(%s)", ct(d, f->ret), idn(d, f->name), params_of(d, f, NULL));
+    const char *sig = DF(d, "%s%s %s(%s)", c_separate_definition(d->m, f) ? "" : "static ",
+                         ct(d, f->ret), idn(d, f->name), params_of(d, f, NULL));
     set_volatile(d, NULL);
     return sig;
 }

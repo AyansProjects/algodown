@@ -25,8 +25,8 @@ const char *__asan_default_options(void) { return "detect_leaks=0"; }
 #endif
 
 static int usage(FILE *output) {
-    fputs("Usage: algodown check [--json|--json=v2] SPEC [--target ID] [--profile exact|fast]\n"
-          "       algodown test SPEC [--target ID ...] [-o DIRECTORY] [--profile exact|fast]\n"
+    fputs("Usage: algodown check [--json|--json=v2] SPEC [--target ID] [--profile exact|fast] [--as-0.2]\n"
+          "       algodown test SPEC [--list] [--filter TEXT] [--json] [--target ID ...] [-o DIRECTORY] [--profile exact|fast]\n"
           "       algodown fmt [--check] SPEC\n"
           "       algodown build SPEC [--target TARGET] [-o DIRECTORY] [--profile exact|fast] [--library]\n"
           "       algodown run SPEC [--target TARGET] [-o DIRECTORY] [--profile exact|fast] [-- ARGUMENT ...]\n"
@@ -464,7 +464,11 @@ static int test_command(int argc, char **argv, MdDriverRequest *request) {
     request->spec_path = argv[2];
     bool targets = false;
     for (int i = 3; i < argc; ++i) {
-        if (strcmp(argv[i], "-o") == 0 && !request->directory && i + 1 < argc && *argv[i + 1]) {
+        if (!strcmp(argv[i], "--list")) request->test_list = true;
+        else if (!strcmp(argv[i], "--json")) request->test_json = true;
+        else if (!strcmp(argv[i], "--filter") && !request->filter && i + 1 < argc && *argv[i + 1])
+            request->filter = argv[++i];
+        else if (strcmp(argv[i], "-o") == 0 && !request->directory && i + 1 < argc && *argv[i + 1]) {
             request->directory = argv[++i];
         } else if (strcmp(argv[i], "--target") == 0 && i + 1 < argc && argv[i + 1][0] != '-') {
             targets = true;
@@ -477,19 +481,24 @@ static int test_command(int argc, char **argv, MdDriverRequest *request) {
         } else return usage(stderr);
     }
     int status = 0;
+    MdReport report = {0};
+    request->report = &report;
+    if (request->test_json) fputs("{\"version\":1,\"results\":[",stdout);
     for (int i = 3; i < argc || !targets; ++i) {
         if (targets) {
-            if (strcmp(argv[i], "-o") == 0) { ++i; continue; }
+            if (!strcmp(argv[i], "--list") || !strcmp(argv[i], "--json")) continue;
+            if (!strcmp(argv[i], "--filter") || !strcmp(argv[i], "-o")) { ++i; continue; }
             if (strcmp(argv[i], "--target") == 0) continue;
             request->target = argv[i];
         }
         int code = md_driver(request);
-        if (code == MD_DRIVER_LEGACY) return scalar_spec("algodown test", request->spec_path);
+        if (code == MD_DRIVER_LEGACY) code = scalar_spec("algodown test", request->spec_path);
         if (code == MD_DRIVER_NO_BACKEND)
-            return unavailable("algodown test", "test needs an executable full-language spec and backend");
+            code = unavailable("algodown test", "test needs an executable full-language spec and backend");
         if (code) status = code;
         if (!targets) break;
     }
+    md_report_end(&report, request->test_json, status);
     return status;
 }
 
@@ -550,7 +559,8 @@ static int main_utf8(int argc, char **argv) {
         path = NULL;
         bool seen = false;
         for (int i = 2; i < argc; ++i) {
-            if (!format && !seen && strcmp(argv[i], "--json=v2") == 0) {
+            if (!format && !request.preview && !strcmp(argv[i], "--as-0.2")) request.preview = true;
+            else if (!format && !seen && strcmp(argv[i], "--json=v2") == 0) {
                 request.json_version = 2;
                 seen = true;
             } else if (!seen && strcmp(argv[i], flag) == 0) {

@@ -1,0 +1,4 @@
+run,speed,friction,measured
+dry,100,0.7,57.1
+wet,100,0.4,96.0
+ice,30,0.1,36.2

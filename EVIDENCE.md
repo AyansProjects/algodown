@@ -3,7 +3,8 @@
 How to check each claim in the [README](README.md). Every row links to a [public CI](.github/workflows/ci.yml) job or
 to a worked example that you can run again.
 
-**No public CI run has completed yet.** Until one has, the CI rows say what will be checked, not what has passed. The
+**Public CI first passed on 27 December 2026**, in [this run](https://github.com/AyansProjects/algodown/actions/runs/52179866309).
+It runs all of Tier 1, and a Tier 2 target only where the machine has its tools. The log names the ones it skipped. The
 results in the worked examples come from the project's own machines, and nobody outside the project has repeated them.
 
 | Claim | Check |

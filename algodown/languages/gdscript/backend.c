@@ -40,6 +40,33 @@ static const char *const MEMBER_RESERVED[] = {
     "get_reference_count", "tr", "tr_n", "property_get_revert", "get_property_list", "propagate_notification", "new",
     "script", "get_method_list", "set_deferred", "call_deferred", NULL};
 
+/* What a SceneTree has: a function of `main.gd` with one of these names replaces the engine's. */
+static const char *const TREE_NAMES[] = {
+    "_init", "new",     "add_user_signal", "auto_accept_quit", "call", "call_deferred", "call_group", "call_group_flags", "callv",
+    "can_translate_messages", "cancel_free", "change_scene_to_file", "change_scene_to_node",
+    "change_scene_to_packed", "connect", "create_timer", "create_tween", "current_scene", "debug_collisions_hint",
+    "debug_navigation_hint", "debug_paths_hint", "disconnect", "edited_scene_root", "emit_signal", "free", "get",
+    "get_class", "get_current_scene", "get_edited_scene_root", "get_first_node_in_group", "get_frame",
+    "get_incoming_connections", "get_indexed", "get_instance_id", "get_meta", "get_meta_list",
+    "get_method_argument_count", "get_method_list", "get_multiplayer", "get_node_count", "get_node_count_in_group",
+    "get_nodes_in_group", "get_processed_tweens", "get_property_list", "get_root", "get_script",
+    "get_signal_connection_list", "get_signal_list", "get_translation_domain", "has_connections", "has_group",
+    "has_meta", "has_method", "has_signal", "has_user_signal", "is_accessibility_enabled",
+    "is_accessibility_supported", "is_auto_accept_quit", "is_blocking_signals", "is_class", "is_connected",
+    "is_debugging_collisions_hint", "is_debugging_navigation_hint", "is_debugging_paths_hint",
+    "is_multiplayer_poll_enabled", "is_paused", "is_physics_interpolation_enabled", "is_queued_for_deletion",
+    "is_quit_on_go_back", "multiplayer_poll", "node_added", "node_configuration_warning_changed", "node_removed",
+    "node_renamed", "notification", "notify_group", "notify_group_flags", "notify_property_list_changed",
+    "on_request_permissions_result", "paused", "physics_frame", "physics_interpolation", "process_frame",
+    "property_can_revert", "property_get_revert", "property_list_changed", "queue_delete", "quit_on_go_back",
+    "reload_current_scene", "remove_meta", "remove_user_signal", "root", "scene_changed", "script_changed", "set",
+    "set_auto_accept_quit", "set_block_signals", "set_current_scene", "set_debug_collisions_hint",
+    "set_debug_navigation_hint", "set_debug_paths_hint", "set_deferred", "set_edited_scene_root", "set_group",
+    "set_group_flags", "set_indexed", "set_message_translation", "set_meta", "set_multiplayer",
+    "set_multiplayer_poll_enabled", "set_pause", "set_physics_interpolation_enabled", "set_quit_on_go_back",
+    "set_script", "set_translation_domain", "to_string", "tr", "tr_n", "tree_changed", "tree_process_mode_changed",
+    "unload_current_scene", NULL};
+
 static bool in_list(const char *const *list, const char *s) {
     for (size_t i = 0; list[i]; ++i)
         if (IS(list[i], s)) return true;
@@ -124,6 +151,10 @@ static const char *cname(Dyn *d, const char *name) {
 
 static const char *var(Dyn *d, const char *name) { return IS(name, "_") ? "_v" : d->ops.ident(d, name); }
 
+static const char *ident(Dyn *d, const char *name) {
+    return dyn_hides_function(d, name, TREE_NAMES) ? DF(d, "%s_", name) : dyn_base_ident(d, name);
+}
+
 static const char *mname(Dyn *d, const char *name) {
     for (size_t i = 0; i < sizeof NAMES / sizeof *NAMES; ++i)
         if (IS(NAMES[i][0], name)) return NAMES[i][1];
@@ -134,6 +165,12 @@ static const char *mname(Dyn *d, const char *name) {
 static const char *fieldname(Dyn *d, const char *name) {
     const char *n = d->ops.ident(d, name);
     return in_list(MEMBER_RESERVED, n) ? DF(d, "%s_", n) : n;
+}
+
+/* A constructor's parameter for a field. Its name differs from the field's own: `new` -> field `new_`, input `new__`. */
+static const char *field_input(Dyn *d, const char *name) {
+    const char *n = d->ops.var(d, name);
+    return DF(d, "%s_", in_list(MEMBER_RESERVED, n) ? fieldname(d, name) : n);
 }
 
 static bool is_tuple(Dyn *d, const IrType *ty) {
@@ -424,6 +461,8 @@ static DEx e_plain(Dyn *d, const IrNode *x) {
         md_vec_free(&flat);
         return (DEx){s, A_};
     }
+    if (x->k == IR_FSTRING)                            /* a sum of strings: `f"a{n}".upper()` needs parentheses */
+        return (DEx){dyn_base_fstring(d, x), x->parts.count > 1 ? kit_prec("+") : A_};
     if (x->k == IR_LISTLIT) {
         IrStrs items = dyn_exprs(d, &x->elems);
         const char *s = DF(d, "[%s]", kit_join(d->A, &items, ", "));
@@ -433,7 +472,7 @@ static DEx e_plain(Dyn *d, const IrNode *x) {
     return dyn_base_e_(d, x);
 }
 
-static DEx e_(Dyn *d, const IrNode *x) {
+static DEx e_failing(Dyn *d, const IrNode *x) {
     Gd *g = GD(d);
     if (is_failing_kind(x) && x->fails && x != g->no_hoist) {
         const char *code = e_plain(d, x).s;
@@ -490,6 +529,15 @@ static DEx e_(Dyn *d, const IrNode *x) {
         return (DEx){tv, A_};
     }
     return e_plain(d, x);
+}
+
+/* A call that can fail is a statement before the expression, so what must happen before it is one too. */
+static DEx e_(Dyn *d, const IrNode *x) {
+    DEx r = e_failing(d, x);
+    if (!kit_marked(&d->order.early, x)) return r;
+    const char *tv = d->ops.var(d, d->ops.fresh(d, "t"));
+    DW(d, DF(d, "var %s = %s", tv, r.s));
+    return (DEx){tv, A_};
 }
 
 static const char *rt(Dyn *d, const char *fn, const IrStrs *args) {
@@ -807,7 +855,7 @@ static void cls(Dyn *d, const IrClass *c) {
     dyn_ctor_order(d, c->name, &order);
     IrStrs sig = {0};
     for (size_t i = 0; i < order.count; ++i)
-        md_vec_push(&sig, DF(d, "%s_%s", d->ops.var(d, order.items[i]->name), t(order.items[i]->type)));
+        md_vec_push(&sig, DF(d, "%s%s", field_input(d, order.items[i]->name), t(order.items[i]->type)));
     DW(d, DF(d, "func _init(%s) -> void:", kit_join(A, &sig, ", ")));
     md_vec_free(&sig);
     md_vec_free(&order);
@@ -820,13 +868,13 @@ static void cls(Dyn *d, const IrClass *c) {
         IrFields base_order = {0};
         dyn_ctor_order(d, c->base->name, &base_order);
         IrStrs args = {0};
-        for (size_t i = 0; i < base_order.count; ++i) md_vec_push(&args, DF(d, "%s_", d->ops.var(d, base_order.items[i]->name)));
+        for (size_t i = 0; i < base_order.count; ++i) md_vec_push(&args, field_input(d, base_order.items[i]->name));
         DW(d, DF(d, "super(%s)", kit_join(A, &args, ", ")));
         md_vec_free(&args);
         md_vec_free(&base_order);
     }
     for (size_t i = 0; i < c->fields.count; ++i)
-        DW(d, DF(d, "%s = %s_", fieldname(d, c->fields.items[i]->name), d->ops.var(d, c->fields.items[i]->name)));
+        DW(d, DF(d, "%s = %s", fieldname(d, c->fields.items[i]->name), field_input(d, c->fields.items[i]->name)));
     DynRules rs = {0};
     d->ops.rules(d, c, &rs);
     for (size_t i = 0; i < rs.count; ++i) {
@@ -950,6 +998,7 @@ static void setup(Dyn *d, MdArena *A, const IrModule *m, const char *spec, BkFai
     d->FOLD_FLOAT_CONSTANTS = true;   /* Godot folds them itself, then keeps one constant for 0.0 and -0.0 */
     d->w = kw_new(A, d->indent_unit);
     DynOps *o = &d->ops;
+    o->ident = ident;
     o->var = var;
     o->mname = mname;
     o->const_ref = const_ref;
@@ -996,6 +1045,7 @@ static void setup(Dyn *d, MdArena *A, const IrModule *m, const char *spec, BkFai
     o->to_str = to_str;
     o->bmethod = bmethod;
     dyn_func_names(d);
+    kit_order(A, m, &d->order);
 }
 
 /* ------------------------------------------------------------------------------------------------ the pack */

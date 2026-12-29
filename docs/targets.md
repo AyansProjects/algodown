@@ -208,3 +208,56 @@ Fixtures that did not pass in this report: `input_output` on `lua`, `input_outpu
 | Pure numeric functions | experimental | experimental | experimental |
 | Parallel integer reductions | unsupported | unsupported | unsupported |
 <!-- matrix: end -->
+
+## Source 0.2 preview
+
+These are runs of `algodown test` on macOS arm64 on 29 December 2026. Each cell counts the test cases that passed: the compiler
+read and checked the document, the pack generated the program, and the program ran.
+On the same day, 20 packs gave the same counts on Windows 11 x64: all but `cpp`, `matlab`, `typescript`, `swift`, `objc` and
+`mojo`. In Ubuntu 26.04, `cpp`, `go`, `rust`, `perl`, `bash` and `matlab`, with Octave, did too.
+To repeat them, build the compiler and the 26 packs, then run `python3 -B algodown/tests/v02_targets.py`. It stops with an error
+if a case fails or this table differs.
+
+| Pack | Arithmetic | Mechanics | Search | Sorting | Statistics | Weather | Collision | External | Names | Behavior |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| c | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| cpp | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| python | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| bash | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| javascript | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| typescript | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| go | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| rust | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| ruby | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| lua | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| java | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| csharp | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| kotlin | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| swift | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| scala | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| dart | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| objc | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| php | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| perl | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| julia | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| powershell | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| zig | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| r | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| matlab | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| gdscript | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+| mojo | 9 | 6 | 6 | 4 | 1 | 4 | 3 | 1 | 1 | 46 |
+
+| Column | What it covers |
+|---|---|
+| Arithmetic | Equations, expressions and steps for one function; rows of cases; a test with a loop |
+| Mechanics | Cases from a CSV file, units that are converted, tolerances, an expected error, and the Output section |
+| Search, Sorting | Limits, repeated values, and a companion file with tests |
+| Statistics | A dataset with a filter and a mean |
+| Weather | A dataset with missing values, and a CSV file read when the program runs |
+| Collision | Equations with units, and conservation checks |
+| External | A function written in the target's language |
+| Names | Names that a target reserves, and loops over temporary values |
+| Behavior | 46 cases of the test runner. 19 are wrong on purpose and count when they are reported as failed |
+
+`build --library` works for Python, TypeScript, Go and Rust, as before 0.2. The table does not cover the experimental assembly
+and shader packs. The [0.2 guide](algodown-0.2.md) describes the limits.

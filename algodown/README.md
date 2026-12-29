@@ -98,6 +98,26 @@ try {
 }
 ```
 
+### Verify source 0.2 on Windows
+
+[Source 0.2](../docs/algodown-0.2.md) passed these checks on Windows 11 x64 with MSVC 14.52 on 29 December 2026, on C, Python
+and PowerShell. To repeat them, use an x64 Developer PowerShell in the repository root, with Python 3.9 or later on `PATH`.
+Node.js adds JavaScript.
+
+```powershell
+& .\algodown\build.ps1 -Component compiler -Destination algodown\build
+& .\algodown\build.ps1 -Component generators -Destination algodown\build\packs -Targets c, python, powershell, javascript
+& .\algodown\build\algodown.exe test docs\examples\v02\mechanics.md --target c python powershell -o algodown\build\lab
+python -B algodown\tests\v02.py c python powershell
+```
+
+The last line must be `0.2 checks passed on c, python, powershell`. Then run the whole
+[Windows smoke test](tests/windows.ps1), which includes these checks.
+
+```powershell
+& .\algodown\tests\windows.ps1
+```
+
 ## Commands
 
 `algodown --help` lists every command and option. A spec's name
@@ -118,7 +138,12 @@ A single `--profile` overrides the document's valid profile for this
 command. The scalar generator and targets other than C and C++ require
 `exact`.
 
-`test` runs the full-language program once per selected target. It reads the
+With [source 0.2](../docs/algodown-0.2.md), use `test SPEC --list`, `test SPEC --filter TEXT`
+and `test SPEC --json` to inspect or run independent cases. Combine these with `--target c python javascript`.
+A library may contain associated tests in its source. The generated module leaves them out.
+`fmt` also renumbers the steps of tests. `check SPEC --as-0.2` shows what would change in a 0.1 document.
+
+For an Output comparison, `test` runs the full-language program once per selected target. It reads the
 first plain, `text` or `output` fence under `## Output`, or a sibling file
 with the spec extension replaced by `.txt`. A spec that is itself a `.txt`
 file needs the `## Output` fence. The built-in answer uses Markdown
@@ -132,7 +157,7 @@ is the destination itself. Programs inherit stdin and the working
 directory, just as with `run`. Only run programs you trust.
 
 `fmt` validates a spec and prints it with LF line endings and a final newline.
-In full-language specs it normalises front matter spacing, core heading
+In 0.1 full-language specs it normalises front matter spacing, core heading
 spacing, step numbering and indentation. It preserves prose, fenced code and
 expected output. It does not translate one notation to the other.
 `fmt --check` returns 0 for an already formatted document and 1 if it needs

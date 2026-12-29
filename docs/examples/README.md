@@ -1,11 +1,29 @@
 # Examples
 
-Every example is a complete spec with the answer it should print. Build the compiler and the C pack as in the
+The numbered examples include the answer they should print. Build the compiler and the C pack as in the
 [tutorial](../tutorial.md), then run one from the repository root:
 
 ```sh
 algodown/build/algodown test docs/examples/03_control_flow.md --target c -o algodown/build/examples
 ```
+
+## Source 0.2
+
+These have tests in the document. Run `algodown test` on them, and read the [0.2 guide](../algodown-0.2.md) for the syntax.
+
+| Example | Shows |
+|---|---|
+| [Arithmetic](v02/arithmetic.md) | equations, tables of cases, and identities checked over chosen values |
+| [Mechanics](v02/mechanics.md) | units, measurements in a CSV file, tolerances and an expected error |
+| [Collision](v02/collision.md) | a class with units, a table of cases for a method, and a conservation law |
+| [Search](v02/search.md) | binary search with boundary cases, and a [companion file](v02/search.test.md) of tests |
+| [Sorting](v02/sorting.md) | invariants of insertion sort |
+| [Statistics](v02/statistics.md) | a typed dataset, filtering and a mean |
+| [Weather](v02/weather.md) | missing values and rules for data |
+| [Calibration](v02/calibration.md) | one function linked to Python and C code |
+| [Braking](v02/host/braking.md) | a library, and [a Python program](v02/host/analyze.py) that builds it, reads a CSV file and writes another |
+
+Examples that must fail are in [the test suite](../../algodown/tests/v02/behavior.md), away from these.
 
 ## The language
 

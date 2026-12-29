@@ -90,6 +90,24 @@ char *md_host_environment(const char *name) {
 #endif
 }
 
+#if defined(_WIN32)
+static char *resolved_path(const char *path);
+
+/* The program's own file when a link started it, as WinGet's do, without the \\?\ that Windows puts before the
+ * path. Takes path, and returns it when Windows can't follow it. */
+static char *followed_program(char *path) {
+    char *file = path ? resolved_path(path) : NULL;
+    if (!file) return path;
+    free(path);
+    if (strncmp(file, "\\\\?\\UNC\\", 8) == 0) {
+        memmove(file + 2, file + 8, strlen(file + 8) + 1);
+    } else if (strncmp(file, "\\\\?\\", 4) == 0) {
+        memmove(file, file + 4, strlen(file + 4) + 1);
+    }
+    return file;
+}
+#endif
+
 char *md_host_executable_directory(void) {
     char *path = NULL;
 #if defined(_WIN32)
@@ -103,6 +121,7 @@ char *md_host_executable_directory(void) {
         if (length < capacity || capacity >= 32768) break;
         capacity = capacity > 16384 ? 32768 : capacity * 2;
     }
+    path = followed_program(path);
 #elif defined(__APPLE__)
     uint32_t capacity = 0;
     _NSGetExecutablePath(NULL, &capacity);

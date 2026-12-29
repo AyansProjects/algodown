@@ -136,6 +136,22 @@ Chained comparisons stop on failure and evaluate a shared operand once.
 In the fixture, the digits accumulated by `mark` must be `1236`.
 See the [evaluation order cases](../algodown/conformance/evaluation_order.md).
 
+An operand keeps the value it had when it was read: in `f(c.n, c.next())`,
+a change that `next` makes to `n` does not reach the first argument. A list,
+dictionary or set is the exception, because the operand is the container
+itself: in `f(b.xs, b.grow())`, `f` sees what `grow` added. Outside Python,
+a 0.2 document can't write such a call inside a branch of a conditional
+expression, a comprehension or a lambda; the error asks for a variable.
+See the [cases with reads](../algodown/conformance/evaluation_state.md) and
+[cases with one object](../algodown/conformance/shared_state.md).
+
+**Assignment.** An assignment evaluates its value, then the object and index
+of its target, once each. `+=` and its relatives evaluate the target first and
+use the value it had then. See the
+[assignment cases](../algodown/conformance/assignment_order.md). A loop's
+variable may be given a new value, which lasts until the next step. See the
+[loop variable cases](../algodown/conformance/loop_variables.md).
+
 **Range loops.** `for i in range(start, stop, step)` evaluates its bounds once,
 in that order, before the first step. A zero step stops the program with
 `error: range() step must not be zero`. A new value given to `i` in the body
@@ -309,3 +325,17 @@ sh algodown/tests/semantics.sh --tier1
 sh algodown/tests/profiles.sh
 ```
 
+## Source 0.2
+
+These rules apply only to documents with `algodown: 0.2`. The compiler turns equations, unit factors, datasets and tests into
+the same typed operations as other code, so all full-language packs share their meaning.
+
+- A unit conversion multiplies or divides a `number` once, by a factor or by its reciprocal, with ordinary rounding.
+- Each use of a dataset gives a new list, in the order of the rows.
+- A comparison with a tolerance evaluates each operand once. [Comparing numbers](algodown-0.2.md#comparing-numbers) has the
+  formulas.
+- Tests run in document order. A test passes when it ends normally and at least one of its checks ran. A failed check stops
+  the process, so no `except` can catch it. The next test starts in a new process.
+- Tests that passed may share a process. Algodown programs have no global variables, so one test can't change another's
+  values. Tests with native code, arguments or standard input never share one.
+- `## Output` is compared with a separate run of Main.

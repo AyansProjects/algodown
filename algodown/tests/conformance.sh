@@ -1462,6 +1462,22 @@ if [ "$mode" != emit ]; then
     printf 'Native target execution checks passed.\n'
 fi
 
+# Source 0.2: documents that must be accepted or rejected, test runs, and libraries. The script is in Python.
+if [ "$mode" = all ]; then
+    set --
+    for target in $run_targets; do
+        case "$target" in c|python|javascript) set -- "$@" "$target" ;; esac
+    done
+    if v02_python=$(command -v "${PYTHON:-python3}"); then
+        ALGODOWN_COMPILER="$compiler" ALGODOWN_PACK_DIR="$packs" "$v02_python" -B "$root/algodown/tests/v02.py" "$@"
+    elif [ "$require_all" = yes ]; then
+        target='the source 0.2 checks'
+        missing_tool "${PYTHON:-python3}"
+    else
+        printf 'Skipped the source 0.2 checks: they need Python 3.\n'
+    fi
+fi
+
 # The inputs that once crashed a parser under the fuzzer (algodown/tests/parser/regressions), run once each with
 # the C compiler alone, so a fixed crash stays fixed.
 sh "$root/algodown/tests/fuzz/parsers.sh" --replay

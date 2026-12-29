@@ -262,7 +262,9 @@ IrNode *tensor_call(Checker *C, const char *id, const PyNode *node, Scope *scope
     }
     IrNode *a = expr(C, args->items[0], scope, NULL);
     const IrType *t = a->ty;
-    if (!ir_is_tensor(t)) cerr(C, ln, "construct a vector or matrix explicitly", node, "`%s` needs a tensor, got %s", id, t->text);
+    if (!ir_is_tensor(t))
+        cerr(C, ln, C->prog->hierarchical && md_equal(id, "tensor_sum") && t->kind == TY_LIST ? "for a list, write `sum(*values*)`" : "construct a vector or matrix explicitly",
+             node, "`%s` needs a tensor, got %s", id, t->text);
     if (values || rows) {
         if (t->nargs != (rows ? 2u : 1u)) cerr(C, ln, NULL, node, "`%s` needs a %s", id, rows ? "matrix" : "vector");
         return tensor_as_list(C, a, ln);

@@ -716,7 +716,7 @@ ZF void zig_all_names(Dyn *d, const IrList *body, MdMap *out) {
 }
 
 ZF void zan_param(ZAn *an, const char *name) {
-    if (IS(name, "self")) {
+    if (IS(name, "self") && an->self_cls) {   /* the object, not a variable of a function */
         an->info->self_rec = zrec(an->d, "self", "self");
         md_map_set(md_vec_last(&an->scopes), "self", an->info->self_rec);
     } else {
@@ -1849,10 +1849,19 @@ ZF void zig_try(Dyn *d, const IrNode *s) {
     IrStrs lines = zig_capture_end(d, sw);
     z->raise_to = saved;
     KWriter *w = d->w;
+    ZRec *rec = md_map_get(&z->info->try_var, zpk(d, s));
     if (!md_map_has(z->labels_used, body_label)) {
         DW(d, DF(d, "{ // try (%s:%d): nothing here can raise an error", d->spec, s->line));
         kw_in(w);
         for (size_t i = 0; i < lines.count; ++i) DW(d, lines.items[i]);
+        kw_out(w);
+        DW(d, "}");
+        if (!s->handler.count || zig_ends(d, &s->body)) return;
+        /* Zig rejects a variable that nothing uses or changes, and the handler may be the only place that does. */
+        DW(d, "if (false) { // the handler");
+        kw_in(w);
+        if (rec && rec->referenced) DW(d, DF(d, "const %s = mdc.caught();", rec->zig));
+        zig_block(d, &s->handler);
         kw_out(w);
         DW(d, "}");
         return;
@@ -1867,7 +1876,6 @@ ZF void zig_try(Dyn *d, const IrNode *s) {
     if (done) DW(d, DF(d, "break :%s;", done));
     kw_out(w);
     DW(d, "}");
-    ZRec *rec = md_map_get(&z->info->try_var, zpk(d, s));
     if (rec && rec->referenced) DW(d, DF(d, "const %s = mdc.caught();", rec->zig));
     zig_block(d, &s->handler);
     kw_out(w);
@@ -2263,7 +2271,7 @@ ZF void zig_init(Dyn *d, const IrClass *c, const MdMap *taken) {
     for (size_t i = 0; i < names.count; ++i) zset_add(init_taken, names.items[i]);
     IrStrs self_only = {0};
     md_vec_push(&self_only, "self");
-    ZFn *info = zig_analyse(d, &self_only, body, init_taken, NULL);
+    ZFn *info = zig_analyse(d, &self_only, body, init_taken, c->name);
     md_vec_free(&self_only);
     for (size_t i = 0; i < names.count; ++i) zset_add(&info->used, names.items[i]);
     zig_begin(d, info, T_NONE, fails);

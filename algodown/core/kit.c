@@ -740,3 +740,522 @@ int kit_fx_wrapping(const IrModule *m, const IrNode *x) { return fx_walk(m, x, t
 bool kit_fx_clash(int a, int b) {
     return ((a & FX_ACT) && b) || ((b & FX_ACT) && a) || ((a & FX_FAULT) && (b & FX_FAULT));
 }
+
+/* ------------------------------------------------------------------------------------------------ kit_order */
+
+/* DOES_ITEMS: changes a list, dict or set that the caller can see (always with DOES_CHANGE). DOES_OWN: changes one in a
+ * variable of the function, which matters to that function only. */
+enum { DOES_CHANGE = 1, DOES_PRINT = 2, DOES_READ = 4, DOES_ITEMS = 8, DOES_OWN = 16, DOES_ALL = 31 };
+
+typedef struct {
+    MdArena *A;
+    const IrModule *m;
+    MdMap does;                  /* "name", ".method" or "+Class" -> an index into bits, as a pointer */
+    MD_VEC(int) bits;
+    KitOrder *out;
+    int held;                    /* how many names hold() has given */
+    int stuck;                   /* the line of an expression that untangle() can't rewrite, or 0 */
+} Order;
+
+static const char *node_key(char key[32], const IrNode *x) {
+    snprintf(key, 32, "%p", (const void *)x);
+    return key;
+}
+
+bool kit_marked(const MdMap *set, const IrNode *x) {
+    char key[32];
+    return set->live && md_map_has(set, node_key(key, x));
+}
+
+static void mark(Order *o, MdMap *set, const IrNode *x) {
+    char key[32];
+    md_map_set(set, md_strdup(o->A, node_key(key, x)), NULL);
+}
+
+static int *bits_of(Order *o, const char *kind, const char *name) {
+    const char *key = md_format(o->A, "%s%s", kind, name);
+    if (!md_map_has(&o->does, key)) {
+        md_vec_push(&o->bits, 0);
+        md_map_set(&o->does, key, (void *)(uintptr_t)(o->bits.count - 1));
+    }
+    return &o->bits.items[(uintptr_t)md_map_get(&o->does, key)];
+}
+
+static bool is_container(const IrType *t) { return t && (t->kind == TY_LIST || t->kind == TY_DICT || t->kind == TY_SET); }
+
+/* A list, dict or set in a variable of the function: nobody else sees it change. */
+static bool own_container(const IrNode *x) { return x && x->k == IR_NAME && md_equal(x->kind, "local"); }
+
+/* What evaluating x does, including the functions it calls. */
+static int does(Order *o, const IrNode *x) {
+    if (!x) return 0;
+    int d = 0;
+    switch (x->k) {
+    case IR_ASSIGN:
+    case IR_AUGASSIGN:
+        if (x->target->k == IR_FIELDGET || (x->target->k == IR_INDEX && !own_container(x->target->obj))) d = DOES_CHANGE;
+        if (d && (x->target->k == IR_INDEX || is_container(x->target->ty))) d |= DOES_ITEMS;
+        break;
+    case IR_FIELDGET: d = DOES_READ; break;
+    case IR_INDEX:
+    case IR_SLICE: d = md_equal(x->recv, "str") ? 0 : DOES_READ; break;
+    case IR_BUILTIN:
+        if (md_equal(x->name, "print") || md_equal(x->name, "read_line") || md_equal(x->name, "write_text")) d = DOES_PRINT;
+        else if (md_equal(x->name, "read_text") || md_equal(x->name, "file_exists")) d = DOES_READ | DOES_PRINT;
+        else if (md_equal(x->name, "len")) d = DOES_READ;
+        break;
+    case IR_BUILTINMETHOD:
+        d = md_equal(x->recv, "str") ? 0 : DOES_READ;
+        if (fx_mutator(x) || md_equal(x->name, "sort_by")) d |= own_container(x->obj) ? DOES_OWN : DOES_CHANGE | DOES_ITEMS;
+        break;
+    case IR_CALL: {
+        const IrFunc *f = md_map_get(&o->m->funcs, x->func);
+        if (!f || f->native) d = DOES_ALL;
+        else d = *bits_of(o, "", x->func);
+        break;
+    }
+    case IR_METHODCALL:
+    case IR_STATICCALL:
+    case IR_SUPERCALL: d = *bits_of(o, ".", x->method); break;
+    case IR_NEW: d = *bits_of(o, "+", x->cls); break;
+    case IR_CALLVALUE: d = DOES_ALL; break;
+    case IR_LAMBDA: if (x->ref) d = *bits_of(o, "", x->ref); break;
+    default: break;
+    }
+    IrList kids = {0};
+    ir_children(x, &kids);
+    for (size_t i = 0; i < kids.count && d != DOES_ALL; ++i) d |= does(o, kids.items[i]);
+    md_vec_free(&kids);
+    return d;
+}
+
+static int does_all(Order *o, const IrList *body) {
+    int d = 0;
+    for (size_t i = 0; i < body->count && d != DOES_ALL; ++i) d |= does(o, body->items[i]);
+    return d;
+}
+
+static bool order_add(Order *o, const char *kind, const char *name, int d) {
+    d &= ~DOES_OWN;
+    int *bits = bits_of(o, kind, name);
+    if ((*bits | d) == *bits) return false;
+    *bits |= d;
+    return true;
+}
+
+static bool raises(const IrNode *x) {
+    if (!x || x->k == IR_LAMBDA) return false;
+    bool call = x->k == IR_CALL || x->k == IR_METHODCALL || x->k == IR_NEW || x->k == IR_STATICCALL || x->k == IR_SUPERCALL;
+    if (call && x->fails) return true;
+    IrList kids = {0};
+    ir_children(x, &kids);
+    bool out = false;
+    for (size_t i = 0; i < kids.count && !out; ++i) out = raises(kids.items[i]);
+    md_vec_free(&kids);
+    return out;
+}
+
+/* Whether x reads state outside the calls in it: a call has read its arguments when it returns. */
+static bool reads_here(const IrNode *x) {
+    switch (x->k) {
+    case IR_CALL: case IR_METHODCALL: case IR_STATICCALL: case IR_SUPERCALL: case IR_NEW: case IR_CALLVALUE:
+    case IR_LAMBDA: return false;
+    case IR_FIELDGET: return true;
+    case IR_INDEX: case IR_SLICE: case IR_BUILTINMETHOD: if (!md_equal(x->recv, "str")) return true; break;
+    case IR_BUILTIN: if (md_equal(x->name, "len") && !ir_teq(x->args.items[0]->ty, T_STR)) return true; break;
+    default: break;
+    }
+    IrList kids = {0};
+    ir_children(x, &kids);
+    bool out = false;
+    for (size_t i = 0; i < kids.count && !out; ++i) out = reads_here(kids.items[i]);
+    md_vec_free(&kids);
+    return out;
+}
+
+/* The list, dict or set in a variable, field or item. It is passed as itself, so a later change to it shows. */
+static bool shared(const IrNode *x) {
+    return is_container(x->ty) && (x->k == IR_NAME || x->k == IR_FIELDGET || x->k == IR_INDEX);
+}
+
+/* The operands of x in the order they are evaluated. `and`, `or`, `if else` and comprehensions are in order everywhere. */
+static void operands(const IrNode *x, IrList *out) {
+    switch (x->k) {
+    case IR_DICTLIT:
+        for (size_t i = 0; i < x->keys.count; ++i) {
+            md_vec_push(out, x->keys.items[i]);
+            md_vec_push(out, x->values.items[i]);
+        }
+        break;
+    case IR_BOOLOP: case IR_IFEXP: case IR_LISTCOMP: case IR_LAMBDA: break;
+    default: if (!IR_IS_STMT(x) || x->k == IR_FORRANGE) ir_children(x, out); break;
+    }
+}
+
+static void order_node(Order *o, const IrNode *x) {
+    IrList ops = {0};
+    operands(x, &ops);
+    if (x->k == IR_FORRANGE) ops.count = ops.count > 3 ? 3 : ops.count;
+    int later = 0;               /* what the operands after this one do */
+    bool stops = false;          /* one of them can raise */
+    for (size_t i = ops.count; i-- > 0;) {
+        const IrNode *op = ops.items[i];
+        int d = later || stops ? does(o, op) : 0;
+        if (shared(op)) {
+            if ((later & DOES_CHANGE) && op->k != IR_NAME) mark(o, &o->out->shared, op);
+        } else if (op->k != IR_LAMBDA) {
+            if ((later & DOES_CHANGE) && reads_here(op)) mark(o, &o->out->reads, op);
+            bool call = op->k == IR_CALL || op->k == IR_METHODCALL || op->k == IR_NEW || op->k == IR_STATICCALL ||
+                        op->k == IR_SUPERCALL;
+            bool shows = (d & (DOES_CHANGE | DOES_PRINT | DOES_OWN)) || ((later & DOES_CHANGE) && (d & DOES_READ));
+            if (stops && shows && !(call && op->fails)) mark(o, &o->out->early, op);
+        }
+        if (i) {
+            later |= does(o, op);
+            stops = stops || raises(op);
+        }
+    }
+    md_vec_free(&ops);
+    if (x->k == IR_FOREACH && x->iter->k != IR_NAME && reads_here(x->iter) && (does_all(o, &x->body) & DOES_CHANGE))
+        mark(o, &o->out->shared, x->iter);
+}
+
+/* Finds what every function of the program does: a function does what the functions it calls do. */
+static void order_effects(Order *o) {
+    const IrModule *m = o->m;
+    for (bool more = true; more;) {
+        more = false;
+        md_map_each(&m->funcs, e) {
+            const IrFunc *f = e->value;
+            if (!f->native) more = order_add(o, "", f->name, does_all(o, &f->body)) || more;
+        }
+        md_map_each(&m->classes, e) {
+            const IrClass *c = e->value;
+            md_map_each(&c->methods, me) {
+                const IrFunc *f = me->value;
+                more = order_add(o, ".", f->name, does_all(o, &f->body)) || more;
+            }
+            int made = c->post_init ? does_all(o, &c->post_init->body) : 0;
+            if (c->base) made |= *bits_of(o, "+", c->base->name);
+            more = order_add(o, "+", c->name, made) || more;
+        }
+    }
+}
+
+static void order_free(Order *o) {
+    md_vec_free(&o->bits);
+    md_map_free(&o->does);
+}
+
+void kit_order(MdArena *A, const IrModule *m, KitOrder *out) {
+    memset(out, 0, sizeof *out);
+    Order o = {A, m, {0}, {0}, out, 0, 0};
+    order_effects(&o);
+    IrList all = {0};
+    ir_walk_module(m, &all);
+    for (size_t i = 0; i < all.count; ++i) order_node(&o, all.items[i]);
+    md_vec_free(&all);
+    order_free(&o);
+}
+
+/* ------------------------------------------------------------------------------------------------ kit_order_statements */
+
+/* `what_N_ = value`, appended to out; the name as an expression. */
+static IrNode *hold(Order *o, const char *what, IrNode *value, const IrType *ty, int line, IrList *out) {
+    static const char *const LOCAL = "local";
+    IrNode *decl = ir_node(o->A, IR_VARDECL, line, NULL);
+    decl->name = md_format(o->A, "%s_%d_", what, ++o->held);
+    decl->vtype = ty;
+    decl->value = value;
+    md_vec_push(out, decl);
+    IrNode *name = ir_node(o->A, IR_NAME, line, ty);
+    name->id = decl->name;
+    name->kind = LOCAL;
+    name->decl = decl;
+    return name;
+}
+
+/* Whether evaluating x a second time, or after an operand that does `later`, could show. */
+static bool once(Order *o, const IrNode *x, int later) {
+    if (!x || x->k == IR_NAME || x->k == IR_CONST) return false;
+    int d = does(o, x);
+    return raises(x) || (d & (DOES_CHANGE | DOES_PRINT | DOES_OWN)) || ((later & DOES_CHANGE) && (d & DOES_READ));
+}
+
+/* The assignment target with its calls moved into variables, from left to right. */
+static IrNode *steady_place(Order *o, IrNode *x, int later, int line, IrList *out) {
+    IrNode *now = x;
+    if (x->k == IR_UNWRAP || x->k == IR_UPCAST) {
+        IrNode *operand = steady_place(o, x->operand, later, line, out);
+        if (operand != x->operand) {
+            now = ir_clone(o->A, x);
+            now->operand = operand;
+        }
+    } else if (x->k == IR_FIELDGET || x->k == IR_INDEX) {
+        int after = later | (x->index ? does(o, x->index) : 0);
+        IrNode *obj = steady_place(o, x->obj, after, line, out);
+        IrNode *index = once(o, x->index, later) ? hold(o, "at", x->index, x->index->ty, line, out) : x->index;
+        if (obj != x->obj || index != x->index) {
+            now = ir_clone(o->A, x);
+            now->obj = obj;
+            now->index = index;
+        }
+    } else if (once(o, x, later)) {
+        now = hold(o, "of", x, x->ty, line, out);
+    }
+    return now;
+}
+
+/* Whether the object or index of an assignment target reads state that a call could change. */
+static bool target_reads(Order *o, const IrNode *x) {
+    if (x->k == IR_UNWRAP || x->k == IR_UPCAST) return target_reads(o, x->operand);
+    if (x->k != IR_FIELDGET && x->k != IR_INDEX) return false;
+    return (x->obj->k != IR_NAME && (does(o, x->obj) & DOES_READ)) || (does(o, x->index) & DOES_READ);
+}
+
+/* Whether two places could be the same one. */
+static bool same_place(const IrNode *a, const IrNode *b) {
+    while (a->k == IR_UNWRAP || a->k == IR_UPCAST) a = a->operand;
+    while (b->k == IR_UNWRAP || b->k == IR_UPCAST) b = b->operand;
+    if (a->k != b->k) return false;
+    if (a->k == IR_NAME) return md_equal(a->id, b->id);
+    if (a->k == IR_FIELDGET) return md_equal(a->name, b->name);
+    return a->k == IR_INDEX && same_place(a->obj, b->obj);
+}
+
+static void steady_block(Order *o, IrList *body);
+
+/* Where the operands of x are, in the order of operands(). */
+typedef MD_VEC(IrNode **) Slots;
+static void slots_of(IrNode *x, Slots *out) {
+    IrNode **singles[] = {&x->start, &x->stop, &x->step, &x->callee, &x->obj, &x->left, &x->right, &x->operand, &x->index,
+                          &x->lo, &x->hi};
+    for (size_t i = 0; i < sizeof singles / sizeof *singles; ++i)
+        if (*singles[i]) md_vec_push(out, singles[i]);
+    if (x->k == IR_DICTLIT) {
+        for (size_t i = 0; i < x->keys.count; ++i) {
+            md_vec_push(out, &x->keys.items[i]);
+            md_vec_push(out, &x->values.items[i]);
+        }
+    }
+    for (size_t i = 0; i < x->args.count; ++i) md_vec_push(out, &x->args.items[i]);
+    for (size_t i = 0; i < x->elems.count; ++i) md_vec_push(out, &x->elems.items[i]);
+    for (size_t i = 0; i < x->parts.count; ++i)
+        if (x->parts.items[i].expr) md_vec_push(out, &x->parts.items[i].expr);
+}
+
+/* The last operand that changes a list, dict or set while an operand before it is one that the caller can see; or -1. */
+static int last_change(Order *o, const Slots *ops) {
+    bool seen = false;
+    int last = -1;
+    for (size_t i = 0; i < ops->count; ++i) {
+        const IrNode *op = *ops->items[i];
+        if (seen && (does(o, op) & DOES_ITEMS)) last = (int)i;
+        seen = seen || (shared(op) && !own_container(op));
+    }
+    return last;
+}
+
+static bool plain(const IrNode *x) { return x->k != IR_BOOLOP && x->k != IR_IFEXP && x->k != IR_LISTCOMP && x->k != IR_LAMBDA; }
+
+static bool tangled(Order *o, IrNode *x) {
+    if (!x || !(does(o, x) & DOES_ITEMS)) return false;
+    if (plain(x)) {
+        Slots ops = {0};
+        slots_of(x, &ops);
+        int last = last_change(o, &ops);
+        md_vec_free(&ops);
+        if (last >= 0) return true;
+    }
+    IrList kids = {0};
+    ir_children(x, &kids);
+    bool out = false;
+    for (size_t i = 0; i < kids.count && !out; ++i) out = tangled(o, kids.items[i]);
+    md_vec_free(&kids);
+    return out;
+}
+
+/* `f(b.xs, b.grow())`: an operand is the list itself, so f sees what grow() did to it. Targets that pass or print a copy
+ * would not, so the operands around it are put in variables first, from left to right, and the list is read last. */
+static void untangle(Order *o, IrNode *x, IrList *out) {
+    if (!tangled(o, x)) return;
+    int line = x->line;
+    if (x->k == IR_BOOLOP) {
+        bool later = false;
+        for (size_t i = 1; i < x->values.count; ++i) later = later || tangled(o, x->values.items[i]);
+        untangle(o, x->values.items[0], out);
+        if (!later) return;
+        IrNode *so = hold(o, "so", x->values.items[0], x->ty, line, out);
+        ((IrNode *)so->decl)->mutable_ = true;
+        for (size_t i = 1; i < x->values.count; ++i) {
+            IrNode *branch = ir_node(o->A, IR_IF, line, NULL);
+            branch->cond = ir_clone(o->A, so);
+            if (md_equal(x->op, "or")) {
+                IrNode *no = ir_node(o->A, IR_NOT, line, T_BOOL);
+                no->operand = branch->cond;
+                branch->cond = no;
+            }
+            untangle(o, x->values.items[i], &branch->then);
+            IrNode *set = ir_node(o->A, IR_ASSIGN, line, NULL);
+            set->target = ir_clone(o->A, so);
+            set->value = x->values.items[i];
+            md_vec_push(&branch->then, set);
+            md_vec_push(out, branch);
+        }
+        *x = *so;
+        return;
+    }
+    if (x->k == IR_IFEXP) {
+        untangle(o, x->cond, out);
+        if (tangled(o, x->then_x) || tangled(o, x->else_x)) o->stuck = line;
+        return;
+    }
+    if (x->k == IR_LISTCOMP) {
+        untangle(o, x->iter, out);
+        if (tangled(o, x->elem) || tangled(o, x->cond)) o->stuck = line;
+        return;
+    }
+    if (x->k == IR_LAMBDA) {
+        o->stuck = line;
+        return;
+    }
+    Slots ops = {0};
+    slots_of(x, &ops);
+    int change = last_change(o, &ops), last = change;
+    for (size_t i = 0; i < ops.count; ++i)
+        if ((int)i > last && tangled(o, *ops.items[i])) last = (int)i;
+    for (int i = 0; i <= last; ++i) {
+        IrNode **slot = ops.items[i];
+        untangle(o, *slot, out);
+        bool mut = false;
+        for (size_t j = 0; j < x->mut_args.count; ++j)
+            mut = mut || slot == &x->args.items[x->mut_args.items[j]];
+        if (mut || shared(*slot) || (*slot)->k == IR_NAME || (*slot)->k == IR_CONST || (*slot)->k == IR_LAMBDA) continue;
+        if (i == last && i != change) continue;        /* nothing after it moves */
+        if (does(o, *slot) || raises(*slot)) *slot = hold(o, "op", *slot, (*slot)->ty, line, out);
+    }
+    md_vec_free(&ops);
+}
+
+static void untangle_stmt(Order *o, IrNode *s, IrList *out) {
+    switch (s->k) {
+    case IR_VARDECL: case IR_ASSIGN: case IR_AUGASSIGN: case IR_RETURN: untangle(o, s->value, out); break;
+    case IR_EXPRSTMT: untangle(o, s->expr, out); break;
+    case IR_IF: case IR_ASSERT: untangle(o, s->cond, out); break;
+    case IR_RAISE: untangle(o, s->msg, out); break;
+    case IR_FOREACH: untangle(o, s->iter, out); break;
+    case IR_MATCH: untangle(o, s->subject, out); break;
+    case IR_FORRANGE: untangle(o, s->start, out); untangle(o, s->stop, out); untangle(o, s->step, out); break;
+    case IR_WHILE:
+        if (tangled(o, s->cond)) {                     /* `while True:`, and the test as the first step */
+            IrList body = {0};
+            untangle(o, s->cond, &body);
+            IrNode *no = ir_node(o->A, IR_NOT, s->line, T_BOOL), *leave = ir_node(o->A, IR_IF, s->line, NULL);
+            no->operand = s->cond;
+            leave->cond = no;
+            md_vec_push(&leave->then, ir_node(o->A, IR_BREAK, s->line, NULL));
+            md_vec_push(&body, leave);
+            for (size_t i = 0; i < s->body.count; ++i) md_vec_push(&body, s->body.items[i]);
+            s->body = body;
+            s->cond = ir_const_bool(o->A, s->line, true);
+        }
+        break;
+    default: break;
+    }
+}
+
+/* `for x in xs: x = 5`: most targets can't assign to the loop's variable, so the loop gets another one and x starts as it.
+ * (Not a list, dict or set: x would be a copy, and a change made to it before the assignment would be lost.) */
+static void free_loop_variables(Order *o, IrNode *s) {
+    IrList start = {0};
+    for (size_t i = 0; i < s->vars.count; ++i) {
+        const char *var = s->vars.items[i];
+        const IrType *ty = s->var_types.items[i];
+        if (is_container(ty) || !kit_assigns(&s->body, var)) continue;
+        IrNode *each = ir_node(o->A, IR_NAME, s->line, ty);
+        each->id = md_format(o->A, "each_%d_", ++o->held);
+        each->kind = "local";
+        IrNode *decl = ir_node(o->A, IR_VARDECL, s->line, NULL);
+        decl->name = var;
+        decl->vtype = ty;
+        decl->value = each;
+        decl->mutable_ = true;
+        md_vec_push(&start, decl);
+        s->vars.items[i] = each->id;
+    }
+    if (!start.count) return;
+    for (size_t i = 0; i < s->body.count; ++i) md_vec_push(&start, s->body.items[i]);
+    s->body = start;
+}
+
+static void steady_stmt(Order *o, IrNode *s, IrList *out) {
+    int line = s->line;
+    if (s->k == IR_FOREACH) free_loop_variables(o, s);
+    untangle_stmt(o, s, out);
+    if (s->k == IR_ASSIGN && s->target->k != IR_NAME) {
+        IrList parts = {0};
+        IrNode *target = steady_place(o, s->target, 0, line, &parts);
+        md_vec_free(&parts);
+        if (target != s->target || ((does(o, s->value) & DOES_CHANGE) && target_reads(o, s->target))) {
+            /* the value first, then the target */
+            if (s->value->k != IR_CONST) s->value = hold(o, "to", s->value, s->target->ty, line, out);
+            s->target = steady_place(o, s->target, 0, line, out);
+        }
+    } else if (s->k == IR_AUGASSIGN) {
+        const IrType *ty = s->target->ty;
+        int later = s->target->k == IR_NAME ? 0 : does(o, s->value);
+        if (s->target->k != IR_NAME) s->target = steady_place(o, s->target, later, line, out);
+        bool list = ty->kind == TY_LIST;
+        if (list && same_place(s->target, s->value)) {  /* `xs += xs`: the items as they were */
+            IrNode *copy = ir_node(o->A, IR_COPYOF, line, ty);
+            copy->operand = s->value;
+            s->value = copy;
+        }
+        if ((later & DOES_CHANGE) || (ir_teq(ty, T_STR) && same_place(s->target, s->value))) {
+            IrNode *was = later & DOES_CHANGE ? hold(o, "was", s->target, ty, line, out) : s->target;
+            IrNode *set = ir_node(o->A, IR_ASSIGN, line, NULL);
+            set->target = ir_clone(o->A, s->target);
+            if (list) {                                /* `+=` adds to the list itself */
+                ((IrNode *)was->decl)->mutable_ = true;
+                s->target = was;
+                md_vec_push(out, s);
+                set->value = ir_clone(o->A, was);
+            } else {
+                IrNode *sum = ir_node(o->A, IR_BINOP, line, ty);
+                sum->op = s->op;
+                sum->left = was;
+                sum->right = s->value;
+                set->value = sum;
+            }
+            s = set;
+        }
+    }
+    steady_block(o, &s->then);
+    steady_block(o, &s->orelse);
+    steady_block(o, &s->body);
+    steady_block(o, &s->handler);
+    steady_block(o, &s->lowered);
+    for (size_t i = 0; i < s->cases.count; ++i) steady_block(o, s->cases.items[i].body);
+    md_vec_push(out, s);
+}
+
+static void steady_block(Order *o, IrList *body) {
+    if (!body->count) return;
+    IrList out = {0};
+    for (size_t i = 0; i < body->count; ++i) steady_stmt(o, body->items[i], &out);
+    *body = out;                                       /* the old array may be shared: a match case can have two names */
+}
+
+int kit_order_statements(MdArena *A, IrModule *m) {
+    Order o = {A, m, {0}, {0}, NULL, 0, 0};
+    order_effects(&o);
+    md_map_each(&m->funcs, e) steady_block(&o, &((IrFunc *)e->value)->body);
+    md_map_each(&m->classes, e) {
+        IrClass *c = e->value;
+        md_map_each(&c->methods, me) steady_block(&o, &((IrFunc *)me->value)->body);
+        if (c->post_init) steady_block(&o, &c->post_init->body);
+    }
+    steady_block(&o, &m->main);
+    order_free(&o);
+    return o.stuck;
+}

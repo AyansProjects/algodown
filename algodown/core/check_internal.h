@@ -71,6 +71,9 @@ typedef struct Checker {
     int first;
     int code_col;            /* -1: None */
     int temps;
+    MdCoreSection *testing;  /* the test body being checked, or NULL (testing.h) */
+    const char *ran;         /* the variable that counts its checks */
+    MdMap cases;             /* set: the functions that hold test bodies -> MdCoreSection * */
 } Checker;
 
 const IrType *tensor_annotation(Checker *C, const PyNode *n, int line);
@@ -130,6 +133,7 @@ void tparam_env(const IrStrs *tparams, const IrType *const *args, size_t nargs, 
 /* check_stmt.c */
 void check_body(Checker *C, IrFunc *f, IrClass *c);
 void check_main(Checker *C, MdCoreSection *sec);
+void check_case(Checker *C, IrFunc *f, MdCoreSection *sec);
 void check_captures(Checker *C);
 void block(Checker *C, const PyList *nodes, Scope *scope, IrList *out);
 IrNode *value_expr(Checker *C, const PyNode *node, Scope *scope, const IrType *expected, int ln);

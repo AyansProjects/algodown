@@ -1,10 +1,14 @@
-/* Shared by the full and scalar frontends. An unversioned document uses this same grammar. */
+/* Shared by the full and scalar frontends. Unversioned documents retain the 0.1 grammar. */
 #ifndef ALGODOWN_SOURCE_VERSION_H
 #define ALGODOWN_SOURCE_VERSION_H
 #include <stdbool.h>
 #include <string.h>
 #define MD_SOURCE_VERSION "0.1"
-#define MD_VERSION_ERROR "unsupported algodown version (expected " MD_SOURCE_VERSION ")"
+#define MD_SOURCE_HIERARCHICAL "0.2"
+#define MD_VERSION_ERROR "unsupported algodown version (expected 0.1 or 0.2)"
+static inline bool md_supported_version(const char *v) {
+    return !strcmp(v, MD_SOURCE_VERSION) || !strcmp(v, MD_SOURCE_HIERARCHICAL);
+}
 #define MD_VERSION_REPEATED "duplicate algodown version"
 /* The names from before the project was called Algodown. A document that uses one gets an error that gives the new one. */
 #define MD_OLD_NAME "mdcode"

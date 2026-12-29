@@ -3,6 +3,7 @@
  * 3.9: type variables are typing.TypeVar, not `[T]` (3.12), and `match` on an enum is if/elif, not `match` (3.10).
  * What only a later version needs goes in a module, runtime/mdc_python_<major>_<minor>.py (version_modules). */
 #include "../../core/backend.h"
+#include <ctype.h>
 #include <stdio.h>
 #include "runtime_files.h"
 
@@ -13,6 +14,7 @@ typedef struct {
     KWriter *w;
     IrStrs helpers;
     bool uses_math;
+    const MdMap *clashes;        /* the names that own() changes; NULL: all of PYTHON_NAMES */
 } Py;
 
 typedef struct {
@@ -194,12 +196,43 @@ static const char *const HELPER_IO =
 
 /* ------------------------------------------------------------------------------------------------ declarations */
 
-static const char *param(Py *b, const IrParam *p) {
-    const char *s = md_format(b->A, "%s: %s", p->name, type_py(b->A, p->type));
+/* Python's own names that the generated code uses. With a variable named `list`, the code for copying a list would call the
+ * variable, so a function, parameter or variable gets a trailing underscore where both meet (see find_clashes). Everywhere
+ * else it keeps its name: a library's callers may pass `sum=...`. */
+static const char *const PYTHON_NAMES[] = {
+    "abs", "arguments", "dict", "exit", "file_exists", "float", "int", "isinstance", "len", "list", "map", "math", "max",
+    "min", "object", "open", "os", "print", "range", "re", "read_line", "read_text", "repr", "round", "set", "sorted",
+    "staticmethod", "str", "sum", "super", "sys", "tuple", "typing", "write_text", NULL};
+
+static const char *own(Py *b, const char *name) {
+    for (size_t i = 0; PYTHON_NAMES[i]; ++i)
+        if (IS(PYTHON_NAMES[i], name) && (!b->clashes || md_map_has(b->clashes, name))) return md_format(b->A, "%s_", name);
+    return name;
+}
+
+static const char *own_all(Py *b, const IrStrs *names) {
+    IrStrs out = {0};
+    for (size_t i = 0; i < names->count; ++i) md_vec_push(&out, own(b, names->items[i]));
+    const char *s = kit_join(b->A, &out, ", ");
+    md_vec_free(&out);
+    return s;
+}
+
+/* A function of the document. Native code defines its function under the name in the document. */
+static const char *function_name(Py *b, const char *name) {
+    const IrFunc *f = md_map_get(&b->m->funcs, name);
+    return f && f->native ? name : own(b, name);
+}
+
+static const char *typed_param(Py *b, const IrParam *p, const char *name) {
+    const char *s = md_format(b->A, "%s: %s", name, type_py(b->A, p->type));
     return p->default_ ? md_format(b->A, "%s = %s", s, e(b, p->default_, 0)) : s;
 }
 
-static const char *call_args(Py *b, const IrList *args, const IrKws *kw) {
+static const char *param(Py *b, const IrParam *p) { return typed_param(b, p, own(b, p->name)); }
+
+/* exact: the names are a constructor's fields or a native function's parameters, which keep their names. */
+static const char *call_args(Py *b, const IrList *args, const IrKws *kw, bool exact) {
     IrStrs out = {0};
     if (!kw->count) {
         for (size_t i = 0; i < args->count; ++i) md_vec_push(&out, e(b, args->items[i], 0));
@@ -209,7 +242,7 @@ static const char *call_args(Py *b, const IrList *args, const IrKws *kw) {
             const char *how = kw->items[i].how;
             if (IS(how, "default")) skipped = true;
             else if (IS(how, "kw") || skipped)
-                md_vec_push(&out, md_format(b->A, "%s=%s", kw->items[i].name, e(b, args->items[i], 0)));
+                md_vec_push(&out, md_format(b->A, "%s=%s", exact ? kw->items[i].name : own(b, kw->items[i].name), e(b, args->items[i], 0)));
             else
                 md_vec_push(&out, e(b, args->items[i], 0));
         }
@@ -288,7 +321,7 @@ static void doc_lines(Py *b, const char *doc) {
 static void func(Py *b, const IrFunc *f) {
     IrStrs ps = {0};
     for (size_t i = 0; i < f->params.count; ++i) md_vec_push(&ps, param(b, f->params.items[i]));
-    kw(b->w, "def %s(%s) -> %s:", f->name, kit_join(b->A, &ps, ", "),
+    kw(b->w, "def %s(%s) -> %s:", own(b, f->name), kit_join(b->A, &ps, ", "),
        type_py(b->A, f->ret));
     md_vec_free(&ps);
     kw_in(b->w);
@@ -400,8 +433,11 @@ static void cls(Py *b, const IrClass *c) {
     if (record) {
         for (size_t i = 0; i < order.count; ++i) {
             IrField *f = order.items[i];
-            kw(b->w, "%s: %s%s", f->name, type_py(A, f->type),
-               f->default_ ? md_format(A, " = %s", e(b, f->default_, 0)) : "");
+            /* dataclass() rejects a list, dict or set as a default: each record gets its own. */
+            const char *value = !f->default_ ? "" : ir_is_collection(f->type)
+                ? md_format(A, " = _mdc_field(default_factory=lambda: %s)", e(b, f->default_, 0))
+                : md_format(A, " = %s", e(b, f->default_, 0));
+            kw(b->w, "%s: %s%s", f->name, type_py(A, f->type), value);
         }
         wrote = order.count > 0;
         if (checks.count || c->post_init) {
@@ -527,7 +563,7 @@ static void stmt(Py *b, const IrNode *s) {
     MdArena *A = b->A;
     KWriter *w = b->w;
     switch (s->k) {
-    case IR_VARDECL: kw(w, "%s: %s = %s", s->name, type_py(A, s->vtype), e(b, s->value, 0)); break;
+    case IR_VARDECL: kw(w, "%s: %s = %s", own(b, s->name), type_py(A, s->vtype), e(b, s->value, 0)); break;
     case IR_ASSIGN: kw(w, "%s = %s", e(b, s->target, 0), e(b, s->value, 0)); break;
     case IR_AUGASSIGN: {
         const IrNode *t = s->target;
@@ -590,7 +626,7 @@ static void stmt(Py *b, const IrNode *s) {
             md_vec_push(&args, e(b, s->stop, 0));
             if (!step_one) md_vec_push(&args, step_arg(b, s->step, s->has_step_const));
         }
-        kw(w, "for %s in range(%s):", s->var, kit_join(A, &args, ", "));
+        kw(w, "for %s in range(%s):", own(b, s->var), kit_join(A, &args, ", "));
         md_vec_free(&args);
         kw_in(w);
         block(b, &s->body);
@@ -609,13 +645,13 @@ static void stmt(Py *b, const IrNode *s) {
             const char *src = it;
             if (IS(s->kind, "values")) src = md_format(A, "%s.values()", it);
             else if (IS(s->kind, "items")) src = md_format(A, "%s.items()", it);
-            kw(w, "for %s in %s:", kit_join(A, &s->vars, ", "), src);
+            kw(w, "for %s in %s:", own_all(b, &s->vars), src);
             kw_in(w);
             block(b, &s->body);
             kw_out(w);
         }
         break;
-    case IR_UNPACK: kw(w, "%s = %s", kit_join(A, &s->names, ", "), bare(b, s->value)); break;
+    case IR_UNPACK: kw(w, "%s = %s", own_all(b, &s->names), bare(b, s->value)); break;
     case IR_BREAK: kw_put(w, "break"); break;
     case IR_CONTINUE: kw_put(w, "continue"); break;
     case IR_RETURN:
@@ -631,7 +667,7 @@ static void stmt(Py *b, const IrNode *s) {
         kw_in(w);
         block(b, &s->body);
         kw_out(w);
-        kw(w, "except MdcError%s", s->var ? md_format(A, " as %s:", s->var) : ":");
+        kw(w, "except MdcError%s", s->var ? md_format(A, " as %s:", own(b, s->var)) : ":");
         kw_in(w);
         block(b, &s->handler);
         kw_out(w);
@@ -875,27 +911,30 @@ static Ex e_(Py *b, const IrNode *x) {
         }
         return (Ex){md_format(A, "%s.%s(%s)", e(b, x->obj, PREC_ATOM), x->name, args_text(b, &x->args)), PREC_ATOM};
     case IR_CONST: return (Ex){kit_repr_const(A, x), PREC_ATOM};
-    case IR_NAME: return (Ex){x->id, PREC_ATOM};
+    case IR_NAME: return (Ex){IS(x->kind, "local") || IS(x->kind, "param") ? own(b, x->id) : x->id, PREC_ATOM};
     case IR_FIELDGET:
         if (ir_is_tuple_name(x->owner)) return (Ex){md_format(A, "%s[%s]", e(b, x->obj, PREC_ATOM), x->name + 1), PREC_ATOM};
         return (Ex){md_format(A, "%s.%s", e(b, x->obj, PREC_ATOM), x->name), PREC_ATOM};
     case IR_ENUMMEMBER: return (Ex){md_format(A, "%s.%s", x->enum_, x->member), PREC_ATOM};
     case IR_NEW:
         if (ir_is_tuple_name(x->cls)) return (Ex){md_format(A, "(%s)", args_text(b, &x->args)), PREC_ATOM};
-        return (Ex){md_format(A, "%s(%s)", x->cls, call_args(b, &x->args, &x->kw)), PREC_ATOM};
-    case IR_CALL: return (Ex){md_format(A, "%s(%s)", x->func, call_args(b, &x->args, &x->kw)), PREC_ATOM};
+        return (Ex){md_format(A, "%s(%s)", x->cls, call_args(b, &x->args, &x->kw, true)), PREC_ATOM};
+    case IR_CALL: {
+        const IrFunc *f = md_map_get(&b->m->funcs, x->func);
+        return (Ex){md_format(A, "%s(%s)", function_name(b, x->func), call_args(b, &x->args, &x->kw, f && f->native)), PREC_ATOM};
+    }
     case IR_METHODCALL: {
         const char *op = dunder_op(x->method);
         if (op) {
             int p = (IS(op, "==") || IS(op, "<") || IS(op, "<=") || IS(op, ">") || IS(op, ">=")) ? PREC_CMP : kit_prec(op);
             return (Ex){md_format(A, "%s %s %s", e(b, x->obj, p), op, e(b, x->args.items[0], p + 1)), p};
         }
-        return (Ex){md_format(A, "%s.%s(%s)", e(b, x->obj, PREC_ATOM), x->method, call_args(b, &x->args, &x->kw)),
+        return (Ex){md_format(A, "%s.%s(%s)", e(b, x->obj, PREC_ATOM), x->method, call_args(b, &x->args, &x->kw, false)),
                     PREC_ATOM};
     }
     case IR_STATICCALL:
-        return (Ex){md_format(A, "%s.%s(%s)", x->cls, x->method, call_args(b, &x->args, &x->kw)), PREC_ATOM};
-    case IR_SUPERCALL: return (Ex){md_format(A, "super().%s(%s)", x->method, call_args(b, &x->args, &x->kw)), PREC_ATOM};
+        return (Ex){md_format(A, "%s.%s(%s)", x->cls, x->method, call_args(b, &x->args, &x->kw, false)), PREC_ATOM};
+    case IR_SUPERCALL: return (Ex){md_format(A, "super().%s(%s)", x->method, call_args(b, &x->args, &x->kw, false)), PREC_ATOM};
     case IR_SETLIT:
         return (Ex){x->elems.count ? md_format(A, "{%s}", args_text(b, &x->elems)) : "set()", PREC_ATOM};
     case IR_BINOP: {
@@ -956,14 +995,14 @@ static Ex e_(Py *b, const IrNode *x) {
     case IR_UNWRAP:
     case IR_UPCAST: return e_(b, x->operand);
     case IR_LISTCOMP:
-        return (Ex){md_format(A, "[%s for %s in %s%s]", e(b, x->elem, 0), x->var, e(b, x->iter, 0),
+        return (Ex){md_format(A, "[%s for %s in %s%s]", e(b, x->elem, 0), own(b, x->var), e(b, x->iter, 0),
                               x->cond ? md_format(A, " if %s", e(b, x->cond, 0)) : ""),
                     PREC_ATOM};
-    case IR_ERRORMESSAGE: return (Ex){md_format(A, "%s.message", x->var), PREC_ATOM};
+    case IR_ERRORMESSAGE: return (Ex){md_format(A, "%s.message", own(b, x->var)), PREC_ATOM};
     case IR_LAMBDA: {
-        if (x->ref) return (Ex){x->ref, PREC_ATOM};
+        if (x->ref) return (Ex){function_name(b, x->ref), PREC_ATOM};
         IrStrs names = {0};
-        for (size_t i = 0; i < x->params.count; ++i) md_vec_push(&names, x->params.items[i]->name);
+        for (size_t i = 0; i < x->params.count; ++i) md_vec_push(&names, own(b, x->params.items[i]->name));
         const char *params = kit_join(A, &names, ", ");
         md_vec_free(&names);
         return (Ex){md_format(A, "lambda%s%s: %s", *params ? " " : "", params, e(b, x->lbody, 0)), PREC_TERNARY};
@@ -1084,7 +1123,8 @@ static const char *module_text(Py *b) {
     }
     if (variables.count || strstr(body_text, "typing.")) kw_put(head, "import typing");
     if (any_class(m, abstract_class)) kw_put(head, "from abc import ABC, abstractmethod");
-    if (any_class(m, ir_is_record)) kw_put(head, "from dataclasses import dataclass");
+    if (any_class(m, ir_is_record))
+        kw(head, "from dataclasses import dataclass%s", strstr(body_text, "_mdc_field(") ? ", field as _mdc_field" : "");
     if (m->enums.live) kw_put(head, "from enum import Enum");
     if (strstr(body_text, "Callable[")) kw_put(head, "from collections.abc import Callable");
     kw_empty(head);
@@ -1117,6 +1157,108 @@ static const char *module_text(Py *b) {
     }
     md_vec_free(&variables);
     return md_format(A, "%s\n%s", kw_text(head), body_text);
+}
+
+/* ---------------------------------------------------------------------------------------- names that clash */
+
+static bool word_char(char c) { return c == '_' || isalnum((unsigned char)c) || (unsigned char)c >= 0x80; }
+
+typedef struct {
+    MdArena *A;
+    const IrModule *m;
+    MdMap builtin, renamed;      /* the words of the function being read: `sum`, and `sum_` as "sum" */
+    MdMap *clashes;
+} Clash;
+
+static void clash_end(Clash *c) {
+    for (size_t i = 0; PYTHON_NAMES[i]; ++i)
+        if (md_map_has(&c->builtin, PYTHON_NAMES[i]) && md_map_has(&c->renamed, PYTHON_NAMES[i]))
+            md_map_set(c->clashes, PYTHON_NAMES[i], (void *)PYTHON_NAMES[i]);
+    md_map_free(&c->builtin);
+    md_map_free(&c->renamed);
+    c->builtin = c->renamed = (MdMap){0};
+}
+
+static void clash_word(Clash *c, const char *from, size_t n) {
+    for (size_t i = 0; PYTHON_NAMES[i]; ++i) {
+        const char *name = PYTHON_NAMES[i];
+        size_t len = strlen(name);
+        if (strncmp(from, name, len) != 0) continue;
+        if (n == len + 1 && from[len] == '_') md_map_set(&c->renamed, name, (void *)name);
+        if (n != len) continue;
+        md_map_set(&c->builtin, name, (void *)name);
+        const IrFunc *f = md_map_get(&c->m->funcs, name);   /* a function hides the name in the whole file */
+        if (f && !f->native) md_map_set(c->clashes, name, (void *)name);
+    }
+}
+
+/* Reads code up to the end of the text, or up to the `}` that ends a value in an f-string. Types are skipped: Python does
+ * not evaluate them. */
+static const char *clash_code(Clash *c, const char *p, bool value) {
+    bool line = !value, def = false, type = false;
+    int depth = 0;
+    while (*p) {
+        if (line) {                                          /* p is at the start of a line */
+            const char *q = p + strspn(p, " ");
+            line = type = false;
+            depth = 0;
+            def = md_starts_with(q, "def ");
+            if (q - p <= 4 && (def || md_starts_with(q, "class ") || md_starts_with(q, "if __name__"))) clash_end(c);
+            if (def) q += 4;
+            const char *end = q;
+            while (word_char(*end) || (*end == '.' && !def)) ++end;
+            if (def) q = end;                                /* a method's own name hides nothing */
+            else if (end > q && end[0] == ':' && end[1] == ' ') {   /* `name: type = value` */
+                clash_word(c, q, end[-1] == '_' ? (size_t)(end - q) : 0);
+                q = end + 2;
+                while (*q && *q != '\n' && !md_starts_with(q, " = ")) ++q;
+            }
+            p = q;
+            if (md_starts_with(q, "import ")) p += strcspn(q, "\n");   /* it uses nothing */
+            continue;
+        }
+        if (*p == '\n') {
+            line = depth == 0;
+            ++p;
+        } else if (*p == '#') {
+            while (*p && *p != '\n') ++p;
+        } else if (*p == '"' || *p == '\'') {
+            char quote = *p;
+            bool triple = p[1] == quote && p[2] == quote, f = p[-1] == 'f';
+            for (p += triple ? 3 : 1; *p && !(*p == quote && (!triple || (p[1] == quote && p[2] == quote)));) {
+                if (*p == '\\' && p[1]) p += 2;
+                else if (f && *p == '{' && p[1] == '{') p += 2;
+                else if (f && *p == '{') p = clash_code(c, p + 1, true);
+                else ++p;
+            }
+            if (*p) p += triple ? 3 : 1;
+        } else if (word_char(*p)) {
+            const char *from = p;
+            while (word_char(*p)) ++p;
+            bool field = from[-1] == '.' || (*p == '=' && p[1] != '=');   /* `x.sum` and `f(sum=1)` */
+            if (!type && !field) clash_word(c, from, (size_t)(p - from));
+        } else {
+            if (*p == '(' || *p == '[' || *p == '{') ++depth;
+            if (*p == ')' || *p == ']' || *p == '}') {
+                if (value && depth == 0) return p + 1;
+                --depth;
+            }
+            if (def && depth <= 1) {
+                if (*p == ':' || md_starts_with(p, "->")) type = true;
+                else if (*p == ',' || *p == '=' || *p == ')') type = false;
+            }
+            ++p;
+        }
+    }
+    return p;
+}
+
+/* text: the module written with an underscore after each of PYTHON_NAMES. `sum` in it is Python's own, `sum_` the
+ * document's. The names of functions that have both, and of functions that hide a name the file uses. */
+static void find_clashes(MdArena *A, const IrModule *m, const char *text, MdMap *clashes) {
+    Clash c = {A, m, {0}, {0}, clashes};
+    clash_code(&c, md_format(A, "\n%s", text) + 1, false);   /* it looks at the character before a word */
+    clash_end(&c);
 }
 
 typedef struct {
@@ -1164,8 +1306,17 @@ static void run(void *ctx, BkFail *fail) {
     (void)fail;
     EmitCtx *c = ctx;
     MdArena A = {0};
-    Py b = {&A, c->m, c->spec, NULL, {0}, false};
-    bk_file(c->out, md_format(&A, "%s.py", c->m->name), c->m->data ? data_script(&A, c->m->data, c->spec) : module_text(&b));
+    const char *text;
+    if (c->m->data) {
+        text = data_script(&A, c->m->data, c->spec);
+    } else {
+        MdMap clashes = {0};
+        Py all = {&A, c->m, c->spec, NULL, {0}, false, NULL}, b = {&A, c->m, c->spec, NULL, {0}, false, &clashes};
+        find_clashes(&A, c->m, module_text(&all), &clashes);
+        text = module_text(&b);
+        md_map_free(&clashes);
+    }
+    bk_file(c->out, md_format(&A, "%s.py", c->m->name), text);
     md_arena_free(&A);
 }
 
@@ -1180,9 +1331,9 @@ ALGODOWN_GENERATOR_EXPORT bool ALGODOWN_LIBRARY_SYMBOL(const IrModule *m, const 
 
 static char *native_sig(const IrModule *m, const IrFunc *f) {
     MdArena A = {0};
-    Py b = {&A, m, "", kw_new(&A, NULL), {0}, false};
+    Py b = {&A, m, "", kw_new(&A, NULL), {0}, false, NULL};
     IrStrs ps = {0};
-    for (size_t i = 0; i < f->params.count; ++i) md_vec_push(&ps, param(&b, f->params.items[i]));
+    for (size_t i = 0; i < f->params.count; ++i) md_vec_push(&ps, typed_param(&b, f->params.items[i], f->params.items[i]->name));
     const char *s = md_format(&A, "def %s(%s) -> %s", f->name, kit_join(&A, &ps, ", "), type_py(&A, f->ret));
     char *out = malloc(strlen(s) + 1);
     if (out) strcpy(out, s);

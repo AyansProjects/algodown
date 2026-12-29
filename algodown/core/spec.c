@@ -1,5 +1,6 @@
 /* A port of the reference compiler's parser.py: Markdown to the spec's sections. */
 #include "spec.h"
+#include "check.h"
 #include "source_version.h"
 #include "english.h"
 
@@ -95,6 +96,7 @@ static const char *strip_front_matter(MdArena *arena, const char *text, MdSpec *
     const char *end = strstr(text + 4, "\n---");
     if (!end) return text;
     const char *block = text + 4;
+    size_t duplicate_link = 0;
     size_t block_length = (size_t)(end - block);
     char *copy = md_strndup(arena, block, block_length);
     size_t line_count;
@@ -107,10 +109,11 @@ static const char *strip_front_matter(MdArena *arena, const char *text, MdSpec *
         const char *comment = strstr(value, " #");
         char *cut = comment ? md_strndup(arena, value, (size_t)(comment - value)) : md_strdup(arena, value);
         char *setting = md_strip(arena, cut);
+        if (md_equal(key, "tests_for") && md_map_has(meta, key)) duplicate_link = i + 2;
         if (md_version_key(key)) {
             if (md_map_has(meta, "algodown"))
                 md_errors_add(errors, md_error(MD_VERSION_REPEATED, i + 2, NULL));
-            else if (!md_equal(setting, MD_SOURCE_VERSION))
+            else if (!md_supported_version(setting))
                 md_errors_add(errors, md_coded_error(MD_DIAG_VERSION, MD_VERSION_ERROR, i + 2, "use a compiler that supports this document version"));
         }
         if (md_equal(key, MD_OLD_NAME))
@@ -129,6 +132,9 @@ static const char *strip_front_matter(MdArena *arena, const char *text, MdSpec *
         }
         md_map_set(meta, key, setting);
     }
+    if (duplicate_link && md_map_has(meta, "algodown") &&
+        md_equal(md_map_get(meta, "algodown"), MD_SOURCE_HIERARCHICAL))
+        md_errors_add(errors, md_error("duplicate tests_for setting", duplicate_link, NULL));
     size_t consumed = (size_t)(end + 4 - text), newlines = 0;
     for (size_t i = 0; i < consumed; ++i) newlines += text[i] == '\n';
     MdBuf buf = {0};
@@ -341,7 +347,7 @@ typedef MD_VEC(MdRow) Rows;
 
 static void collect_rows(MdArena *arena, const MdNode *node, Rows *rows) {
     if (node->type == MD_N_TR) {
-        MdRow row = {node->child_count, md_alloc(arena, (node->child_count + 1) * sizeof(char *))};
+        MdRow row = {node->child_count, md_alloc(arena, (node->child_count + 1) * sizeof(char *)), node_line(node)};
         for (size_t i = 0; i < node->child_count; ++i) {
             const char *text = md_strip(arena, md_markdown_inline(node->children[i]));
             row.cells[i] = md_strip_chars(arena, text, "` ");
@@ -530,7 +536,13 @@ static void spec_node(Parser *p, const MdNode *node) {
     }
 }
 
+#include "hierarchy.h"
+
 MdSpec *md_parse_spec(MdArena *arena, const char *input, MdErrors *errors) {
+    return md_parse_versioned(arena, input, errors, false);
+}
+
+MdSpec *md_parse_versioned(MdArena *arena, const char *input, MdErrors *errors, bool preview) {
     /* text.replace("\r\n", "\n").replace("\r", "\n") */
     char *text = md_strdup(arena, input), *out = text;
     for (const char *p = input; *p; ++p) {
@@ -560,6 +572,12 @@ MdSpec *md_parse_spec(MdArena *arena, const char *input, MdErrors *errors) {
     p.spec = spec;
     p.lines = spec->lines;
     p.line_count = spec->line_count;
+    const char *version = md_map_get(&spec->meta, "algodown");
+    spec->hierarchical = preview || (version && md_equal(version, MD_SOURCE_HIERARCHICAL));
+    if (spec->hierarchical) {
+        hierarchy(&p, root);
+        return spec;
+    }
     bool output = false;
     for (size_t i = 0; i < root->child_count; ++i) {
         const MdNode *node = root->children[i];

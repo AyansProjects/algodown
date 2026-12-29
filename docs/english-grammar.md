@@ -834,3 +834,24 @@ checks the reviewed parser revisions, runs the examples in a temporary
 directory and compares the rejected phrasings byte for byte. Review the
 grammar and fixtures before updating a parser fingerprint. Run
 `sh algodown/tests/grammar.sh` for the broader source corpus.
+
+## Opt-in 0.2 clauses
+
+These work only in documents with `algodown: 0.2`.
+
+| Step or sentence | Where |
+|---|---|
+| `Defined by *x* × *x*.` | a function's body, in place of steps |
+| `$$name(x) = x^2$$` | the same, as an equation |
+| `Gives a number in m/s².` | a signature |
+| `1. Raise "message".` | any step; the same as `Stop with the error "message".` |
+| `1. Let *rows* be the CSV data from "file.csv".` | any step |
+| `1. Check that *a* = *b* ± 0.01.` | any check |
+| `1. Check that *a* is within 0.01 of *b*.` | any check |
+| `1. Check that *a* is within 1% of *b*.` | any check |
+| `1. Check that f(0.0) raises "message".` | a test |
+| `Check that ….` without a number | a test, as its only check |
+
+In a test, `; otherwise stop with "message"` is optional. The
+[0.2 productions](../algodown/schema/grammar.md#source-02-additions) extend the block above, and the guide defines
+[tolerances](algodown-0.2.md#comparing-numbers) and [expected errors](algodown-0.2.md#expected-errors).

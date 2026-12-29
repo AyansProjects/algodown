@@ -493,3 +493,21 @@ support.
 python3 -B algodown/tests/diagnostics.py
 python3.11 -B algodown/tests/diagnostics.py --schema
 ```
+
+## Source 0.2 tests
+
+Structural errors use MDC1100. Type and dimensional errors use the checker's codes. Dataset and CSV errors use MDC3100 and
+name the file, line, record and column.
+
+`test --json` has [its own schema](../algodown/schema/test-results-v1.schema.json). A failed test has one of these categories.
+
+| `category` | The test failed because |
+|---|---|
+| `assertion` | a check did not hold; `check`, `expected` and `actual` show it |
+| `error` | the program raised an error or stopped |
+| `incomplete` | none of its checks ran |
+| `output` | the program printed something other than `## Output` |
+| `build` | the test's program could not be generated or compiled |
+
+`errors` lists what kept tests from running at all, such as a type error, a missing file or toolchain, and a filter that
+matches nothing. Such a run has `"success": false`.

@@ -12,6 +12,12 @@ both rows of the input table. Use the exact profile and a CPU pack.
 
 ## Compiler interface
 
+Keep unversioned documents on the default grammar. When the author requests 0.2, follow the
+[0.2 guide](algodown-0.2.md) and its [syntax table](algodown-0.2.md#syntax-on-one-page). Check the source, compare
+`test SPEC --list` with the tests you wrote, and run each requested target. Read `test SPEC --json` for the failures: `status`,
+`expected`, `actual` and `message` in `results`, and what kept tests from running in `errors`. Do not loosen a tolerance or
+change an expected value to make a test pass. Report the difference.
+
 Use `algodown/build/algodown` in place of `algodown` when running from the repository root. The [compiler
 guide](../algodown/README.md#commands) describes each command, and the [diagnostic gallery](diagnostics.md) shows its errors.
 

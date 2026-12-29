@@ -24,7 +24,11 @@ static const char *const KEYWORDS[] = {
     "abstract", "case", "catch", "class", "def", "do", "else", "enum", "export", "extends", "false", "final",
     "finally", "for", "given", "if", "implicit", "import", "lazy", "match", "new", "null", "object", "override",
     "package", "private", "protected", "return", "sealed", "super", "then", "this", "throw", "trait", "true", "try",
-    "type", "val", "var", "while", "with", "yield", "Mdc", "boundary", "break", "mutable", "math", NULL};
+    "type", "val", "var", "while", "with", "yield", "Mdc", "boundary", "break", "mutable", "math", "inline", "macro",
+    "using", NULL};
+/* Methods that every class inherits: a function, method or field with one of these names gets a trailing underscore. */
+static const char *const OBJECT_METHODS[] = {"clone", "equals", "finalize", "getClass", "hashCode", "notify", "notifyAll",
+                                             "toString", "wait", NULL};
 /* Names Scala's standard library gives to types that every program uses (`Unit` is the type of a method that
  * returns nothing): a class or enum of the spec with one of them gets a trailing underscore in the code. Its
  * printed name stays the same. */
@@ -62,6 +66,9 @@ typedef struct {
 static const char *ident(Dyn *d, const char *n) {
     /* `item_: Long` would read as the operator name `item_:` */
     size_t len = strlen(n);
+    /* Backticks don't help where the generated code needs the name itself: `math.sqrt`, `Mdc.str`. */
+    if (IS(n, "math") || IS(n, "sys") || IS(n, "java") || IS(n, "scala") || dyn_hides_type(d, n, (const char *const[]){"Mdc", NULL}) || in_list(OBJECT_METHODS, n))
+        return DF(d, "`%s_`", n);
     bool trailing = len && n[len - 1] == '_' && !IS(n, "_");
     return in_list(KEYWORDS, n) || trailing ? DF(d, "`%s`", n) : n;
 }
@@ -403,7 +410,12 @@ static DEx e_(Dyn *d, const IrNode *x) {
             targs = DF(d, "[%s]", join(d, &ts, ", "));
             md_vec_free(&ts);
         }
-        return dx(DF(d, "%s%s(%s)", tn(d, x->cls), targs, args_of(d, &x->args)), A_);
+        /* With a method `apply`, Scala reads `Name().apply(1)` as a call on the companion object. */
+        bool applies = false;
+        for (const IrClass *c = md_map_get(&d->m->classes, x->cls); c && !applies;
+             c = c->base ? md_map_get(&d->m->classes, c->base->name) : NULL)
+            applies = md_map_has(&c->methods, "apply");
+        return dx(DF(d, "%s%s%s(%s)", applies ? "new " : "", tn(d, x->cls), targs, args_of(d, &x->args)), A_);
     }
     case IR_CALL: return dx(DF(d, "%s(%s)", ident(d, x->func), args_of(d, &x->args)), A_);
     case IR_METHODCALL: {
@@ -637,8 +649,8 @@ static void stmt(Dyn *d, const IrNode *s) {
         /* Scala's loop variable is a val: when the body gives it a new value, the loop names a hidden variable and
          * the body starts with a var copy (that value lasts until the next step, as in Python) */
         const char *var = ident(d, s->var);
-        bool hidden = kit_range_hidden(s);
-        const char *v = hidden ? DF(d, "mdc_%s", var) : var;
+        bool hidden = kit_range_hidden(s) || *var == '`';   /* `for` can't declare a name in backticks */
+        const char *v = hidden ? DF(d, "mdc_%s", s->var) : var;
         const char *first = hidden ? DF(d, "var %s = %s", var, v) : NULL;
         if (s->has_step_const) {
             const char *step = s->step_const == 1 ? "" : DF(d, " by %lldL", (long long)s->step_const);
@@ -652,16 +664,25 @@ static void stmt(Dyn *d, const IrNode *s) {
     }
     case IR_FOREACH: {
         const char *it = e(d, s->iter, A_);
-        const char *head;
+        const char *head, *first = NULL;
+        const char *a = ident(d, s->vars.items[0]);
         if (IS(s->kind, "items")) {
-            head = DF(d, "for ((%s, %s) <- %s)", ident(d, s->vars.items[0]), ident(d, s->vars.items[1]), it);
+            const char *b = ident(d, s->vars.items[1]);
+            head = DF(d, "for ((%s, %s) <- %s)", a, b, it);
+            /* In a pattern, a name in backticks or with a capital letter is a value to compare with, not a new variable. */
+            bool value = *a == '`' || *b == '`' || (*a >= 'A' && *a <= 'Z') || (*b >= 'A' && *b <= 'Z');
+            if (value) {
+                head = DF(d, "for (mdc_item <- %s)", it);
+                first = DF(d, "val %s = mdc_item._1; val %s = mdc_item._2", a, b);
+            }
         } else {
             const char *src = IS(s->kind, "str") ? DF(d, "Mdc.chars(%s)", e(d, s->iter, 0))
                               : IS(s->kind, "keys") ? DF(d, "%s.keys", it)
                               : IS(s->kind, "values") ? DF(d, "%s.values", it) : it;
-            head = DF(d, "for (%s <- %s)", ident(d, s->vars.items[0]), src);
+            head = DF(d, "for (%s <- %s)", *a == '`' ? "mdc_item" : a, src);
+            if (*a == '`') first = DF(d, "val %s = mdc_item", a);
         }
-        loop(d, head, NULL, &s->body);
+        loop(d, head, first, &s->body);
         break;
     }
     case IR_BREAK: DW(d, DF(d, "break()(using %s)", sc->labels.items[sc->labels.count - 1].brk)); break;

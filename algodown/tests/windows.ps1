@@ -7,6 +7,7 @@ $packDir = Join-Path $work 'packs'
 $noTools = Join-Path $work 'no tools'
 $originalPath = $env:PATH
 $originalPackDir = $env:ALGODOWN_PACK_DIR
+$originalCompiler = $env:ALGODOWN_COMPILER
 
 function Invoke-Checked {
     param([string]$Tool, [string[]]$ToolArguments)
@@ -267,12 +268,25 @@ try {
             throw "Unexpected result from the C++ program built by algodown run (exit $($result.Code)): $($result.Out)$($result.Err)"
         }
     }
+    # Source 0.2, as at the end of conformance.sh. The script is in Python.
+    $python = 'python', 'python3' | ForEach-Object { Get-Command "$_.exe" -CommandType Application -ErrorAction SilentlyContinue } |
+        Where-Object { & $_.Source -c 'import sys; sys.exit(sys.version_info < (3, 9))'; $LASTEXITCODE -eq 0 } |
+        Select-Object -First 1 -ExpandProperty Source
+    if ($python) {
+        $modern = @('c', 'python', 'powershell')
+        if (Get-Command 'node.exe' -CommandType Application -ErrorAction SilentlyContinue) { $modern += 'javascript' }
+        $env:ALGODOWN_COMPILER = $exe
+        Invoke-Checked $python (@('-B', "$root\algodown\tests\v02.py") + $modern)
+    } else {
+        Write-Output 'Skipped the source 0.2 checks: they need Python 3.9 or later.'
+    }
     Remove-Item Env:ALGODOWN_PACK_DIR -ErrorAction SilentlyContinue
     Write-Output "Native Windows build, check, C and C++ fixtures and $($targets.Count) generators passed."
 }
 finally {
     $env:PATH = $originalPath
     $env:ALGODOWN_PACK_DIR = $originalPackDir
+    $env:ALGODOWN_COMPILER = $originalCompiler
     Pop-Location
     # A program that has just exited can stay locked for a moment (an antivirus scan, or x64 emulation on arm64).
     for ($attempt = 1; ; ++$attempt) {

@@ -32,9 +32,9 @@ reviewed() {
         exit 1
     fi
 }
-reviewed algodown/core/english.c '2469376466 110872'
-reviewed algodown/core/mathtex.c '1662000165 13752'
-reviewed algodown/core/frontend.c '3186999889 123038'
+reviewed algodown/core/english.c '360168568 114069'
+reviewed algodown/core/mathtex.c '3975297497 19508'
+reviewed algodown/core/frontend.c '1679801324 126418'
 echo 'English productions match the schema and reviewed parser revisions.'
 
 # Extract the literal examples from the guide, preserving all line breaks.

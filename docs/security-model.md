@@ -59,3 +59,14 @@ The compiler still accepts two features that this release does not support. A sp
   use it: building an image downloads its base image.
 
 Report security problems [privately](../SECURITY.md), not in a public issue.
+
+## Source 0.2 resources
+
+- **What is read.** Checking a 0.2 document may read its companion tests, linked sources and declared CSV files. Their paths
+  are relative and must stay inside the document's folder, also through a symbolic link. Cells are values and are never
+  run.
+- **What is published.** The values of a dataset become part of the generated program or library. Don't publish one that
+  holds confidential measurements. Tests and their data are left out of `build` and `run`.
+- **What tests can do.** `test` runs programs with your permissions, and they can include native code. A test can write
+  files or use the network, and nothing undoes that. Review a companion file as carefully as Main.
+- **What reports show.** Failure reports, including JSON, contain the inputs and the output of the tests.

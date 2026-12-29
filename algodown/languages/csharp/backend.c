@@ -66,7 +66,12 @@ typedef struct {
 
 #define CS(d) ((Cs *)(d)->lang)
 
-static const char *ident(Dyn *d, const char *n) { return in_list(KEYWORDS, n) ? DF(d, "@%s", n) : n; }
+static const char *const TYPES[] = {"Mdc", "Math", "String", "List", "Dictionary", "HashSet", "Console", "System", NULL};
+
+static const char *ident(Dyn *d, const char *n) {
+    if (dyn_hides_type(d, n, TYPES)) return DF(d, "%s_", n);
+    return in_list(KEYWORDS, n) ? DF(d, "@%s", n) : n;
+}
 
 static const char *cs(Dyn *d, const char *s) { return dyn_json_str(d->A, s); }
 

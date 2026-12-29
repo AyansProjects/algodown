@@ -10,7 +10,11 @@
  * Letters are names (one letter each, so `2xy` is 2 × x × y); longer names are written `\mathit{name}`, `\text{name}`
  * or `\mathrm{name}`, where a space or `\_` is an underscore, as in an italic name.
  * Functions: \sqrt, \exp, \ln (log), \log, \sin, \cos, \tan, \lfloor..\rfloor, \lceil..\rceil, |..|, \min, \max.
- * Comparisons: =, \ne, <, \le, >, \ge. */
+ * Comparisons: =, \ne, <, \le, >, \ge.
+ *
+ * Source 0.2 adds what the equation of a function needs: \dfrac and \tfrac, \sqrt[n]{x}, powers and bases of
+ * functions (\sin^2 x, \log_{10} x), Greek letters as names, \pi, and \begin{cases} with \text{if} and
+ * \text{otherwise}. */
 #include "english.h"
 
 #include <ctype.h>
@@ -23,8 +27,18 @@ static const char *const FUNCS[][2] = {
     {"tanh", "tanh"}, {"min", "min"}, {"max", "max"}};
 static const char *const SPACING[] = {"\\,", "\\;", "\\!", "\\ ", "\\left", "\\right", "\\quad"};
 
+static const char *const GREEK[] = {
+    "alpha", "beta", "gamma", "delta", "epsilon", "varepsilon", "zeta", "eta", "theta", "vartheta", "iota", "kappa",
+    "lambda", "mu", "nu", "xi", "rho", "sigma", "tau", "upsilon", "phi", "varphi", "chi", "psi", "omega", "Gamma",
+    "Delta", "Theta", "Lambda", "Xi", "Sigma", "Upsilon", "Phi", "Psi", "Omega"};
+#define CASES "\\begin{cases}"
+#define END_CASES "\\end{cases}"
+#define IF "\\text{if}"
+#define OTHERWISE "\\text{otherwise}"
+
 typedef struct {
     MdArena *A;
+    bool modern;                /* the commands of source 0.2 */
     MD_VEC(const char *) t;
     size_t i;
     jmp_buf *fail;
@@ -79,6 +93,28 @@ static size_t name_group(MathParser *p, const char *s) {
     return i + 1;
 }
 
+/* `{cases}` after \begin or \end, and the words of its conditions, as one token. Returns the length read, or 0. */
+static size_t word_group(MathParser *p, const char *tok, const char *s) {
+    size_t i = strspn(s, " \t\r\n");
+    size_t end = s[i] == '{' ? strcspn(s + i, "}") : 0;
+    if (!end || !s[i + end]) return 0;
+    const char *word = md_strip(p->A, md_strndup(p->A, s + i + 1, end - 1)), *token = NULL;
+    if (strcmp(tok, "\\begin") == 0 && strcmp(word, "cases") == 0) token = CASES;
+    else if (strcmp(tok, "\\end") == 0 && strcmp(word, "cases") == 0) token = END_CASES;
+    else if (strcmp(tok, "\\text") == 0 && strcmp(word, "if") == 0) token = IF;
+    else if (strcmp(tok, "\\text") == 0 && strcmp(word, "otherwise") == 0) token = OTHERWISE;
+    if (!token) return 0;
+    md_vec_push(&p->t, token);
+    return i + end + 1;
+}
+
+static bool greek(const char *tok) {
+    if (tok[0] != '\\') return false;
+    for (size_t i = 0; i < sizeof GREEK / sizeof *GREEK; ++i)
+        if (strcmp(GREEK[i], tok + 1) == 0) return true;
+    return false;
+}
+
 static bool names(const char *tok) {
     return strcmp(tok, "\\mathit") == 0 || strcmp(tok, "\\text") == 0 || strcmp(tok, "\\mathrm") == 0 ||
            strcmp(tok, "\\operatorname") == 0;
@@ -95,7 +131,7 @@ static void tokenize(MathParser *p, const char *source) {
         if (c == '\\' && isalpha((unsigned char)src[j + 1])) {
             k = j + 1;
             while (isalpha((unsigned char)src[k])) ++k;
-        } else if (c == '\\' && src[j + 1] && strchr("{}|,;! ", src[j + 1])) {
+        } else if (c == '\\' && src[j + 1] && (strchr("{}|,;! ", src[j + 1]) || (p->modern && src[j + 1] == '\\'))) {
             k = j + 2;
         } else if (isdigit((unsigned char)c)) {
             while (isdigit((unsigned char)src[k])) ++k;
@@ -103,7 +139,7 @@ static void tokenize(MathParser *p, const char *source) {
                 ++k;
                 while (isdigit((unsigned char)src[k])) ++k;
             }
-        } else if (isalpha((unsigned char)c) || (c && strchr("-+*/^_=<>(){}[],|!", c))) {
+        } else if (isalpha((unsigned char)c) || (c && strchr("-+*/^_=<>(){}[],|!", c)) || (p->modern && c == '&')) {
             k = j + 1;
         }
         if (k == j) {
@@ -111,6 +147,11 @@ static void tokenize(MathParser *p, const char *source) {
             syntax(p, md_format(p->A, "don't understand `%s`", md_strip(p->A, md_strndup(p->A, rest, utf8_prefix(rest, 10)))));
         }
         const char *tok = md_strndup(p->A, src + j, k - j);
+        size_t words = p->modern && c == '\\' ? word_group(p, tok, src + k) : 0;
+        if (words) {
+            i = k + words;
+            continue;
+        }
         bool spacing = false;
         for (size_t s = 0; s < sizeof SPACING / sizeof *SPACING; ++s) spacing = spacing || strcmp(SPACING[s], tok) == 0;
         if (!spacing) md_vec_push(&p->t, tok);
@@ -205,7 +246,8 @@ static bool starts_atom(const MathParser *p, const char *tok) {
         func_of(tok) || names(tok) || (strcmp(tok, "|") == 0 && !p->in_bars)) return true;
     for (size_t i = 0; i < sizeof COMMANDS / sizeof *COMMANDS; ++i)
         if (strcmp(COMMANDS[i], tok) == 0) return true;
-    return false;
+    return p->modern && (greek(tok) || strcmp(tok, "\\pi") == 0 || strcmp(tok, "\\dfrac") == 0 ||
+                         strcmp(tok, "\\tfrac") == 0 || strcmp(tok, CASES) == 0);
 }
 
 static PyNode *product_(MathParser *p) {
@@ -302,6 +344,62 @@ static PyNode *atom(MathParser *p) {
     return e;
 }
 
+/* `\begin{cases} A & \text{if } C \\\\ B & \text{otherwise} \end{cases}` */
+static PyNode *cases(MathParser *p) {
+    PyNode *value = compare(p);
+    if (strcmp(peek(p), ",") == 0) take(p, NULL);
+    take(p, "&");
+    if (strcmp(peek(p), OTHERWISE) == 0) {
+        take(p, NULL);
+        if (strcmp(peek(p), "\\\\") == 0) take(p, NULL);
+        if (strcmp(peek(p), END_CASES) != 0) syntax(p, "`\\text{otherwise}` is the last case");
+        take(p, NULL);
+        return value;
+    }
+    if (strcmp(peek(p), IF) == 0) take(p, NULL);
+    PyNode *test = compare(p);
+    if (test->kind != PY_Compare) syntax(p, "a case needs a comparison after `&`");
+    if (strcmp(peek(p), END_CASES) == 0) syntax(p, "the last case must be `& \\text{otherwise}`");
+    take(p, "\\\\");
+    if (strcmp(peek(p), END_CASES) == 0) syntax(p, "the last case must be `& \\text{otherwise}`");
+    enter(p);
+    PyNode *rest = cases(p);
+    --p->depth;
+    PyNode *n = md_alloc(p->A, sizeof *n);
+    memset(n, 0, sizeof *n);
+    n->kind = PY_IfExp;
+    n->u.IfExp.test = test;
+    n->u.IfExp.body = value;
+    n->u.IfExp.orelse = rest;
+    return n;
+}
+
+/* `\sin^2 x` is the square of \sin x, `\log_{10} x` a logarithm to that base and `\sqrt[3]{x}` a cube root.
+ * Returns the function's name; *exponent and *root are NULL when there are none. */
+static const char *decorated(MathParser *p, const char *fn, PyNode **exponent, PyNode **root) {
+    *exponent = *root = NULL;
+    if (strcmp(fn, "sqrt") == 0 && strcmp(peek(p), "[") == 0) {
+        take(p, NULL);
+        *root = sum(p);
+        take(p, "]");
+    }
+    if (strcmp(fn, "log") == 0 && strcmp(peek(p), "_") == 0) {
+        take(p, NULL);
+        PyNode *base = group_or_atom(p, false);
+        const char *digits = base->kind == PY_Constant && base->u.Constant.kind == PY_C_INT ? base->u.Constant.digits : "";
+        if (strcmp(digits, "2") != 0 && strcmp(digits, "10") != 0)
+            syntax(p, "logarithms have base 2 or 10, or \\ln for base e");
+        fn = strcmp(digits, "2") == 0 ? "log2" : "log10";
+    }
+    if (strcmp(peek(p), "^") == 0) {
+        take(p, NULL);
+        *exponent = group_or_atom(p, true);
+        if ((*exponent)->kind == PY_UnaryOp)
+            syntax(p, "a negative power of a function could mean its inverse: write `\\arcsin` or a fraction");
+    }
+    return fn;
+}
+
 static PyNode *atom_inner(MathParser *p) {
     const char *tok = take(p, NULL);
     if (!*tok) syntax(p, "the maths ends too early");
@@ -320,7 +418,15 @@ static PyNode *atom_inner(MathParser *p) {
         p->in_bars = in_bars;
         return call1(p, "abs", e);
     }
-    if (strcmp(tok, "\\frac") == 0) {
+    if (p->modern && strcmp(tok, CASES) == 0) return cases(p);
+    if (p->modern && strcmp(tok, "\\pi") == 0) return md_py_number(p->A, "3.141592653589793");
+    if (p->modern && greek(tok)) {
+        const char *name = md_english_name(p->A, tok + 1);
+        if (!name) syntax(p, md_format(p->A, "`%s` can't be a name here", tok));
+        return md_py_name(p->A, name);
+    }
+    if (strcmp(tok, "\\frac") == 0 ||
+        (p->modern && (strcmp(tok, "\\dfrac") == 0 || strcmp(tok, "\\tfrac") == 0))) {
         PyNode *num = group_or_atom(p, false);
         PyNode *den = group_or_atom(p, false);
         return md_py_binop(p->A, num, PY_Div, den);
@@ -345,6 +451,23 @@ static PyNode *atom_inner(MathParser *p) {
         return md_py_name(p->A, name);
     }
     const char *fn = func_of(tok);
+    PyNode *exponent = NULL, *root = NULL;
+    if (fn && p->modern) fn = decorated(p, fn, &exponent, &root);
+    if (exponent || root) {
+        PyNode *arg;
+        if (strcmp(peek(p), "{") == 0) {
+            arg = group_or_atom(p, false);
+        } else if (strcmp(peek(p), "(") == 0) {
+            take(p, NULL);
+            arg = compare(p);
+            take(p, ")");
+        } else {
+            arg = bare_argument(p, tok);
+        }
+        PyNode *value = root ? md_py_binop(p->A, arg, PY_Pow, md_py_binop(p->A, md_py_number(p->A, "1.0"), PY_Div, root))
+                             : call1(p, fn, arg);
+        return exponent ? md_py_binop(p->A, value, PY_Pow, exponent) : value;
+    }
     if (fn) {
         if (strcmp(fn, "min") == 0 || strcmp(fn, "max") == 0) return call_args(p, fn);
         if (strcmp(fn, "sqrt") == 0 && strcmp(peek(p), "{") == 0) return call1(p, fn, group_or_atom(p, false));
@@ -371,10 +494,10 @@ static PyNode *parse_math(MathParser *p, const char *source, const char **error)
     return out;
 }
 
-PyNode *md_parse_math(MdArena *arena, const char *source, const char **error) {
+PyNode *md_parse_math(MdArena *arena, const char *source, bool modern, const char **error) {
     /* Keep mutable parser state valid for cleanup after a longjmp from parse_math. */
     jmp_buf fail;
-    MathParser p = {.A = arena, .fail = &fail};
+    MathParser p = {.A = arena, .modern = modern, .fail = &fail};
     PyNode *out = parse_math(&p, source, error);
     md_vec_free(&p.t);
     return out;

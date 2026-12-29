@@ -26,7 +26,12 @@ static const char *const KEYWORDS[] = {
     "default", "do", "double", "else", "enum", "extends", "final", "finally", "float", "for", "goto", "if",
     "implements", "import", "instanceof", "int", "interface", "long", "native", "new", "package", "private",
     "protected", "public", "return", "short", "static", "strictfp", "super", "switch", "synchronized", "this",
-    "throw", "throws", "transient", "try", "void", "volatile", "while", "var", "record", "yield", NULL};
+    "throw", "throws", "transient", "try", "void", "volatile", "while", "var", "record", "yield", "true", "false", "null",
+    NULL};
+/* Methods that every class inherits: a function, method or field with one of these names gets a trailing underscore. */
+static const char *const OBJECT_METHODS[] = {"clone", "equals", "finalize", "getClass", "hashCode", "notify", "notifyAll",
+                                             "toString", "wait", NULL};
+static const char *const TYPES[] = {"Mdc", "Math", "String", "List", "Map", "Set", "Long", "Double", "Boolean", NULL};
 
 static bool in_list(const char *const *list, const char *s) {
     for (size_t i = 0; list[i]; ++i)
@@ -49,7 +54,16 @@ typedef struct {
 
 #define JV(d) ((Jv *)(d)->lang)
 
-static const char *ident(Dyn *d, const char *n) { return in_list(KEYWORDS, n) ? DF(d, "%s_", n) : n; }
+static const char *ident(Dyn *d, const char *n) {
+    bool taken = in_list(KEYWORDS, n) || in_list(OBJECT_METHODS, n) || dyn_hides_type(d, n, TYPES);
+    return taken ? DF(d, "%s_", n) : n;
+}
+
+/* The method of an operator or of `str()` has its own name: `__str__` is the inherited `toString`. */
+static const char *method_name(Dyn *d, const char *name) {
+    const char *n = mapped(name);
+    return n == name ? ident(d, name) : n;
+}
 
 static const char *jstr(Dyn *d, const char *s) { return dyn_json_str(d->A, s); }
 
@@ -434,10 +448,10 @@ static DEx e_(Dyn *d, const IrNode *x) {
     case IR_CALL: return dx(DF(d, "%s(%s)", ident(d, x->func), args_of(d, &x->args)), A_);
     case IR_METHODCALL: {
         const char *o = e(d, x->obj, A_);
-        return dx(DF(d, "%s.%s(%s)", o, ident(d, mapped(x->method)), args_of(d, &x->args)), A_);
+        return dx(DF(d, "%s.%s(%s)", o, method_name(d, x->method), args_of(d, &x->args)), A_);
     }
-    case IR_STATICCALL: return dx(DF(d, "%s.%s(%s)", x->cls, ident(d, x->method), args_of(d, &x->args)), A_);
-    case IR_SUPERCALL: return dx(DF(d, "super.%s(%s)", ident(d, mapped(x->method)), args_of(d, &x->args)), A_);
+    case IR_STATICCALL: return dx(DF(d, "%s.%s(%s)", x->cls, method_name(d, x->method), args_of(d, &x->args)), A_);
+    case IR_SUPERCALL: return dx(DF(d, "super.%s(%s)", method_name(d, x->method), args_of(d, &x->args)), A_);
     case IR_BUILTIN: return builtin(d, x);
     case IR_BUILTINMETHOD: return bmethod(d, x);
     case IR_BINOP: {
@@ -780,7 +794,7 @@ static const char *tparams_of(Dyn *d, const IrStrs *tparams, const char *after) 
 
 static const char *sig(Dyn *d, const IrFunc *f) {
     const char *ret = IS(f->name, "__str__") ? "String" : t(d, f->ret, false);
-    return DF(d, "%s%s %s(%s)", tparams_of(d, &f->tparams, " "), ret, ident(d, mapped(f->name)), params_of(d, &f->params));
+    return DF(d, "%s%s %s(%s)", tparams_of(d, &f->tparams, " "), ret, method_name(d, f->name), params_of(d, &f->params));
 }
 
 static const char *types_of(Dyn *d, const IrTypes *ts) {

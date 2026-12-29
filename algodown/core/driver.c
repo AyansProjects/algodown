@@ -608,18 +608,30 @@ static void categorize(MdErrors *errors, MdDiagnosticCode code) {
     }
 }
 
-static IrModule *check_module(MdArena *arena, const char *text, MdErrors *errors, MdSpec **spec) {
+#include "tables.h"
+#include "datasets.h"
+
+static IrModule *check_module(MdArena *arena, const char *path, const char *text, MdErrors *errors, MdSpec **spec,
+                              bool preview) {
     *spec = NULL;
     IrModule *volatile module = NULL;
     MdTry frame;
     MD_TRY(errors, frame) {
-        *spec = md_parse_spec(arena, text, errors);
+        *spec = md_parse_versioned(arena, text, errors, preview);
+        if (path && (*spec)->hierarchical) datasets(arena, path, *spec, *spec, NULL, errors);
         md_try_end(errors, &frame);
     } else {
         md_vec_push(&errors->items, frame.error);
     }
     categorize(errors, MD_DIAG_DOCUMENT);
     if (*spec && !errors->items.count) {
+        if ((*spec)->tests.count && !(*spec)->core.count) {
+            MdCoreSection *empty = md_alloc(arena, sizeof *empty);
+            empty->kind = "functions";
+            empty->header = "";
+            empty->line = 1;
+            md_vec_push(&(*spec)->core, empty);
+        }
         MD_TRY(errors, frame) {
             module = (*spec)->other.count ? md_check_data(arena, *spec, errors)
                                           : md_check_module(arena, *spec, errors);
@@ -635,7 +647,7 @@ static IrModule *check_module(MdArena *arena, const char *text, MdErrors *errors
 bool md_check_full_candidate(MdArena *arena, const char *text, MdError *error) {
     MdErrors errors = {arena, true, {0}, NULL};
     MdSpec *spec;
-    IrModule *module = check_module(arena, text, &errors, &spec);
+    IrModule *module = check_module(arena, NULL, text, &errors, &spec, false);
     bool ok = module && !errors.items.count && !spec->other.count;
     if (!ok) {
         *error = errors.items.count ? errors.items.items[0] : md_error("expected a full-language spec", 0, NULL);
@@ -663,15 +675,25 @@ static int format_document(MdArena *A, const MdDriverRequest *req, const char *t
         const char *key = md_strip(A, md_strndup(A, line, (size_t)(colon - line)));
         if (md_map_has(&prog->meta, key)) lines.items[i] = md_format(A, "%s: %s", key, md_strip(A, colon + 1));
     }
-    for (size_t i = 0; prog && i < prog->core.count; ++i) {
-        const MdCoreSection *sec = prog->core.items[i];
+    /* Only a 0.2 section's own steps change. The numbered lists of its documentation are blank in `body_lines`. */
+    const char **body = lines.items;
+    if (prog && prog->hierarchical) {
+        body = md_alloc(A, (lines.count + 1) * sizeof *body);
+        memcpy(body, prog->body_lines, lines.count * sizeof *body);
+    }
+    size_t core = prog ? prog->core.count : 0, tests = prog ? prog->tests.count : 0, datasets = prog ? prog->datasets.count : 0;
+    for (size_t i = 0; i < core + tests + datasets; ++i) {
+        const MdCoreSection *sec = i < core ? prog->core.items[i] : i < core + tests ? prog->tests.items[i - core]
+                                                                                     : prog->datasets.items[i - core - tests];
         if (!sec->line || sec->line > lines.count) continue;
         const char *heading = lines.items[sec->line - 1];
         size_t marks = strspn(heading, "#");
         if (marks && marks <= 6)
             lines.items[sec->line - 1] = md_format(A, "%.*s %s", (int)marks, heading, md_strip(A, heading + marks));
-        md_format_steps(A, sec, lines.items);
+        md_format_steps(A, sec, body);
     }
+    for (size_t i = 0; body != lines.items && i < lines.count; ++i)
+        if (md_equal(prog->body_lines[i], lines.items[i])) lines.items[i] = body[i];
     MdBuf b = {0};
     for (size_t i = 0; i < lines.count; ++i) md_buf_printf(&b, "%s\n", lines.items[i]);
     md_vec_free(&lines);
@@ -713,12 +735,32 @@ static const char *test_expected(MdArena *arena, const MdSpec *spec, const char 
     return result;
 }
 
-static int compare_output(FILE *actual, const char *expected, size_t length, const char *target, const char *path) {
+/* The line of `f` that starts at `at`, for a report. NULL at the end of the file. */
+static const char *output_line(MdArena *a, FILE *f, long at) {
+    if (at < 0 || fseek(f, at, SEEK_SET) != 0) return NULL;
+    MdBuf b = {0};
+    int c = fgetc(f);
+    if (c == EOF) return NULL;
+    md_buf_reserve(&b, 0);
+    for (; c != EOF && c != '\n' && b.length < 400; c = fgetc(f)) md_buf_putc(&b, (char)c);
+#if defined(_WIN32)
+    /* Match compare_output's treatment of a Windows text-mode line ending. */
+    if (c == '\n' && b.length && b.data[b.length - 1] == '\r') b.data[--b.length] = '\0';
+#endif
+    const char *line = md_format(a, "`%s`", b.data);
+    md_buf_free(&b);
+    return line;
+}
+
+static int compare_output(const MdDriverRequest *req, FILE *actual, const char *expected, size_t length, const char *target) {
+    const char *path = req->spec_path;
     if (fseek(actual, 0, SEEK_SET) != 0) {
         perror("algodown test");
         return 1;
     }
-    size_t i = 0, line = 1;
+    MdReport *suite = req->report && req->report->suite ? req->report : NULL;
+    size_t i = 0, line = 1, start = 0;
+    long begins = 0;
     for (;;) {
         int got = fgetc(actual);
         if (ferror(actual)) {
@@ -737,16 +779,151 @@ static int compare_output(FILE *actual, const char *expected, size_t length, con
         }
 #endif
         if (got != want) {
-            fprintf(stderr, "%s (%s): output differs on line %zu at byte %zu (expected %d, got %d, EOF is -1)\n",
-                    path, target, line, i + 1, want, got);
+            if (suite) {
+                const char *text = expected + start;
+                suite->failure = md_format(&suite->arena, "the output differs on line %zu", line);
+                suite->expected = start == length ? "no more output"
+                                                  : md_format(&suite->arena, "`%s`", md_strndup(&suite->arena, text, strcspn(text, "\n")));
+                suite->actual = output_line(&suite->arena, actual, begins);
+                if (!suite->actual) suite->actual = "no more output";
+            } else {
+                fprintf(stderr, "%s (%s): output differs on line %zu at byte %zu (expected %d, got %d, EOF is -1)\n",
+                        path, target, line, i + 1, want, got);
+            }
             return 1;
         }
         if (got == EOF) break;
-        if (got == '\n') ++line;
         ++i;
+        if (got == '\n') {
+            ++line;
+            start = i;
+            begins = ftell(actual);
+        }
     }
-    printf("%s (%s): test passed\n", path, target);
+    if (!suite) printf("%s (%s): test passed\n", path, target);
     return 0;
+}
+
+struct TestRun;
+static int generate(MdArena *arena, const MdDriverRequest *req, MdSpec *prog, IrModule *m,
+                    const char *selected, bool fast, size_t selection, size_t reduction, MdPlacement place,
+                    struct TestRun *cases);
+
+#include "test_runner.h"
+
+void md_report_end(MdReport *r, bool json, int status) {
+    if (!json) {
+        for (size_t i = 0; !r->listed && i < r->targets.count; ++i) {
+            const MdReportTarget *t = &r->targets.items[i];
+            printf("%s: %zu passed, %zu failed\n", t->name, t->total - t->failed, t->failed);
+        }
+        if (!r->listed && r->targets.count > 1)
+            printf("%zu targets: %zu passed, %zu failed\n", r->targets.count, r->total - r->failed, r->failed);
+    } else {
+        fputs("],\"errors\":[", stdout);
+        for (size_t i = 0; i < r->errors.count; ++i) {
+            const MdReportError *e = &r->errors.items[i];
+            printf("%s{\"source\":", i ? "," : "");
+            json_string(e->path);
+            printf(",\"line\":%zu,\"column\":%zu", e->line, e->column);
+            json_member("target", e->target);
+            json_member("message", e->message);
+            json_member("hint", e->hint);
+            putchar('}');
+        }
+        printf("],\"summary\":{\"total\":%zu,\"passed\":%zu,\"failed\":%zu,\"errors\":%zu,\"success\":%s,\"targets\":[",
+               r->total, r->listed ? 0 : r->total - r->failed, r->failed, r->errors.count, status ? "false" : "true");
+        for (size_t i = 0; i < r->targets.count; ++i) {
+            const MdReportTarget *t = &r->targets.items[i];
+            printf("%s{\"target\":", i ? "," : "");
+            json_string(t->name);
+            printf(",\"total\":%zu,\"passed\":%zu,\"failed\":%zu}", t->total, r->listed ? 0 : t->total - t->failed, t->failed);
+        }
+        puts("]}}");
+    }
+    md_vec_free(&r->targets);
+    md_vec_free(&r->errors);
+    md_arena_free(&r->arena);
+}
+
+/* The line after the section that starts at `line`: the next heading that isn't deeper. */
+static size_t section_end(const MdSpec *spec, size_t line, size_t level) {
+    for (size_t i = line; i < spec->line_count; ++i) {
+        size_t marks = strspn(spec->lines[i], "#");
+        if (marks && marks <= level && spec->lines[i][marks] == ' ') return i + 1;
+    }
+    return spec->line_count + 1;
+}
+
+/* Whether steps or Algodown code come right under the heading on this line, before any other heading. */
+static bool heads_code(const MdSpec *spec, size_t line) {
+    for (size_t i = line; i < spec->line_count && spec->lines[i][0] != '#'; ++i) {
+        const char *s = spec->lines[i];
+        size_t digits = strspn(s, "0123456789");
+        if ((digits && s[digits] == '.' && s[digits + 1] == ' ') || !strncmp(s, "```algodown", 11)) return true;
+        if (!strncmp(s, "```", 3) || !strncmp(s, "~~~", 3)) return false;
+    }
+    return false;
+}
+
+/* Whether the heading on this line is a direct child of the class, record or interface, so a method in 0.2 too. */
+static bool names_method(const MdSpec *spec, const MdCoreSection *sec, size_t line) {
+    static const char *const TYPES[] = {"class", "abstract class", "record", "interface"};
+    size_t level = strspn(spec->lines[line - 1], "#");
+    bool type = false;
+    for (size_t i = 0; i < sizeof TYPES / sizeof *TYPES; ++i) type = type || md_equal(sec->kind, TYPES[i]);
+    if (!type || line <= sec->line || line >= section_end(spec, sec->line, sec->level)) return false;
+    for (size_t i = sec->line; i < line - 1; ++i) {
+        size_t marks = strspn(spec->lines[i], "#");
+        if (marks && marks < level && spec->lines[i][marks] == ' ') return false;
+    }
+    return true;
+}
+
+/* `check --as-0.2` of an older document: the headings that 0.2 reads in another way. */
+static void migration_notes(MdArena *a, const char *path, const char *text, const MdSpec *now) {
+    MdErrors ignored = {a, true, {0}, NULL};
+    MdTry frame;
+    MdSpec *volatile parsed = NULL;
+    MD_TRY(&ignored, frame) {
+        parsed = md_parse_versioned(a, text, &ignored, false);
+        md_try_end(&ignored, &frame);
+    }
+    md_vec_free(&ignored.items);
+    const MdSpec *old = parsed;
+    if (!old || old->hierarchical || old->line_count != now->line_count) return;
+    size_t notes = 0;
+    bool fenced = false;
+    for (size_t line = 1; line <= now->line_count; ++line) {
+        const char *meaning = NULL;
+        bool known = false, reads = false;
+        if (!strncmp(now->lines[line - 1], "```", 3) || !strncmp(now->lines[line - 1], "~~~", 3)) fenced = !fenced;
+        if (fenced) continue;
+        if (now->lines[line - 1][0] != '#') continue;
+        for (size_t i = 0; i < now->tests.count; ++i)
+            if (now->tests.items[i]->line == line) meaning = "is documentation in 0.1 and a test in 0.2";
+        for (size_t i = 0; i < now->datasets.count; ++i)
+            if (now->datasets.items[i]->line == line) meaning = "declares a dataset in 0.2";
+        for (size_t i = 0; i < now->core.count; ++i) reads = reads || now->core.items[i]->line == line;
+        for (size_t i = 0; i < now->other.count; ++i) reads = reads || now->other.items[i]->line == line;
+        for (size_t i = 0; i < old->core.count; ++i) {
+            const MdCoreSection *sec = old->core.items[i];
+            known = known || (line >= sec->line && line < section_end(old, sec->line, sec->level));
+            reads = reads || names_method(old, sec, line);
+            bool empty = !sec->code.count && !sec->items.count && !sec->tables.count;
+            if (sec->line == line && !reads && !meaning && !empty) meaning = "is code in 0.1 and documentation in 0.2";
+        }
+        for (size_t i = 0; i < old->other.count; ++i)
+            if (old->other.items[i]->line == line && !reads && !meaning) meaning = "belongs to a data pipeline in 0.1 and is documentation in 0.2";
+        if (reads && !known && !meaning && !md_equal(md_strip(a, now->lines[line - 1] + strspn(now->lines[line - 1], "#")), "Output"))
+            meaning = "is documentation in 0.1 and code in 0.2";
+        if (known && !reads && !meaning && heads_code(old, line)) meaning = "has steps that run in 0.1 and are documentation in 0.2";
+        if (!meaning) continue;
+        if (!notes++) printf("%s: these headings change their meaning in 0.2:\n", path);
+        const char *heading = now->lines[line - 1];
+        printf("  %s:%zu: `%s` %s\n", path, line, md_strip(a, heading + strspn(heading, "#")), meaning);
+    }
+    if (notes) puts("  hint: put a heading's text in backticks, as in ## `Tests`, to keep it as documentation");
 }
 
 int md_driver(const MdDriverRequest *req) {
@@ -756,6 +933,7 @@ int md_driver(const MdDriverRequest *req) {
         MdError e = md_coded_error(MD_DIAG_INPUT, strerror(errno), 1, NULL);
         if (req->json_version) md_json_result(req->spec_path, &e, req->json_version);
         else fprintf(stderr, "%s: error: %s\n", req->spec_path, e.message);
+        note_error(req, req->spec_path, 0, 0, e.message, NULL, NULL);
         return 1;
     }
     if (strlen(text) != size || md_invalid_utf8((const unsigned char *)text, size) != SIZE_MAX) {
@@ -766,7 +944,37 @@ int md_driver(const MdDriverRequest *req) {
     MdArena A = {0};
     MdErrors errors = {&A, true, {0}, NULL};
     MdSpec *prog;
-    IrModule *m = check_module(&A, text, &errors, &prog);
+    IrModule *m = check_module(&A, req->spec_path, text, &errors, &prog, req->preview);
+    if (prog && prog->hierarchical && md_map_has(&prog->meta, "tests_for") && !errors.items.count && req->command != MD_COMMAND_FMT) {
+        const char *base=md_map_get(&prog->meta,"tests_for");
+        const char *dot=strrchr(base,'.');
+        const char *name=base_name(req->spec_path);
+        if ((req->command==MD_COMMAND_TEST || req->command==MD_COMMAND_CHECK) && dot && md_equal(dot,".md") &&
+            !strstr(base,".test.md") &&
+            md_equal(name,md_format(&A,"%s.test.md",md_strndup(&A,base,(size_t)(dot-base))))) {
+            MdDriverRequest parent=*req;
+            parent.spec_path=md_format(&A,"%s%s",md_strndup(&A,req->spec_path,(size_t)(name-req->spec_path)),base);
+            const char *why = NULL, *linked_text = resource_read(&A, req->spec_path, base, &why);
+            MdErrors ignored = {&A, true, {0}, NULL};           /* md_driver() below reports them */
+            MdSpec *tested = linked_text ? md_parse_spec(&A, linked_text, &ignored) : NULL;
+            md_vec_free(&ignored.items);
+            if (tested && tested->hierarchical && !md_map_has(&tested->meta, "tests_for")) {
+                int linked = md_driver(&parent);
+                md_arena_free(&A);
+                free(text);
+                return linked;
+            }
+            md_errors_add(&errors, md_error(tested ? md_format(&A, "%s is not a 0.2 document that tests can link to", base)
+                                                   : md_format(&A, "%s: %s", base, why),
+                                            (size_t)(uintptr_t)md_map_get(&prog->meta_lines, "tests_for"), NULL));
+        } else {
+            bool command = req->command != MD_COMMAND_TEST && req->command != MD_COMMAND_CHECK;
+            md_errors_add(&errors, md_error(command ? "this file only has tests, so there is nothing to build or run"
+                                                    : "`tests_for` names a file in this folder, and this file has its name plus `.test`",
+                                            (size_t)(uintptr_t)md_map_get(&prog->meta_lines, "tests_for"),
+                                            command ? md_format(&A, "use %s", base) : "for example motion.md and motion.test.md"));
+        }
+    }
     const char *profile = req->profile;
     if (!profile && prog) profile = md_map_get(&prog->meta, "profile");
     bool fast = profile && md_equal(profile, "fast");
@@ -776,7 +984,37 @@ int md_driver(const MdDriverRequest *req) {
     bool malformed = prog && prog->invalid_profile;
     bool data = m && m->data;
     bool placement = req->deploy || (prog && (md_map_has(&prog->meta, "runs on") || md_map_has(&prog->meta, "runs_on")));
-    bool scalar = !placement && !malformed && !(prog && prog->other.count) && (prefer_scalar || !m || errors.items.count)
+    bool modern = prog && prog->hierarchical;
+    size_t scalar_line = 0;                 /* where a 0.2 document uses what only the scalar generators build */
+    bool host = false, no_scalar = false;
+    if (modern) {
+        for (size_t i = 0; i < prog->core.count && !scalar_line; ++i) {
+            MdCoreSection *sec = prog->core.items[i];
+            host = md_equal(sec->kind, "host functions");
+            if (host) scalar_line = sec->line;
+            for (size_t k = 0; k < sec->code.count && !scalar_line; ++k) {
+                const char *source = sec->code.items[k].source, *at = strstr(source, "parallel_range(");
+                if (!at) continue;
+                scalar_line = sec->code.items[k].line;
+                for (const char *c = source; c < at; ++c) scalar_line += *c == '\n';
+            }
+        }
+        prefer_scalar = scalar_line != 0;
+    }
+    bool scalar_extension = modern && !req->preview && prefer_scalar && !prog->tests.count && !prog->datasets.count &&
+                            !md_map_has(&prog->meta, "tests_for") && !req->library &&
+                            (req->command == MD_COMMAND_CHECK || req->command == MD_COMMAND_BUILD);
+    if (scalar_line && !scalar_extension && !req->preview && req->command != MD_COMMAND_FMT) {
+        const char *name = host ? "Host Functions" : "`parallel_range`";
+        const char *with = prog->tests.count ? "tests" : prog->datasets.count ? "Data sections" : req->library ? "--library" : NULL;
+        errors.items.count = 0;
+        md_errors_add(&errors, md_coded_error(MD_DIAG_TARGET, with ? md_format(&A, "%s can't be used together with %s", name, with)
+                                                                   : md_format(&A, "%s can be checked and built, but not run or tested here", name),
+                                              scalar_line, with ? "only the scalar generators build it, and they have no tests, data or libraries: put it in a document of its own"
+                                                                : "write the program with `algodown build SPEC --target NAME -o DIRECTORY`, then run it with that language's tools"));
+        no_scalar = true;
+    }
+    bool scalar = !no_scalar && (!modern || scalar_extension) && !placement && !malformed && !(prog && prog->other.count) && (prefer_scalar || !m || errors.items.count)
                   && req->legacy_accepts && req->legacy_accepts(req->spec_path);
     bool use_scalar = scalar && (!m || errors.items.count || prog->other.count ||
                                  (prefer_scalar && (req->command == MD_COMMAND_CHECK || req->command == MD_COMMAND_BUILD)));
@@ -790,11 +1028,12 @@ int md_driver(const MdDriverRequest *req) {
         /* Not a program this path builds: the scalar frontend may still read it. */
         if (use_scalar && !fast) {
             status = req->command == MD_COMMAND_FMT ? format_document(&A, req, text, NULL) : MD_DRIVER_LEGACY;
-        } else if (!placement && !malformed && !fast && !(prog && prog->other.count) && (prefer_scalar || !errors.items.count)) {
+        } else if (!modern && !placement && !malformed && !fast && !(prog && prog->other.count) && (prefer_scalar || !errors.items.count)) {
             status = MD_DRIVER_LEGACY;
         } else {
             if (!errors.items.count) md_errors_add(&errors, md_coded_error(MD_DIAG_DOCUMENT, "expected a full-language program", selection, NULL));
-            print_diagnostics(&A, req->spec_path, text, &errors, req->json_version);
+            show_errors(&A, req, req->spec_path, text, &errors, MD_DIAG_DOCUMENT);
+            if (req->preview && prog && !req->json_version) migration_notes(&A, req->spec_path, text, prog);
             status = 1;
         }
         md_arena_free(&A);
@@ -810,13 +1049,29 @@ int md_driver(const MdDriverRequest *req) {
     /* Compiler-only checking uses the same target policy without loading a pack. */
     const char *selected = req->target ? req->target : md_map_get(&prog->meta, "language");
     const char *canonical = selected && req->resolve_target ? req->resolve_target(md_lowercase(&A, selected)) : selected;
-    if (selected && !canonical && placement) {
+    if (selected && !canonical && (placement || modern)) {
         size_t at = (size_t)(uintptr_t)md_map_get(&prog->meta_lines, "language");
         md_errors_add(&errors, md_coded_error(MD_DIAG_TARGET, md_format(&A, "unknown language `%s`", selected), at, "see algodown targets"));
     }
     MdPlacement place = md_placement(&A, prog, m, canonical, req->deploy, &errors);
     categorize(&errors, MD_DIAG_PLACEMENT);
     if (!selected) selected = canonical = place.target ? place.target : data ? "python" : NULL;
+    if (modern && req->command == MD_COMMAND_CHECK) {
+        md_map_each(&m->natives, e) {
+            IrNative *native = e->value;
+            md_map_each(&native->files, f) {
+                IrLineTexts *linked = f->value;
+                for (size_t k = 0; k < linked->count; ++k) {
+                    const char *file = linked->items[k].text;
+                    if (!resource_text(&A, req->spec_path, file))
+                        md_errors_add(&errors, md_error(md_format(&A, "cannot read linked source %s", file),
+                                                        (size_t)linked->items[k].line, NULL));
+                }
+            }
+        }
+    }
+    if (modern && req->command==MD_COMMAND_RUN && !m->has_main)
+        md_errors_add(&errors, md_error("run requires Main",selection,"use test for a functions-only specification"));
     if (req->library && (m->has_main || !m->funcs.live || placement || data || m->natives.live))
         md_errors_add(&errors, md_error("--library needs functions without Main, Native, Data or deployment",
                                         m->has_main ? (size_t)m->main_line : selection,
@@ -847,27 +1102,50 @@ int md_driver(const MdDriverRequest *req) {
             fast ? "use --profile exact or select c or cpp" : "select c or cpp, or use sum() for a sequential sum"));
     }
     if (errors.items.count) {
-        categorize(&errors, MD_DIAG_TARGET);
-        print_diagnostics(&A, req->spec_path, text, &errors, req->json_version);
+        show_errors(&A, req, req->spec_path, text, &errors, MD_DIAG_TARGET);
         md_vec_free(&errors.items);
         md_arena_free(&A);
         free(text);
         return 1;
     }
+    if ((req->command == MD_COMMAND_TEST && (modern || req->test_list || req->filter || req->test_json)) ||
+        (req->command == MD_COMMAND_CHECK && modern)) {
+        const Generation generation = {selected, fast, selection, reduction, place};
+        status = run_suite(&A, req, text, prog, m, &generation);
+        if (status || req->command == MD_COMMAND_TEST) {
+            md_vec_free(&errors.items);
+            md_arena_free(&A);
+            free(text);
+            return status;
+        }
+    }
     if (req->command == MD_COMMAND_CHECK) {
         if (req->json_version) md_json_result(req->spec_path, NULL, req->json_version);
-        else printf("%s: check passed\n", req->spec_path);
+        else if (req->preview) {
+            printf("%s: 0.2 check passed (%zu test cases, %zu datasets)\n",
+                   req->spec_path, prog->tests.count, prog->datasets.count);
+            migration_notes(&A, req->spec_path, text, prog);
+        } else printf("%s: check passed\n", req->spec_path);
         md_arena_free(&A);
         free(text);
         return 0;
     }
+    status = generate(&A, req, prog, m, selected, fast, selection, reduction, place, NULL);
+    md_arena_free(&A);
+    free(text);
+    return status;
+}
+
+static int generate(MdArena *arena, const MdDriverRequest *req, MdSpec *prog, IrModule *m,
+                    const char *selected, bool fast, size_t selection, size_t reduction, MdPlacement place,
+                    struct TestRun *cases) {
+    int status;
+    bool data = m->data != NULL;
     size_t expected_size = 0;
     const char *expected = NULL;
-    if (req->command == MD_COMMAND_TEST) {
-        expected = test_expected(&A, prog, req->spec_path, &expected_size);
+    if (req->command == MD_COMMAND_TEST && !cases) {
+        expected = test_expected(arena, prog, req->spec_path, &expected_size);
         if (!expected) {
-            md_arena_free(&A);
-            free(text);
             return 1;
         }
     }
@@ -875,26 +1153,20 @@ int md_driver(const MdDriverRequest *req) {
     if (!target && req->command == MD_COMMAND_TEST) target = "c";
     if (!target) {
         fputs("error: select an output language using --target or language: in the spec\n", stderr);
-        md_arena_free(&A);
-        free(text);
         return 1;
     }
-    char *lower = (char *)md_strdup(&A, target);
+    char *lower = (char *)md_strdup(arena, target);
     for (char *p = lower; *p; ++p)
         if (*p >= 'A' && *p <= 'Z') *p = (char)(*p - 'A' + 'a');
     target = req->resolve_target ? req->resolve_target(lower) : lower;
     if (!target) {
         fprintf(stderr, "error: unknown target '%s'\n", lower);
-        md_arena_free(&A);
-        free(text);
         return 2;
     }
 
     /* the pack */
     char *pack = req->pack_path ? req->pack_path(target) : NULL;
     if (!pack) {                         /* not installed: the error is printed */
-        md_arena_free(&A);
-        free(text);
         return 1;
     }
     char load_error[320];
@@ -902,8 +1174,6 @@ int md_driver(const MdDriverRequest *req) {
     if (!handle) {
         fprintf(stderr, "%s: error: could not load generator '%s': %s\n", pack, target, load_error);
         free(pack);
-        md_arena_free(&A);
-        free(text);
         return 1;
     }
     MdLoadBackend load = md_host_backend(handle);
@@ -917,9 +1187,7 @@ int md_driver(const MdDriverRequest *req) {
         }
         md_host_close(handle);
         free(pack);
-        md_arena_free(&A);
-        free(text);
-        return req->legacy_accepts && req->legacy_accepts(req->spec_path) ? MD_DRIVER_LEGACY : MD_DRIVER_NO_BACKEND;
+        return !prog->hierarchical && req->legacy_accepts && req->legacy_accepts(req->spec_path) ? MD_DRIVER_LEGACY : MD_DRIVER_NO_BACKEND;
     }
     status = 1;
     if (b->abi != ALGODOWN_BACKEND_ABI || !b->target || strcmp(b->target, target) != 0 || !b->emit_module) {
@@ -936,7 +1204,7 @@ int md_driver(const MdDriverRequest *req) {
         goto done;
     }
     if (fast) md_select_fast_math(m);
-    if (b->generation_tools && req->legacy_accepts && req->legacy_accepts(req->spec_path)) {
+    if (!prog->hierarchical && b->generation_tools && req->legacy_accepts && req->legacy_accepts(req->spec_path)) {
         bool found = false;
         for (size_t i = 0; !found && b->generation_tools[i]; ++i) {
             char *path = HOST.find_program(b->generation_tools[i]);
@@ -948,13 +1216,20 @@ int md_driver(const MdDriverRequest *req) {
             goto done;
         }
     }
-    if (!check_natives(&A, m, b, req->spec_path)) goto done;
-    Collected files = {&A, {0}, {0}, {0}, req->spec_path, false};
+    if (!check_natives(arena, m, b, req->spec_path)) goto done;
+    int stuck = md_equal(target, "python") ? 0 : kit_order_statements(arena, m);
+    if (stuck && prog->hierarchical) {
+        print_error(req->spec_path, (size_t)stuck, 0,
+                    md_format(arena, "%s can't use a list, dict or set here next to a call that changes one", target),
+                    "store the call's result in a variable first, then use it");
+        goto done;
+    }
+    Collected files = {arena, {0}, {0}, {0}, req->spec_path, false};
     MdHost host = HOST;
     host.fast = fast;
     host.parallel_sum = reduction != 0;
     MdFiles out = {&files, collect_file, collect_error, &host};
-    const char *source_name = md_source_name(&A, req->spec_path);
+    const char *source_name = md_source_name(arena, req->spec_path);
     MdEmitLibrary emit = req->library ? md_host_library_emitter(handle) : b->emit_module;
     if (!emit) {
         print_error(req->spec_path, selection, 0, "this pack does not provide library output",
@@ -969,7 +1244,7 @@ int md_driver(const MdDriverRequest *req) {
     /* Include emitted support sources, before deployment and verbatim linked files. */
     source_headers(&files, target, source_name);
 
-    if (place.files && !md_deployment_files(&A, place, m, &files.paths, &files.texts, &out)) {
+    if (place.files && !md_deployment_files(arena, place, m, &files.paths, &files.texts, &out)) {
         print_error(req->spec_path, place.line, 0, "could not prepare platform files", NULL);
         goto done;
     }
@@ -990,7 +1265,7 @@ int md_driver(const MdDriverRequest *req) {
             for (size_t k = 0; k < files.paths.count; ++k)
                 if (strcmp(files.paths.items[k], dest) == 0) {
                     print_error(req->spec_path, (size_t)linked->items[i].line, 0,
-                                md_format(&A, "`%s` would overwrite the generated `%s`", src, dest), "rename the file");
+                                md_format(arena, "`%s` would overwrite the generated `%s`", src, dest), "rename the file");
                     natives_ok = false;
                 }
             if (!natives_ok) break;
@@ -999,7 +1274,7 @@ int md_driver(const MdDriverRequest *req) {
             char *path = md_host_resolve_inside(spec_dir ? spec_dir : ".", src, &outside);
             if (outside) {
                 print_error(req->spec_path, (size_t)linked->items[i].line, 0,
-                            md_format(&A, "native file `%s` is a link to a file outside the spec's folder", src),
+                            md_format(arena, "native file `%s` is a link to a file outside the spec's folder", src),
                             "copy the file into the spec's folder");
                 natives_ok = false;
                 break;
@@ -1009,13 +1284,13 @@ int md_driver(const MdDriverRequest *req) {
             free(path);
             if (!contents) {
                 print_error(req->spec_path, (size_t)linked->items[i].line, 0,
-                            md_format(&A, "native file `%s` not found next to the spec", src),
+                            md_format(arena, "native file `%s` not found next to the spec", src),
                             "paths are relative to the spec's folder");
                 natives_ok = false;
                 break;
             }
-            md_vec_push(&files.paths, md_strdup(&A, dest));
-            md_vec_push(&files.texts, md_strndup(&A, contents, n));
+            md_vec_push(&files.paths, md_strdup(arena, dest));
+            md_vec_push(&files.texts, md_strndup(arena, contents, n));
             md_vec_push(&files.sizes, n);
             free(contents);
         }
@@ -1026,16 +1301,17 @@ int md_driver(const MdDriverRequest *req) {
     }
     const char *directory = req->directory;
     const char *variant = fast ? "fast/" : "";
-    if (directory && expected) directory = md_format(&A, "%s/%s%s", directory, variant, target);
+    const char *suffix = cases ? "-tests" : "";      /* a test program doesn't replace the program itself */
+    if (directory && (expected || cases)) directory = md_format(arena, "%s/%s%s%s", directory, variant, target, suffix);
     if (!directory) {
-        directory = md_format(&A, "%s/build/%s%s", spec_dir ? spec_dir : ".", variant, target);
+        directory = md_format(arena, "%s/build/%s%s%s", spec_dir ? spec_dir : ".", variant, target, suffix);
     }
     free(spec_dir);
-    if (overwrites_spec(&A, req->spec_path, directory, &files.paths, m->name, req->command != MD_COMMAND_BUILD)) {
+    if (overwrites_spec(arena, req->spec_path, directory, &files.paths, m->name, req->command != MD_COMMAND_BUILD)) {
         print_error(req->spec_path, 0, 0, MD_OVERWRITES_SPEC, MD_OVERWRITES_SPEC_HINT);
         goto done;
     }
-    if (!write_files(&A, directory, &files.paths, &files.texts, files.sizes.items, req->command != MD_COMMAND_BUILD))
+    if (!write_files(arena, directory, &files.paths, &files.texts, files.sizes.items, req->command != MD_COMMAND_BUILD))
         goto done;
     if (req->command == MD_COMMAND_BUILD) {
         status = 0;
@@ -1047,6 +1323,7 @@ int md_driver(const MdDriverRequest *req) {
         char *why = b->available(&HOST);
         if (why) {
             fprintf(stderr, "can't run %s: %s\n", target, why);
+            if (cases) cases->unavailable = true;
             free(why);
             status = 2;
             goto done;
@@ -1113,14 +1390,20 @@ int md_driver(const MdDriverRequest *req) {
     }
     md_vec_push(&run_argv, NULL);
     FILE *capture = expected ? tmpfile() : NULL;
-    if (expected && !capture) {
+    if (cases) {
+        code = run_cases(req, cases, target, &run_argv, cmds.env);
+    } else if (expected && !capture) {
         perror("algodown test");
         code = 1;
     } else {
         code = md_host_run_program(run_argv.items, NULL, cmds.env, capture, NULL);
         if (capture) {
-            if (code == 0) code = compare_output(capture, expected, expected_size, target, req->spec_path);
-            else fprintf(stderr, "%s (%s): program exited with status %d\n", req->spec_path, target, code);
+            if (code == 0) {
+                code = compare_output(req, capture, expected, expected_size, target);
+            } else {
+                fprintf(stderr, "%s (%s): program exited with status %d\n", req->spec_path, target, code);
+                if (req->report) req->report->failure = md_format(arena, "the program ended with status %d", code);
+            }
             fclose(capture);
         }
     }
@@ -1135,7 +1418,7 @@ int md_driver(const MdDriverRequest *req) {
 done:
     md_host_close(handle);
     free(pack);
-    md_arena_free(&A);
-    free(text);
+
+
     return status;
 }

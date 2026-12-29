@@ -1,0 +1,3 @@
+case,duration,expected,speed,tolerance
+"Stationary, ten seconds",10,0,0,0
+Reverse motion,3,-6,-2,0.01

@@ -42,6 +42,7 @@ static const char *const SPECIAL[] = {
     "LC_COLLATE", "self", "clo", NULL};
 
 static const char *const NAMES[][2] = {
+    {"new", "new_"}, {"init", "init_"},   /* the constructor's own */
     {"__add__", "op_add"}, {"__sub__", "op_sub"}, {"__mul__", "op_mul"}, {"__truediv__", "op_div"}, {"__lt__", "op_lt"},
     {"__le__", "op_le"}, {"__gt__", "op_gt"}, {"__ge__", "op_ge"}, {"__eq__", "op_eq"}, {"__str__", "mdc_str"}};
 
@@ -750,6 +751,12 @@ static const char *group(Dyn *d, const char *c) {
     return strstr(c, " && ") || strstr(c, " || ") ? DF(d, "{ %s; }", c) : c;
 }
 
+/* The opposite of a condition. Bash 3.2 reads `! ! x` as a syntax error. */
+static const char *opposite(Dyn *d, const char *c) {
+    c = group(d, c);
+    return c[0] == '!' && c[1] == ' ' ? c + 2 : DF(d, "! %s", c);
+}
+
 static void if_chain(Dyn *d, const IrNode *s) {
     KWriter *w = d->w;
     const char *c = cond(d, s->cond);
@@ -942,7 +949,7 @@ static void stmt(Dyn *d, const IrNode *s) {
     case IR_ASSERT: {
         const char *c = cond(d, s->cond);
         const char *msg = s->msg ? DF(d, "\"assertion failed: %s\"", pl(d, s->msg)) : quote(d, "assertion failed");
-        DW(d, DF(d, "if ! %s; then mdc_panic %s; fi", group(d, c), msg));
+        DW(d, DF(d, "if %s; then mdc_panic %s; fi", opposite(d, c), msg));
         break;
     }
     case IR_RAISE: {
@@ -978,7 +985,7 @@ static const char *boolop_value(Dyn *d, const char *first, const Captured *rest,
     for (size_t i = 0; i < n; ++i) {
         const char *c = i == 0 ? first : rest[i - 1].c;
         if (i) emit(d, &rest[i - 1].lines);
-        const char *test = and_ ? c : DF(d, "! %s", group(d, c));
+        const char *test = and_ ? c : opposite(d, c);
         if (i == n - 1) {
             DW(d, DF(d, "if %s; then %s=%s; fi", test, t, yes));
         } else {
@@ -1010,7 +1017,7 @@ static Captured *capture_conds(Dyn *d, const IrList *values, bool *simple) {
 static const char *cond(Dyn *d, const IrNode *x) {
     if (x->k == IR_CONST && x->cv == CV_BOOL) return x->b ? "true" : "false";
     if (x->k == IR_COMPARE) return cmp_cond(d, x);
-    if (x->k == IR_NOT) return DF(d, "! %s", group(d, cond(d, x->operand)));
+    if (x->k == IR_NOT) return opposite(d, cond(d, x->operand));
     if (x->k == IR_BOOLOP) {
         const char *first = cond(d, x->values.items[0]);
         bool simple;
@@ -1130,8 +1137,9 @@ static const char *num(Dyn *d, const IrNode *x, int prec) {
             IrStrs as = seq(d, &th, 1);
             const char *a = as.items[0];
             md_vec_free(&as);
-            out = IS(op, "%") ? DF(d, "(%s %% %lld + %lld) %% %lld", a, b, b, b)
-                              : DF(d, "(%s - (%s %% %lld + %lld) %% %lld) / %lld", a, a, b, b, b, b);
+            /* Rounded down, without a step that passes the end of the whole numbers. */
+            out = IS(op, "%") ? DF(d, "%s %% %lld + (%s %% %lld < 0 ? %lld : 0)", a, b, a, b, b)
+                              : DF(d, "%s / %lld - (%s %% %lld < 0)", a, b, a, b);
             p = 0;
         } else {
             Th ths[2] = {{TH_NUM, x->left, p, NULL}, {TH_NUM, x->right, p + 1, NULL}};

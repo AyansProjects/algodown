@@ -31,16 +31,33 @@ static const char *const NAMES[][2] = {
     {"__add__", "opAdd"}, {"__sub__", "opSub"}, {"__mul__", "opMul"}, {"__truediv__", "opDiv"}, {"__lt__", "opLt"},
     {"__le__", "opLe"}, {"__gt__", "opGt"}, {"__ge__", "opGe"}, {"__eq__", "mdcEq"}, {"__str__", "mdcStr"}};
 
+/* A class can't have a field or another method called `constructor`. */
+static const char *member(const char *name) { return IS(name, "constructor") ? "constructor_" : name; }
+
 static const char *mname(const char *name) {
     for (size_t i = 0; i < sizeof NAMES / sizeof *NAMES; ++i)
         if (IS(NAMES[i][0], name)) return NAMES[i][1];
-    return name;
+    return member(name);
 }
 
 static bool in_list(const char *const *list, const char *s) {
     for (size_t i = 0; list[i]; ++i)
         if (IS(list[i], s)) return true;
     return false;
+}
+
+/* What strict-mode modules reserve, the two names they can't bind, and the runtime's name. */
+static const char *const KEYWORDS[] = {
+    "arguments", "await", "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete", "do",
+    "else", "enum", "eval", "export", "extends", "false", "finally", "for", "function", "if", "implements", "import", "in",
+    "instanceof", "interface", "let", "mdc", "new", "null", "package", "private", "protected", "public", "return", "static", "super",
+    "switch", "this", "throw", "true", "try", "typeof", "var", "void", "while", "with", "yield", NULL};
+
+/* A variable or function with such a name gets a trailing underscore: `case` -> `case_`. Fields and methods keep theirs. */
+static const char *const TYPES[] = {"Array", "BigInt", "Error", "Map", "Math", "Number", "Object", "Set", "String", NULL};
+
+static const char *ident(Dyn *d, const char *n) {
+    return in_list(KEYWORDS, n) || dyn_hides_type(d, n, TYPES) ? DF(d, "%s_", n) : n;
 }
 
 static const char *js(Dyn *d, const char *s) { return dyn_json_str(d->A, s); }
@@ -328,8 +345,8 @@ static DEx e_(Dyn *d, const IrNode *x) {
         case CV_STR: return dx(js(d, x->s), A_);
         }
         break;
-    case IR_NAME: return dx(IS(x->kind, "self") ? "this" : x->id, A_);
-    case IR_FIELDGET: return dx(DF(d, "%s.%s", e(d, x->obj, A_), x->name), A_);
+    case IR_NAME: return dx(IS(x->kind, "self") ? "this" : ident(d, x->id), A_);
+    case IR_FIELDGET: return dx(DF(d, "%s.%s", e(d, x->obj, A_), member(x->name)), A_);
     case IR_ENUMMEMBER: return dx(DF(d, "%s.%s", x->enum_, x->member), A_);
     case IR_NEW: {
         const char *targs = "";
@@ -341,7 +358,7 @@ static DEx e_(Dyn *d, const IrNode *x) {
         }
         return dx(DF(d, "new %s%s(%s)", x->cls, targs, args_of(d, &x->args)), A_);
     }
-    case IR_CALL: return dx(DF(d, "%s(%s)", x->func, args_of(d, &x->args)), A_);
+    case IR_CALL: return dx(DF(d, "%s(%s)", ident(d, x->func), args_of(d, &x->args)), A_);
     case IR_METHODCALL: {
         const char *o = e(d, x->obj, A_);
         return dx(DF(d, "%s.%s(%s)", o, mname(x->method), args_of(d, &x->args)), A_);
@@ -455,15 +472,15 @@ static DEx e_(Dyn *d, const IrNode *x) {
         else if (ir_teq(x->iter->ty, T_STR)) src = DF(d, "[...%s]", e(d, x->iter, A_));
         else src = e(d, x->iter, A_);
         const char *out = src;
-        if (x->cond) out = DF(d, "%s.filter((%s) => %s)", out, x->var, e(d, x->cond, 0));
-        out = DF(d, "%s.map((%s) => %s)", out, x->var, e(d, x->elem, 0));
+        if (x->cond) out = DF(d, "%s.filter((%s) => %s)", out, ident(d, x->var), e(d, x->cond, 0));
+        out = DF(d, "%s.map((%s) => %s)", out, ident(d, x->var), e(d, x->elem, 0));
         return dx(out, A_);
     }
     case IR_LAMBDA: {
-        if (x->ref) return dx(x->ref, A_);
+        if (x->ref) return dx(ident(d, x->ref), A_);
         IrStrs ps = {0};
         for (size_t i = 0; i < x->params.count; ++i)
-            md_vec_push(&ps, DF(d, "%s%s", x->params.items[i]->name, ann(d, x->params.items[i]->type)));
+            md_vec_push(&ps, DF(d, "%s%s", ident(d, x->params.items[i]->name), ann(d, x->params.items[i]->type)));
         const char *head = DF(d, "(%s)%s", join(d, &ps, ", "), ann(d, x->ty->elem));
         md_vec_free(&ps);
         return dx(DF(d, "%s => %s", head, e(d, x->lbody, 0)), PREC_TERNARY);
@@ -472,7 +489,7 @@ static DEx e_(Dyn *d, const IrNode *x) {
         const char *f = e(d, x->callee, A_);
         return dx(DF(d, "%s(%s)", f, args_of(d, &x->args)), A_);
     }
-    case IR_ERRORMESSAGE: return dx(DF(d, "%s.message", x->var), A_);
+    case IR_ERRORMESSAGE: return dx(DF(d, "%s.message", ident(d, x->var)), A_);
     case IR_COPYOF: {
         if (x->ty->kind == TY_SET) return dx(DF(d, "new Set(%s)", e(d, x->operand, 0)), A_);
         const IrType *inner = x->ty->kind == TY_LIST ? x->ty->elem : x->ty->value;
@@ -515,7 +532,7 @@ static void stmt(Dyn *d, const IrNode *s) {
     KWriter *w = d->w;
     switch (s->k) {
     case IR_VARDECL:
-        DW(d, DF(d, "%s %s%s = %s;", s->mutable_ ? "let" : "const", s->name, ann(d, s->vtype), e(d, s->value, 0)));
+        DW(d, DF(d, "%s %s%s = %s;", s->mutable_ ? "let" : "const", ident(d, s->name), ann(d, s->vtype), e(d, s->value, 0)));
         break;
     case IR_ASSIGN: assign(d, s->target, s->value); break;
     case IR_AUGASSIGN: {
@@ -563,7 +580,7 @@ static void stmt(Dyn *d, const IrNode *s) {
         break;
     case IR_FORRANGE: {
         /* Python evaluates the bounds once; a new value given to the variable lasts until the next step */
-        const char *v = s->var;
+        const char *v = ident(d, s->var);
         bool hidden = kit_range_hidden(s);
         const char *h = hidden ? DF(d, "mdc_%s", v) : v;
         if (s->has_step_const) {
@@ -591,7 +608,8 @@ static void stmt(Dyn *d, const IrNode *s) {
     case IR_FOREACH: {
         const char *it = e(d, s->iter, A_);
         const char *src = IS(s->kind, "keys") ? DF(d, "%s.keys()", it) : IS(s->kind, "values") ? DF(d, "%s.values()", it) : it;
-        const char *target = IS(s->kind, "items") ? DF(d, "[%s]", join(d, &s->vars, ", ")) : s->vars.items[0];
+        const char *target = ident(d, s->vars.items[0]);
+        if (IS(s->kind, "items")) target = DF(d, "[%s, %s]", target, ident(d, s->vars.items[1]));
         DW(d, DF(d, "for (const %s of %s) {", target, src));
         indented(d, &s->body);
         DW(d, "}");
@@ -607,7 +625,7 @@ static void stmt(Dyn *d, const IrNode *s) {
     }
     case IR_RAISE: DW(d, DF(d, "throw new mdc.MdcError(%s);", e(d, s->msg, 0))); break;
     case IR_TRY: {
-        const char *var = s->var && *s->var ? s->var : "error";
+        const char *var = s->var && *s->var ? ident(d, s->var) : "error";
         DW(d, "try {");
         indented(d, &s->body);
         DW(d, DF(d, "} catch (%s) {", var));
@@ -669,7 +687,7 @@ static void block(Dyn *d, const IrList *stmts) {
 
 static const char *params_of(Dyn *d, const IrParams *ps) {
     IrStrs out = {0};
-    for (size_t i = 0; i < ps->count; ++i) md_vec_push(&out, DF(d, "%s%s", ps->items[i]->name, ann(d, ps->items[i]->type)));
+    for (size_t i = 0; i < ps->count; ++i) md_vec_push(&out, DF(d, "%s%s", ident(d, ps->items[i]->name), ann(d, ps->items[i]->type)));
     const char *s = join(d, &out, ", ");
     md_vec_free(&out);
     return s;
@@ -752,7 +770,7 @@ static void cls(Dyn *d, const IrClass *c) {
     if (TYPED)
         for (size_t i = 0; i < c->fields.count; ++i) {
             const IrField *f = c->fields.items[i];
-            DW(d, DF(d, "%s%s%s: %s;", ir_field_private(f) ? "protected " : "", record ? "readonly " : "", f->name, t(d, f->type)));
+            DW(d, DF(d, "%s%s%s: %s;", ir_field_private(f) ? "protected " : "", record ? "readonly " : "", member(f->name), t(d, f->type)));
         }
     IrFields order = {0};
     ctor_order(d, c->name, &order);
@@ -760,7 +778,7 @@ static void cls(Dyn *d, const IrClass *c) {
     for (size_t i = 0; i < order.count; ++i) {
         const IrField *f = order.items[i];
         const char *dflt = f->default_ ? DF(d, " = %s", e(d, f->default_, 0)) : "";
-        md_vec_push(&params, DF(d, "%s%s%s", f->name, ann(d, f->type), dflt));
+        md_vec_push(&params, DF(d, "%s%s%s", ident(d, f->name), ann(d, f->type), dflt));
     }
     md_vec_free(&order);
     DW(d, DF(d, "constructor(%s) {", join(d, &params, ", ")));
@@ -770,18 +788,18 @@ static void cls(Dyn *d, const IrClass *c) {
         IrFields base_fields = {0};
         ctor_order(d, c->base->name, &base_fields);
         IrStrs names = {0};
-        for (size_t i = 0; i < base_fields.count; ++i) md_vec_push(&names, base_fields.items[i]->name);
+        for (size_t i = 0; i < base_fields.count; ++i) md_vec_push(&names, ident(d, base_fields.items[i]->name));
         DW(d, DF(d, "super(%s);", join(d, &names, ", ")));
         md_vec_free(&names);
         md_vec_free(&base_fields);
     }
-    for (size_t i = 0; i < c->fields.count; ++i) DW(d, DF(d, "this.%s = %s;", c->fields.items[i]->name, c->fields.items[i]->name));
+    for (size_t i = 0; i < c->fields.count; ++i) DW(d, DF(d, "this.%s = %s;", member(c->fields.items[i]->name), ident(d, c->fields.items[i]->name)));
     KitRules rules = {0};
     kit_rule_checks(d->A, c, &rules);
     for (size_t i = 0; i < rules.count; ++i) {
         const IrField *f = rules.items[i].field;
         const char *kind = rules.items[i].kind;
-        const char *v = DF(d, "this.%s", f->name);
+        const char *v = DF(d, "this.%s", member(f->name));
         const char *cond;
         if (IS(kind, "required")) {
             cond = DF(d, "%s === \"\"", v);
@@ -813,7 +831,7 @@ static void cls(Dyn *d, const IrClass *c) {
         ir_all_fields(d->m, c->name, &fields);
         IrStrs parts = {0};
         for (size_t i = 0; i < fields.count; ++i)
-            md_vec_push(&parts, DF(d, "%s=${mdc.repr(this.%s)}", fields.items[i]->name, fields.items[i]->name));
+            md_vec_push(&parts, DF(d, "%s=${mdc.repr(this.%s)}", fields.items[i]->name, member(fields.items[i]->name)));
         kw_empty(w);
         DW(d, DF(d, "mdcStr()%s {", ann(d, T_STR)));
         DW(d, DF(d, "  return `%s(%s)`;", c->name, join(d, &parts, ", ")));
@@ -826,7 +844,7 @@ static void cls(Dyn *d, const IrClass *c) {
         ir_all_fields(d->m, c->name, &fields);
         IrStrs parts = {0};
         for (size_t i = 0; i < fields.count; ++i)
-            md_vec_push(&parts, DF(d, "mdc.eq(this.%s, other.%s)", fields.items[i]->name, fields.items[i]->name));
+            md_vec_push(&parts, DF(d, "mdc.eq(this.%s, other.%s)", member(fields.items[i]->name), member(fields.items[i]->name)));
         kw_empty(w);
         DW(d, DF(d, "mdcEq(other%s)%s {", TYPED ? DF(d, ": %s%s", c->name, tp) : "", ann(d, T_BOOL)));
         DW(d, DF(d, "  return %s;", parts.count ? join(d, &parts, " && ") : "true"));
@@ -907,13 +925,19 @@ static const char *module(Dyn *d, bool library) {
         d->spec = kit_func_source(d->A, f, saved_spec);
         kw_source(w, "//", d->spec, f->line);
         doc_line(d, f->doc);
-        DW(d, DF(d, "%sfunction %s%s(%s)%s {", library && !f->library ? "export " : "", f->name, tps(d, &f->tparams), params_of(d, &f->params), ann(d, f->ret)));
+        DW(d, DF(d, "%sfunction %s%s(%s)%s {", library && !f->library ? "export " : "", ident(d, f->name), tps(d, &f->tparams), params_of(d, &f->params), ann(d, f->ret)));
         indented(d, &f->body);
         DW(d, "}");
         kw_empty(w);
         d->spec = saved_spec;
     }
-    if (library) return kw_text(w);
+    if (library) {
+        md_map_each(&m->funcs, fe) {                  /* callers import the name in the document */
+            const IrFunc *f = fe->value;
+            if (!f->native && !f->library && dyn_hides_type(d, f->name, TYPES)) DW(d, DF(d, "export { %s as %s };", ident(d, f->name), f->name));
+        }
+        return kw_text(w);
+    }
     DW(d, DF(d, "function main()%s {", ann(d, T_NONE)));
     indented(d, &m->main);
     DW(d, "}");

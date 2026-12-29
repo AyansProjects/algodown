@@ -1,7 +1,6 @@
 # Install a release
 
-You need neither a C compiler nor this repository. **The `0.1.0-alpha.1` archives are not published yet.** Until
-they are, [build from source](../README.md#build-from-source). The download commands below will work once the release exists.
+You need neither a C compiler nor this repository. You can also [build from source](../README.md#build-from-source).
 If you already have an archive and its `SHA256SUMS`, open a terminal in their folder and skip only the download.
 
 Each archive holds the compiler and every language pack. Unpack it where you like. To remove Algodown, delete the

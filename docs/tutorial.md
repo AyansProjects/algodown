@@ -244,3 +244,8 @@ algodown/build/algodown run zoo.md --target c -o algodown/build/zoo
 - Choose among the [targets](targets.md).
 - [Port existing Python code](../algodown/README.md#port-existing-code).
 - See [what Algodown runs on your computer](security-model.md) before you run someone else's spec.
+
+## Check an experiment
+
+Follow the [0.2 walkthrough](algodown-0.2.md#a-first-experiment) to define a function with units, test it with a table and an expected
+error, and run the same tests in C, Python and JavaScript.

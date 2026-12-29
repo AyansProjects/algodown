@@ -18,6 +18,7 @@ typedef struct {
     const char *info, *content;
     char marker;
     int heading;
+    bool row_mismatch;
 } Token;
 
 typedef struct {
@@ -359,7 +360,9 @@ static bool rule_table(State *state, long startLine, long endLine, bool silent) 
             tbody_open = state->tokens.count;
             set_map(push(state, MD_N_TBODY, 1), startLine + 2, 0);
         }
-        set_map(push(state, MD_N_TR, 1), nextLine, nextLine + 1);
+        Token *row = push(state, MD_N_TR, 1);
+        set_map(row, nextLine, nextLine + 1);
+        row->row_mismatch = columns.count != columnCount;
         for (size_t i = 0; i < columnCount; ++i) {
             push(state, MD_N_TD, 1);
             Token *token = push(state, MD_N_INLINE, 0);
@@ -1036,6 +1039,7 @@ typedef MD_VEC(MdNode *) NodeList;
 static MdNode *node_from(MdArena *arena, const Token *token) {
     MdNode *node = md_alloc(arena, sizeof *node);
     node->type = token->type;
+    node->row_mismatch = token->row_mismatch;
     node->level = token->heading;
     node->has_map = token->has_map;
     node->map[0] = token->has_map ? (size_t)token->map[0] : 0;

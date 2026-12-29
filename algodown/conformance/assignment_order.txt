@@ -1,0 +1,16 @@
+at 1
+at 2
+at 2
+key a
+at 9
+at 0
+at 4
+key z
+same
+same
+same
+at 1
+at 0
+at 0
+22 [-6, 27, 6] 8 4
+[7, 10, 10]
