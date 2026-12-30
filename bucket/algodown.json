@@ -1,0 +1,28 @@
+{
+    "version": "0.1.0-alpha.1",
+    "description": "Turns one Markdown algorithm specification into tested code in multiple languages.",
+    "homepage": "https://github.com/AyansProjects/algodown",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/AyansProjects/algodown/releases/download/v0.1.0-alpha.1/algodown-v0.1.0-alpha.1-windows-x64-all.zip",
+            "hash": "85cee7fe88c2b5f9fe6cb37f30271470a2d022807eccc2d79c11b9b3828e8fbc"
+        }
+    },
+    "bin": "algodown.exe",
+    "checkver": {
+        "url": "https://api.github.com/repos/AyansProjects/algodown/releases",
+        "jsonpath": "$[0].tag_name",
+        "regex": "v([\\w.-]+)"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/AyansProjects/algodown/releases/download/v$version/algodown-v$version-windows-x64-all.zip"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS"
+        }
+    }
+}

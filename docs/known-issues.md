@@ -17,7 +17,7 @@ See the [target tiers](../README.md#target-tiers).
 
 | Target | Issue |
 |---|---|
-| `cpp` | Needs C++20 and `<concepts>`. GCC 9 and Clang 10, on Ubuntu 20.04, are too old. |
+| `cpp` | Needs C++20 and `<concepts>`. GCC 9 and Clang 10, on Ubuntu 20.04, are too old. On a Mac, Apple's compiler needs macOS 26 or later. |
 | `bash` | Before Bash 4.2, as on macOS, each list, dict, set and object made slows down later access to all of them, so a program that makes tens of thousands is slow. |
 | `bash` | On Windows, in Git's Bash, a character outside the first 65,536, such as 😀, counts as two. Lengths and positions in such a text are wrong **without an error**. |
 | `perl` | Needs Perl 5.34, for `try`. |

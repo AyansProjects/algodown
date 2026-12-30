@@ -1,11 +1,46 @@
 # Install a release
 
-To install an archive, you need neither a C compiler nor this repository. You can also use [Homebrew](#homebrew) or
-[build from source](../README.md#build-from-source).
+To install an archive, you need neither a C compiler nor this repository. You can also use [pip](#pip), [npm](#npm),
+[Scoop](#scoop) or [Homebrew](#homebrew), or [build from source](../README.md#build-from-source).
 If you already have an archive and its `SHA256SUMS`, open a terminal in their folder and skip only the download.
 
 Each archive holds the compiler and every language pack. Unpack it where you like. To remove Algodown, delete the
 folder: nothing else on your system changes.
+
+## pip
+
+On Windows x64, macOS 11 or later on Apple silicon, or Linux x86_64 with glibc 2.31 or later, with Python 3.9 or later:
+
+```sh
+python -m pip install algodown
+```
+
+It holds the same compiler and language packs as the archive, and needs no C compiler. To remove it, run
+`python -m pip uninstall algodown`.
+
+On macOS and Linux, the command may be `python3`. If it says `externally-managed-environment`, as with Homebrew's Python,
+use [pipx](https://pipx.pypa.io): `pipx install algodown`, and `pipx uninstall algodown` to remove it.
+
+## npm
+
+On the same systems, with Node.js 18 or later:
+
+```sh
+npm install -g algodown
+```
+
+It holds the same compiler and language packs too. To remove it, run `npm uninstall -g algodown`.
+
+## Scoop
+
+On Windows x64 with [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add algodown https://github.com/AyansProjects/algodown
+scoop install algodown/algodown
+```
+
+To remove it, run `scoop uninstall algodown`.
 
 ## Homebrew
 
@@ -115,9 +150,11 @@ The last line is `Total: 10`.
 
 ## macOS
 
-Apple silicon. Follow the Linux steps with `name=algodown-v0.1.0-alpha.1-darwin-arm64-all.tar.gz`, and check it with
-`shasum -a 256 -c -` in place of `sha256sum -c -`. The example runs on the Bash 3.2 that comes with macOS. These
-steps have not been run on macOS from a release archive.
+macOS 11 or later on Apple silicon. Follow the Linux steps with `name=algodown-v0.1.0-alpha.1-darwin-arm64-all.tar.gz`, and
+check it with `shasum -a 256 -c -` in place of `sha256sum -c -`. The example runs on the Bash 3.2 that comes with macOS.
+
+`algodown` is not signed. Unpacked in Terminal as above, it starts without a warning. macOS may block it if you unpack the
+download in Finder.
 
 ## Next
 

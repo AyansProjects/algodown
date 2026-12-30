@@ -74,8 +74,8 @@ An error names the line and suggests a fix, as in the [diagnostic gallery](docs/
 ## Install
 
 [Download one archive](docs/install.md) for Windows, Linux or macOS and unpack it. It needs no C compiler. On Windows, a
-first program runs with nothing else installed. You can also use [Homebrew](docs/install.md#homebrew) or
-[build from source](#build-from-source).
+first program runs with nothing else installed. You can also use [pip](docs/install.md#pip), [npm](docs/install.md#npm),
+[Scoop](docs/install.md#scoop) or [Homebrew](docs/install.md#homebrew), or [build from source](#build-from-source).
 
 ## Build from source
 
